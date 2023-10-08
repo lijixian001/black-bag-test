@@ -1,4 +1,7 @@
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
+from rest_framework import serializers
+from rest_framework.serializers import ValidationError
+from .models import User
 
 
 class LoginSerializer(TokenObtainPairSerializer):
@@ -20,3 +23,25 @@ class MyTokenRefreshSerializer(TokenRefreshSerializer):
         data['token_access'] = data.pop('access')
         return data
 
+
+class UserRegisterSerializers(serializers.ModelSerializer):
+    password_confirm = serializers.CharField(label='确认密码', help_text='确认密码', write_only=True, required=True)
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'password', 'password_confirm', 'phone']
+
+    def validate(self, attrs):
+        password = attrs.get('password')
+        password_confirm = attrs.pop('password_confirm')
+
+        if password and password_confirm != password:
+            raise ValidationError('密码和确认密码不一致')
+
+        return attrs
+
+    def create(self, validated_data):
+        obj = super().create(validated_data)
+        obj.set_password(obj.password)
+        obj.save()
+        return obj

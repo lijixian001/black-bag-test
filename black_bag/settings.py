@@ -26,7 +26,11 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'rest_framework_simplejwt',
-    'apps.users.apps.UsersConfig'
+    'apps.users.apps.UsersConfig',
+    'apps.projects.apps.ProjectsConfig',
+    'apps.testplans.apps.TestplansConfig',
+    'apps.reports.apps.ReportsConfig',
+    'apps.bugs.apps.BugsConfig'
 ]
 
 AUTH_USER_MODEL = 'users.User'
@@ -227,7 +231,7 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.SessionAuthentication'
     ],
     'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
+        # 'rest_framework.permissions.IsAuthenticated',
     ],
 }
 
