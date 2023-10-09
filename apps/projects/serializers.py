@@ -7,4 +7,4 @@ class ProjectSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Project
-        fields = ['id', 'create_time', 'name', 'leader', 'info', 'bugs']
+        fields = ['id', 'create_time', 'name', 'leader', 'desc', 'info', 'bugs']

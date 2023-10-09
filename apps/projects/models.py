@@ -6,6 +6,7 @@ from reports.models import Record
 class Project(models.Model):
     name = models.CharField(max_length=50, help_text='项目名称')
     leader = models.CharField(max_length=10, help_text='负责人')
+    desc = models.CharField(max_length=200, help_text='项目描述', verbose_name='项目描述')
     create_time = models.DateTimeField(help_text='创建时间', auto_now_add=True)
 
     class Meta:
@@ -33,10 +34,10 @@ class Project(models.Model):
         返回项目的bugs统计信息
         """
         return [
-            {'name': '未处理bug', 'value': self.bug_set.filter(status='未处理')},
-            {'name': '处理中bug', 'value': self.bug_set.filter(status='处理中')},
-            {'name': '处理完bug', 'value': self.bug_set.filter(status='处理完')},
-            {'name': '无效bug', 'value': self.bug_set.filter(status='无效bug')},
+            {'name': '未处理bug', 'value': self.bug_set.filter(status='未处理').count()},
+            {'name': '处理中bug', 'value': self.bug_set.filter(status='处理中').count()},
+            {'name': '处理完bug', 'value': self.bug_set.filter(status='处理完').count()},
+            {'name': '无效bug', 'value': self.bug_set.filter(status='无效bug').count()},
         ]
 
 
