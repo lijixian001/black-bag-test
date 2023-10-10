@@ -15,6 +15,7 @@ class InterfaceViewSet(ModelViewSet):
     queryset = Interface.objects.all()
     serializer_class = InterfaceSerializer
     permission_classes = [IsAuthenticated]
+    filterset_fields = ['project', 'type']
 
 
 class TestEnvViewSet(ModelViewSet):

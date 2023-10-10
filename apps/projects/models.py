@@ -21,12 +21,12 @@ class Project(models.Model):
         返回项目信息
         """
         return [
-            {'name': '执行环境', 'value': self.test_envs.count()},
-            {'name': '测试场景', 'value': self.test_scenes.count()},
-            {'name': '测试计划', 'value': self.test_plans.count()},
+            {'name': '测试环境数量', 'value': self.test_envs.count()},
+            {'name': '测试场景数量', 'value': self.test_scenes.count()},
+            {'name': '测试计划数量', 'value': self.test_plans.count()},
             {'name': '接口数量', 'value': self.interfaces.count()},
-            {'name': '定时任务', 'value': 0},
-            {'name': '执行记录', 'value': Record.objects.filter(plan__project=self).count()},
+            {'name': '定时任务数量', 'value': 0},
+            {'name': '执行记录数量', 'value': Record.objects.filter(plan__project=self).count()},
         ]
 
     def bugs(self):
@@ -34,10 +34,11 @@ class Project(models.Model):
         返回项目的bugs统计信息
         """
         return [
-            {'name': '未处理bug', 'value': self.bug_set.filter(status='未处理').count()},
-            {'name': '处理中bug', 'value': self.bug_set.filter(status='处理中').count()},
-            {'name': '处理完bug', 'value': self.bug_set.filter(status='处理完').count()},
-            {'name': '无效bug', 'value': self.bug_set.filter(status='无效bug').count()},
+            {'name': 'Bug总数量', 'value': self.bug_set.count()},
+            {'name': '未处理Bug数', 'value': self.bug_set.filter(status='未处理').count()},
+            {'name': '处理中Bug数', 'value': self.bug_set.filter(status='处理中').count()},
+            {'name': '处理完Bug数量', 'value': self.bug_set.filter(status='处理完').count()},
+            {'name': '无效Bug数', 'value': self.bug_set.filter(status='无效bug').count()},
         ]
 
 
