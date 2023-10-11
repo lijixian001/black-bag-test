@@ -1,7 +1,9 @@
 from django.db import models
 
+from utils.models import BaseModel
 
-class Bug(models.Model):
+
+class Bug(BaseModel):
 
     CHOICES = [
         ('未处理', '未处理'),
@@ -24,7 +26,7 @@ class Bug(models.Model):
         verbose_name_plural = verbose_name
 
 
-class BugHandle(models.Model):
+class BugHandle(BaseModel):
 
     create_time = models.DateTimeField(verbose_name='创建时间', help_text='创建时间', auto_now_add=True)
     bug = models.ForeignKey(Bug, on_delete=models.CASCADE, help_text='bug ID', verbose_name='bug ID')

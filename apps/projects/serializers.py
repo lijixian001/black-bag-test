@@ -2,15 +2,14 @@ from rest_framework import serializers
 
 from .models import Project, Interface, TestEnv
 from testplans.models import TestStep
+from utils.models import BaseSerializer
 
 
-class ProjectSerializer(serializers.ModelSerializer):
-
-    create_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False, read_only=True)
+class ProjectSerializer(BaseSerializer):
 
     class Meta:
         model = Project
-        fields = ['id', 'create_time', 'name', 'leader', 'desc', 'info', 'bugs']
+        fields = ['id', 'create_time', 'name', 'leader', 'desc', 'info', 'bugs', 'update_time']
 
 
 class InterfaceToStepSerializer(serializers.ModelSerializer):
@@ -20,13 +19,14 @@ class InterfaceToStepSerializer(serializers.ModelSerializer):
         fields = ['id', 'title']
 
 
-class InterfaceSerializer(serializers.ModelSerializer):
+class InterfaceSerializer(BaseSerializer):
+
     steps = InterfaceToStepSerializer(source='teststep_set', many=True, read_only=True)
 
     class Meta:
         model = Interface
         fields = '__all__'
-
+        
 
 class TestEnvSerializer(serializers.ModelSerializer):
 

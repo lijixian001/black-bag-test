@@ -1,7 +1,9 @@
 from django.db import models
 
+from utils.models import BaseModel
 
-class Record(models.Model):
+
+class Record(BaseModel):
 
     create_time = models.DateTimeField(verbose_name='创建时间', help_text='创建时间', auto_now_add=True)
     plan = models.ForeignKey('testplans.TestPlan', help_text='执行计划', verbose_name='执行计划',
@@ -24,7 +26,7 @@ class Record(models.Model):
         verbose_name_plural = verbose_name
 
 
-class Report(models.Model):
+class Report(BaseModel):
     info = models.JSONField(help_text='测试报告', verbose_name='测试报告', default=dict, blank=True)
     record = models.OneToOneField(Record, help_text='测试记录', verbose_name='测试记录', on_delete=models.PROTECT)
 

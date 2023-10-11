@@ -1,7 +1,9 @@
 from django.db import models
 
+from utils.models import BaseModel
 
-class TestPlan(models.Model):
+
+class TestPlan(BaseModel):
 
     create_time = models.DateTimeField(verbose_name='创建时间', help_text='创建时间', auto_now_add=True)
     name = models.CharField(max_length=150, help_text='计划名', verbose_name='计划名')
@@ -17,7 +19,7 @@ class TestPlan(models.Model):
         verbose_name_plural = '测试计划表'
 
 
-class TestScene(models.Model):
+class TestScene(BaseModel):
     project = models.ForeignKey('projects.Project', help_text='项目ID', verbose_name='项目ID', on_delete=models.PROTECT,
                                 related_name='test_scenes')
     name = models.CharField(max_length=50, help_text='测试场景名', verbose_name='测试场景名')
@@ -31,7 +33,7 @@ class TestScene(models.Model):
         verbose_name_plural = verbose_name
 
 
-class SceneData(models.Model):
+class SceneData(BaseModel):
 
     step = models.ForeignKey('TestStep', help_text='步骤', verbose_name='步骤',
                              on_delete=models.PROTECT)
@@ -67,7 +69,7 @@ teardown_script = """# 后置脚本(python):
 """
 
 
-class TestStep(models.Model):
+class TestStep(BaseModel):
 
     title = models.CharField(max_length=50, help_text='用例名称', verbose_name='用例名称')
     interface = models.ForeignKey('projects.Interface', on_delete=models.CASCADE, help_text='')

@@ -1,9 +1,10 @@
 from django.db import models
 
 from reports.models import Record
+from utils.models import BaseModel
 
 
-class Project(models.Model):
+class Project(BaseModel):
     name = models.CharField(max_length=50, help_text='项目名称')
     leader = models.CharField(max_length=10, help_text='负责人')
     desc = models.CharField(max_length=200, help_text='项目描述', verbose_name='项目描述')
@@ -42,7 +43,7 @@ class Project(models.Model):
         ]
 
 
-class TestEnv(models.Model):
+class TestEnv(BaseModel):
     name = models.CharField(max_length=50, help_text='环境名称', verbose_name='环境名称')
     project = models.ForeignKey(Project, on_delete=models.CASCADE, help_text='项目ID', related_name='test_envs')
     global_variable = models.JSONField(help_text='全局变量', verbose_name='全局变量', default=dict, null=True)
@@ -55,7 +56,7 @@ class TestEnv(models.Model):
                                    blank=True)
 
 
-class Interface(models.Model):
+class Interface(BaseModel):
 
     CHOICES = [
         (1, '项目接口'),
