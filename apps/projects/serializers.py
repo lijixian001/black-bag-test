@@ -6,7 +6,7 @@ from testplans.models import TestStep
 
 class ProjectSerializer(serializers.ModelSerializer):
 
-    create_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False)
+    create_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False, read_only=True)
 
     class Meta:
         model = Project
