@@ -26,7 +26,7 @@ class InterfaceSerializer(BaseSerializer):
     class Meta:
         model = Interface
         fields = '__all__'
-        
+
 
 class TestEnvSerializer(serializers.ModelSerializer):
 

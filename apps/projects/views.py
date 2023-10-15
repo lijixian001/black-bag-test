@@ -1,10 +1,12 @@
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
 from rest_framework import filters
 
 from .models import Project, Interface, TestEnv
 from .serializers import ProjectSerializer, InterfaceSerializer, TestEnvSerializer
-from .filters import ProjectFilter
+from .filters import ProjectFilter, InterfaceFilter
+from utils.models import BasePageNumberPagination
 
 
 class ProjectViewSet(ModelViewSet):
@@ -18,7 +20,8 @@ class InterfaceViewSet(ModelViewSet):
     queryset = Interface.objects.all()
     serializer_class = InterfaceSerializer
     permission_classes = [IsAuthenticated]
-    filterset_fields = ['project', 'type']
+    filterset_class = InterfaceFilter
+    pagination_class = BasePageNumberPagination
 
 
 class TestEnvViewSet(ModelViewSet):
