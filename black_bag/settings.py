@@ -249,3 +249,5 @@ SIMPLE_JWT = {
     # 'SIGNING_KEY': SECRET_KEY,
     # 'AUTH_HEADER_TYPES': ('Token',),
 }
+
+MEDIA_ROOT = BASE_DIR / 'upload_files'

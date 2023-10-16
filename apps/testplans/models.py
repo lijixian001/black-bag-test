@@ -90,5 +90,18 @@ class TestStep(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class UploadFileModel(models.Model):
+    file = models.FileField(help_text='文件', verbose_name='文件')
+    info = models.JSONField(help_text='数据', verbose_name='数据', default=list, blank=True)
+
+    def __str__(self):
+        return self.file.name
+
+    class Meta:
+        db_table = 'upload_file'
+        verbose_name = '文件上传'
+        verbose_name_plural = verbose_name
+
+
 
 
