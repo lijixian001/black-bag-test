@@ -16,6 +16,7 @@ class TestPlan(BaseModel):
 
     class Meta:
         db_table = 'tb_test_plan'
+        verbose_name = '测试计划表'
         verbose_name_plural = '测试计划表'
 
 
@@ -72,7 +73,7 @@ teardown_script = """# 后置脚本(python):
 class TestStep(BaseModel):
 
     title = models.CharField(max_length=50, help_text='用例名称', verbose_name='用例名称')
-    interface = models.ForeignKey('projects.Interface', on_delete=models.CASCADE, help_text='')
+    interface = models.ForeignKey('projects.Interface', on_delete=models.CASCADE, help_text='接口ID')
     headers = models.JSONField(help_text='请求头', verbose_name='请求头', default=dict, blank=True)
     request = models.JSONField(help_text='请求信息', verbose_name='请求信息', default=dict, blank=True)
     file = models.JSONField(help_text='上传的文件参数', verbose_name='上传的文件', default=list, blank=True)
