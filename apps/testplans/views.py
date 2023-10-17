@@ -10,12 +10,14 @@ from django.conf import settings
 from .models import TestStep, TestPlan, TestScene, SceneData, UploadFileModel
 from .serializers import TestStepSerializers, TestStepDetailSerializers, UploadFileSerializer, TestSceneSerializers
 from .filters import TestStepFilter
+from utils.models import BasePageNumberPagination
 
 
 class TestStepViewSet(ModelViewSet):
     queryset = TestStep.objects.all()
     serializer_class = TestStepSerializers
     permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
     filterset_class = TestStepFilter
 
     def get_serializer_class(self):
