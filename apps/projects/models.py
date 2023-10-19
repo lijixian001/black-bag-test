@@ -1,6 +1,6 @@
 from django.db import models
 
-from utils.models import BaseModel
+from utils.base import BaseModel
 
 
 class Project(BaseModel):

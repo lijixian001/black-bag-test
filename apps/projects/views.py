@@ -6,13 +6,14 @@ from rest_framework import filters
 from apps.projects.models import Project
 from apps.projects.serializers import ProjectSerializer
 from apps.projects.filters import ProjectFilter
-from utils.models import BasePageNumberPagination
+from utils.base import BasePageNumberPagination
 
 
 class ProjectViewSet(ModelViewSet):
     queryset = Project.objects.all()
     serializer_class = ProjectSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
     filterset_class = ProjectFilter
 
 

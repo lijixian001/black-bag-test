@@ -7,8 +7,8 @@ router = DefaultRouter()
 router.register('permission', PermissionView)
 
 urlpatterns = [
-    path('login/', LoginView.as_view(), name='login'),
+    path('user/login/', LoginView.as_view(), name='login'),
     path('token/refresh/', MyTokenRefreshView.as_view(), name='token_refresh'),
-    path('register/', RegisterView.as_view(), name='register'),
-    path('', include(router.urls), name='permission')
+    path('user/register/', RegisterView.as_view(), name='register'),
+    path('user/', include(router.urls), name='permission')
 ]

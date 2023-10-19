@@ -3,7 +3,7 @@ from rest_framework import serializers
 from rest_framework.serializers import ValidationError
 from apps.users.models import User, Permission, RolePermission, Role
 
-from utils.models import BaseSerializer
+from utils.base import BaseSerializer
 
 
 class LoginSerializer(TokenObtainPairSerializer):
@@ -12,9 +12,8 @@ class LoginSerializer(TokenObtainPairSerializer):
         data = super().validate(attr)
         data['token_refresh'] = data.pop('refresh')
         data['token_access'] = data.pop('access')
-        data['id'] = self.user.id
+        data['user_id'] = self.user.id
         data['user_name'] = self.user.username
-        data['msg'] = '登录成功'
         return data
 
 
@@ -38,7 +37,7 @@ class UserRegisterSerializers(BaseSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'password', 'password_confirm', 'phone']
+        fields = ['id', 'username', 'password', 'password_confirm', 'email', 'role']
 
     def validate(self, attrs):
         password = attrs.get('password')

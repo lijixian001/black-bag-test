@@ -1,14 +1,14 @@
 from rest_framework import serializers
 
 from .models import Project
-from utils.models import BaseSerializer
+from utils.base import BaseSerializer
 
 
 class ProjectSerializer(BaseSerializer):
 
     class Meta:
         model = Project
-        fields = ['id', 'create_time', 'name', 'leader', 'desc', 'info', 'bugs', 'update_time']
+        fields = ['id', 'create_time', 'name', 'leader', 'desc', 'update_time']
 
 
 # class InterfaceToStepSerializer(serializers.ModelSerializer):
