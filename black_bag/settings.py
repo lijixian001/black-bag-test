@@ -31,9 +31,6 @@ INSTALLED_APPS = [
     'django_filters',
     'apps.users.apps.UsersConfig',
     'apps.projects.apps.ProjectsConfig',
-    'apps.testplans.apps.TestplansConfig',
-    'apps.reports.apps.ReportsConfig',
-    'apps.bugs.apps.BugsConfig'
 ]
 
 AUTH_USER_MODEL = 'users.User'

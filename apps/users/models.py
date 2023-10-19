@@ -7,22 +7,68 @@ from django.core.exceptions import ValidationError
 from utils.models import BaseModel
 
 
-def validate_phone_number(phone):
-    if not re.match(r'^1[3-9]\d{9}', phone):
-        raise ValidationError('手机号码格式不正确')
-
-
 class User(AbstractUser, BaseModel):
-    phone = models.CharField('手机号码', unique=True, max_length=11, help_text='手机号码', null=True,
-                             error_messages={'unique': '手机号码已注册'}, validators=[validate_phone_number])
+    email = models.EmailField(help_text='邮箱', unique=True)
+    project = models.ManyToManyField('projects.Project', through='UserProject')
+    role = models.ForeignKey('Role', help_text='所属角色', on_delete=models.DO_NOTHING)
 
     class Meta:
-        db_table = 'user'
+        db_table = 'tb_user'
         verbose_name = '用户表'
         verbose_name_plural = verbose_name
 
     def __str__(self):
-        return self.phone
+        return self.username
 
-    REQUIRED_FIELDS = ['phone']
+    REQUIRED_FIELDS = ['email']
+
+
+class UserProject(BaseModel):
+    user = models.ForeignKey(User, on_delete=models.PROTECT)
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    is_leader = models.BooleanField(default=False, help_text='是否是项目负责人')
+
+    class Meta:
+        db_table = 'tb_user_project'
+        verbose_name = '用户项目表'
+        verbose_name_plural = verbose_name
+
+
+class Role(BaseModel):
+    name = models.CharField('角色名称', help_text='角色名称', max_length=20)
+    permission = models.ManyToManyField('Permission', help_text='所属角色', through='RolePermission')
+
+    class Meta:
+        db_table = 'tb_role'
+        verbose_name = '角色表'
+        verbose_name_plural = verbose_name
+
+
+class RolePermission(BaseModel):
+    role = models.ForeignKey(Role, on_delete=models.DO_NOTHING)
+    permission = models.ForeignKey('Permission', on_delete=models.DO_NOTHING)
+    has_permission = models.BooleanField('是否有权限', default=False)
+    has_read_permission = models.BooleanField('是否有读的权限', default=False)
+    has_edit_permission = models.BooleanField('是否有编辑权限', default=False)
+    has_add_permission = models.BooleanField('是否有新增权限', default=False)
+    has_delete_permission = models.BooleanField('是否有删除权限', default=False)
+
+    class Meta:
+        db_table = 'tb_role_permission'
+        verbose_name = '角色权限表'
+        verbose_name_plural = verbose_name
+
+
+class Permission(BaseModel):
+    class MenuLevel(models.IntegerChoices):
+        FIRST_MENU = 1, '一级菜单'
+        SECOND_MENU = 2, '二级菜单'
+
+    name = models.CharField('菜单名称', max_length=20, help_text='权限名称')
+    level = models.IntegerField(choices=MenuLevel.choices, default=MenuLevel.FIRST_MENU, help_text='菜单类型')
+
+    class Meta:
+        db_table = 'tb_permission'
+        verbose_name = '权限表'
+        verbose_name_plural = verbose_name
 

@@ -1,7 +1,9 @@
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 from rest_framework import serializers
 from rest_framework.serializers import ValidationError
-from .models import User
+from apps.users.models import User, Permission, RolePermission, Role
+
+from utils.models import BaseSerializer
 
 
 class LoginSerializer(TokenObtainPairSerializer):
@@ -16,6 +18,13 @@ class LoginSerializer(TokenObtainPairSerializer):
         return data
 
 
+class PermissionSerializer(BaseSerializer):
+
+    class Meta:
+        model = Permission
+        fields = '__all__'
+
+
 class MyTokenRefreshSerializer(TokenRefreshSerializer):
 
     def validate(self, attr):
@@ -24,7 +33,7 @@ class MyTokenRefreshSerializer(TokenRefreshSerializer):
         return data
 
 
-class UserRegisterSerializers(serializers.ModelSerializer):
+class UserRegisterSerializers(BaseSerializer):
     password_confirm = serializers.CharField(label='确认密码', help_text='确认密码', write_only=True, required=True)
 
     class Meta:
