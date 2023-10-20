@@ -66,6 +66,9 @@ class Permission(BaseModel):
 
     name = models.CharField('菜单名称', max_length=20, help_text='权限名称')
     level = models.IntegerField(choices=MenuLevel.choices, default=MenuLevel.FIRST_MENU, help_text='菜单类型')
+    parent = models.IntegerField('父ID', help_text='父ID', default=0)
+    path = models.CharField('菜单跳转路径', max_length=50, help_text='菜单跳转路径')
+    icon = models.CharField('菜单图标', max_length=20, help_text='菜单图标')
 
     class Meta:
         db_table = 'tb_permission'
