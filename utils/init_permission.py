@@ -85,13 +85,13 @@ menu_data = [
 ]
 
 
-http_reqeust = Session()
+http_request = Session()
 for data in menu_data:
-    response = http_reqeust.post(url=url, json=data)
+    response = http_request.post(url=url, json=data)
     permission_obj = response.json()
     parent_id = permission_obj['result']['id']
     for child_data in data['children']:
         child_data['parent'] = parent_id
-        response = http_reqeust.post(url=url, json=child_data)
+        response = http_request.post(url=url, json=child_data)
 
 
