@@ -39,12 +39,13 @@ class CustomRender(JSONRenderer):
             "code": status_code,
             "msg": "ok" if status_code in [status.HTTP_200_OK, status.HTTP_201_CREATED] else "error",
         }
-        if 'results' in data:
-            response.update(data)
-        elif isinstance(data, list):
-            response['results'] = data
-        else:
-            response['result'] = data
+        if data:
+            if 'results' in data:
+                response.update(data)
+            elif isinstance(data, list):
+                response['results'] = data
+            else:
+                response['result'] = data
 
         return super().render(response, accepted_media_type=accepted_media_type, renderer_context=renderer_context)
 
