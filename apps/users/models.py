@@ -38,6 +38,12 @@ class Role(BaseModel):
     name = models.CharField('角色名称', help_text='角色名称', max_length=20)
     permission = models.ManyToManyField('Permission', help_text='所属角色', through='RolePermission')
 
+    def users(self):
+        return self.user_set.count()
+
+    def permissions(self):
+        return self.permission.count()
+
     class Meta:
         db_table = 'tb_role'
         verbose_name = '角色表'
