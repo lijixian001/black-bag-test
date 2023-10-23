@@ -43,10 +43,12 @@ class RolePermissionSerializer(BaseSerializer):
     def create(self, validated_data):
         role_data = validated_data.pop('role')
         role_name = role_data['name']
-        role = Role.objects.filter(name=role_name)
-        if not role:
+        role_set = Role.objects.filter(name=role_name)
+        if not role_set:
             role = Role.objects.create(**role_data)
-        role_permission = RolePermission.objects.create(role=role[0], **validated_data)
+        else:
+            role = role_set[0]
+        role_permission = RolePermission.objects.create(role=role, **validated_data)
         return role_permission
 
     # def get_role_permissions(self, obj):
