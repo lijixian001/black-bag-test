@@ -35,14 +35,14 @@ class UserProject(BaseModel):
 
 
 class Role(BaseModel):
-    name = models.CharField('角色名称', help_text='角色名称', max_length=20)
+    name = models.CharField('角色名称', help_text='角色名称', max_length=20, unique=True)
     permission = models.ManyToManyField('Permission', help_text='所属角色', through='RolePermission')
 
     def users(self):
         return self.user_set.count()
 
     def permissions(self):
-        return self.permission.count()
+        return RolePermission.objects.filter(role_id=self, has_permission=True).count()
 
     class Meta:
         db_table = 'tb_role'
@@ -51,7 +51,7 @@ class Role(BaseModel):
 
 
 class RolePermission(BaseModel):
-    role = models.ForeignKey(Role, on_delete=models.DO_NOTHING)
+    role = models.ForeignKey(Role, on_delete=models.CASCADE)
     permission = models.ForeignKey('Permission', on_delete=models.DO_NOTHING)
     has_permission = models.BooleanField('是否有权限', default=False)
     has_read_permission = models.BooleanField('是否有读的权限', default=False)

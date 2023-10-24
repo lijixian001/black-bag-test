@@ -1,4 +1,5 @@
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework.validators import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.utils.serializer_helpers import ReturnList
 from rest_framework.viewsets import ModelViewSet
@@ -37,6 +38,60 @@ class RolePermissionViewSet(BaseModelViewSet):
     serializer_class = RolePermissionSerializer
     permission_classes = [IsAuthenticated]
 
+    def _update_role_permission(self, role_permission):
+        role_permission_obj = RolePermission.objects.all().get(role_id=role_permission['role'],
+                                                               permission_id=role_permission['id'])
+        role_permission_obj.has_permission = role_permission['has_permission']
+        role_permission_obj.has_read_permission = role_permission['has_read_permission']
+        role_permission_obj.has_edit_permission = role_permission['has_edit_permission']
+        role_permission_obj.has_add_permission = role_permission['has_add_permission']
+        role_permission_obj.has_delete_permission = role_permission['has_delete_permission']
+        role_permission_obj.save()
+
+    def _create_role_permission(self, has_permission, role_id, permission_id, has_read_permission, has_edit_permission,
+                                has_add_permission, has_delete_permission):
+        RolePermission.objects.create(has_permission=has_permission, role_id=role_id, permission_id=permission_id,
+                                      has_read_permission=has_read_permission, has_edit_permission=has_edit_permission,
+                                      has_delete_permission=has_delete_permission, has_add_permission=has_add_permission)
+
+    def create(self, request, *args, **kwargs):
+        role_name = request.data['role_name']
+        if Role.objects.all().filter(name=role_name):
+            raise ValidationError({'msg': '角色名已存在'})
+        role = Role.objects.create(name=role_name)
+        for role_permission in request.data['items']:
+            self._create_role_permission(role_permission['has_permission'],
+                                         role.id, role_permission['id'],
+                                         role_permission['has_read_permission'],
+                                         role_permission['has_edit_permission'],
+                                         role_permission['has_add_permission'],
+                                         role_permission['has_delete_permission'])
+            for children_role_permission in role_permission['children']:
+                self._create_role_permission(children_role_permission['has_permission'], role.id,
+                                             children_role_permission['id'],
+                                             children_role_permission['has_read_permission'],
+                                             children_role_permission['has_edit_permission'],
+                                             children_role_permission['has_add_permission'],
+                                             children_role_permission['has_delete_permission'])
+
+        return Response({'data': role.id}, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        role_obj = Role.objects.all().get(id=request.data['items'][0]['role'])
+        role_name = request.data['role_name']
+        if Role.objects.all().filter(name=role_name) and role_obj.name != role_name:
+            raise ValidationError({'msg': '角色名已存在11'})
+        role_obj.name = role_name
+        role_obj.save()
+        for role_permission in request.data['items']:
+            self._update_role_permission(role_permission)
+            for children_role_permission in role_permission['children']:
+                self._update_role_permission(children_role_permission)
+
+        print('okok')
+
+        return Response({'data': role_obj.id}, status=status.HTTP_201_CREATED)
+
 
 class RoleViewSet(BaseModelViewSet):
     queryset = Role.objects.all()
@@ -47,17 +102,19 @@ class RoleViewSet(BaseModelViewSet):
 
     def retrieve(self, request, *args, **kwargs):
         response = super().retrieve(request, *args, **kwargs)
-        role_permissions = response.data['role_permissions']
-        role_permissions.sort(key=lambda x: x['permission']['level'])
+        permissions = response.data['role_permissions']
+        permissions.sort(key=lambda x: x['permission']['level'])
         results = {}
-        for permission_obj in role_permissions:
-            if permission_obj['permission']['level'] == 1:
-                results[permission_obj['permission']['id']] = permission_obj
-                results[permission_obj['permission']['id']]['children'] = []
+        for permission_obj in permissions:
+            permission_obj.update(permission_obj.pop('permission'))
+            if permission_obj['level'] == 1:
+                results[permission_obj['id']] = permission_obj
+                results[permission_obj['id']]['children'] = []
             else:
-                results[permission_obj['permission']['parent']]['children'].append(permission_obj)
-        response.data['role_permissions'] = results
+                results[permission_obj['parent']]['children'].append(permission_obj)
+        response.data['role_permissions'] = results.values()
         return response
+
 
 
 class PermissionView(BaseModelViewSet):

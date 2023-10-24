@@ -25,36 +25,34 @@ class PermissionSerializer(BaseSerializer):
 
 
 class RoleSerializer(BaseSerializer):
-    # role_permissions = serializers.SerializerMethodField(read_only=False)
+    role_permissions = serializers.SerializerMethodField()
 
     class Meta:
         model = Role
-        fields = ['id', 'name', 'create_time', 'update_time', 'users', 'permissions']
+        fields = ['id', 'name', 'create_time', 'update_time', 'users', 'permissions', 'role_permissions']
+
+    def get_role_permissions(self, obj):
+        role_permissions = obj.rolepermission_set.select_related('permission').all()
+        permission_serializer = RolePermissionListSerializer(role_permissions, many=True)
+        return permission_serializer.data
 
 
-class RolePermissionSerializer(BaseSerializer):
-    # permission = PermissionSerializer()
-    role = RoleSerializer()
+class RolePermissionListSerializer(BaseSerializer):
+    permission = PermissionSerializer(read_only=True)
 
     class Meta:
         model = RolePermission
         fields = '__all__'
 
-    def create(self, validated_data):
-        role_data = validated_data.pop('role')
-        role_name = role_data['name']
-        role_set = Role.objects.filter(name=role_name)
-        if not role_set:
-            role = Role.objects.create(**role_data)
-        else:
-            role = role_set[0]
-        role_permission = RolePermission.objects.create(role=role, **validated_data)
-        return role_permission
 
-    # def get_role_permissions(self, obj):
-    #     role_permissions = obj.rolepermission_set.select_related('permission').all()
-    #     permission_serializer = RolePermissionSerializer(role_permissions, many=True)
-    #     return permission_serializer.data
+class RolePermissionSerializer(BaseSerializer):
+
+    # permission_id = serializers.
+    # role = RoleSerializer()
+
+    class Meta:
+        model = RolePermission
+        fields = '__all__'
 
 
 class MyTokenRefreshSerializer(TokenRefreshSerializer):
