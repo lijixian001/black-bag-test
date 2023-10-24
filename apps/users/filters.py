@@ -1,5 +1,5 @@
 from django_filters import rest_framework
-from apps.users.models import Permission, Role
+from apps.users.models import Permission, Role, User
 
 
 class PermissionFilter(rest_framework.FilterSet):
@@ -17,4 +17,14 @@ class RoleFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Role
+        fields = '__all__'
+
+
+class UserFilter(rest_framework.FilterSet):
+    username = rest_framework.CharFilter(lookup_expr='contains')
+    email = rest_framework.CharFilter(lookup_expr='contains')
+    role = rest_framework.CharFilter(lookup_expr='contains', field_name='role__name')
+
+    class Meta:
+        model = User
         fields = '__all__'

@@ -25,7 +25,7 @@ class User(AbstractUser, BaseModel):
 
 class UserProject(BaseModel):
     user = models.ForeignKey(User, on_delete=models.PROTECT)
-    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    project = models.ForeignKey('projects.Project', on_delete=models.DO_NOTHING)
     is_leader = models.BooleanField(default=False, help_text='是否是项目负责人')
 
     class Meta:

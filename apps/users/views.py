@@ -6,18 +6,18 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.generics import CreateAPIView
-from apps.users.models import Permission, Role, RolePermission
+from apps.users.models import Permission, Role, RolePermission, User
 from apps.users.serializers import (
     LoginSerializer,
     MyTokenRefreshSerializer,
-    UserRegisterSerializers,
+    UserSerializers,
     PermissionSerializer,
     RoleSerializer,
     RolePermissionSerializer
 )
 from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
-from apps.users.filters import PermissionFilter, RoleFilter
+from apps.users.filters import PermissionFilter, RoleFilter, UserFilter
 
 
 class LoginView(TokenObtainPairView):
@@ -28,9 +28,12 @@ class MyTokenRefreshView(TokenRefreshView):
     serializer_class = MyTokenRefreshSerializer
 
 
-class RegisterView(CreateAPIView):
-    # authentication_classes = [None]
-    serializer_class = UserRegisterSerializers
+class UserViewSet(BaseModelViewSet):
+    serializer_class = UserSerializers
+    queryset = User.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = UserFilter
 
 
 class RolePermissionViewSet(BaseModelViewSet):

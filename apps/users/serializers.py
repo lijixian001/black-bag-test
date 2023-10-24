@@ -63,12 +63,21 @@ class MyTokenRefreshSerializer(TokenRefreshSerializer):
         return data
 
 
-class UserRegisterSerializers(BaseSerializer):
+class RoleNameSerializer(BaseSerializer):
+    class Meta:
+        model = Role
+        fields = ['id', 'name']
+
+
+class UserSerializers(BaseSerializer):
     password_confirm = serializers.CharField(label='确认密码', help_text='确认密码', write_only=True, required=True)
+    role = RoleNameSerializer(read_only=True)
+    role_id = serializers.PrimaryKeyRelatedField(queryset=Role.objects.all())
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'password', 'password_confirm', 'email', 'role']
+        fields = ['id', 'username', 'password', 'password_confirm', 'email', 'role', 'create_time', 'update_time',
+                  'role_id']
 
     def validate(self, attrs):
         password = attrs.get('password')
@@ -80,6 +89,11 @@ class UserRegisterSerializers(BaseSerializer):
         return attrs
 
     def create(self, validated_data):
+        # role_data = validated_data.pop('role')
+        # role = Role.objects.create(**role_data)
+        # user = User.objects.create(role=role, **validated_data)
+        # return user
+        print(validated_data, 999999)
         obj = super().create(validated_data)
         obj.set_password(obj.password)
         obj.save()
