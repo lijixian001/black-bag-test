@@ -14,6 +14,7 @@ class LoginSerializer(TokenObtainPairSerializer):
         data['token_access'] = data.pop('access')
         data['user_id'] = self.user.id
         data['user_name'] = self.user.username
+        data['role_id'] = self.user.role_id
         return data
 
 
@@ -71,13 +72,13 @@ class RoleNameSerializer(BaseSerializer):
 
 class UserSerializers(BaseSerializer):
     password_confirm = serializers.CharField(label='确认密码', help_text='确认密码', write_only=True, required=True)
-    role = RoleNameSerializer(read_only=True)
-    role_id = serializers.PrimaryKeyRelatedField(queryset=Role.objects.all())
+    role_name = serializers.CharField(source='role.name', read_only=True)
+    role_info = RoleSerializer(source='role', read_only=True)
 
     class Meta:
         model = User
         fields = ['id', 'username', 'password', 'password_confirm', 'email', 'role', 'create_time', 'update_time',
-                  'role_id']
+                  'role_name', 'role_info']
 
     def validate(self, attrs):
         password = attrs.get('password')
@@ -89,12 +90,12 @@ class UserSerializers(BaseSerializer):
         return attrs
 
     def create(self, validated_data):
-        # role_data = validated_data.pop('role')
-        # role = Role.objects.create(**role_data)
-        # user = User.objects.create(role=role, **validated_data)
-        # return user
-        print(validated_data, 999999)
         obj = super().create(validated_data)
         obj.set_password(obj.password)
         obj.save()
         return obj
+
+    def update(self, instance, validated_data):
+        instance.set_password(validated_data['password'])
+        instance.save()
+        return instance

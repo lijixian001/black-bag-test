@@ -109,6 +109,7 @@ class RoleViewSet(BaseModelViewSet):
         permissions.sort(key=lambda x: x['permission']['level'])
         results = {}
         for permission_obj in permissions:
+            permission_obj['role_permission_id'] = permission_obj['id']
             permission_obj.update(permission_obj.pop('permission'))
             if permission_obj['level'] == 1:
                 results[permission_obj['id']] = permission_obj
@@ -117,7 +118,6 @@ class RoleViewSet(BaseModelViewSet):
                 results[permission_obj['parent']]['children'].append(permission_obj)
         response.data['role_permissions'] = results.values()
         return response
-
 
 
 class PermissionView(BaseModelViewSet):
