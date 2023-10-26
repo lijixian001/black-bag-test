@@ -5,5 +5,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('apps.users.urls')),
     path('', include('apps.projects.urls')),
+    path('', include('apps.envs.urls')),
     path('restframework/', include('rest_framework.urls')),
 ]

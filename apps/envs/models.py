@@ -4,7 +4,7 @@ from utils.base import BaseModel
 
 class Env(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
-    name = models.CharField(verbose_name='环境名称', max_length=20, unique=True)
+    name = models.CharField(verbose_name='环境名称', max_length=20, unique=True, error_messages={'unique': '环境名称已存在'})
     service = models.ManyToManyField('Service', through='EnvService')
     plant = models.ManyToManyField('Plant', through='EnvPlant')
     db = models.ManyToManyField('Db', through='EnvDb')
