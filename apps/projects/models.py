@@ -7,7 +7,6 @@ class Project(BaseModel):
     name = models.CharField(max_length=50, help_text='项目名称')
     leader = models.CharField(max_length=10, help_text='负责人')
     desc = models.CharField(max_length=200, help_text='项目描述', verbose_name='项目描述')
-    create_time = models.DateTimeField(help_text='创建时间', auto_now_add=True)
 
     class Meta:
         db_table = 'tb_project'
@@ -42,9 +41,6 @@ class Project(BaseModel):
     #         {'name': '无效Bug数', 'value': self.bug_set.filter(status='无效bug').count()},
     #     ]
     #
-
-
-
 
 
 # class TestEnv(BaseModel):

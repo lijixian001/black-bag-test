@@ -30,7 +30,8 @@ class RoleSerializer(BaseSerializer):
 
     class Meta:
         model = Role
-        fields = ['id', 'name', 'create_time', 'update_time', 'users', 'permissions', 'role_permissions']
+        fields = ['id', 'name', 'create_time', 'update_time', 'users', 'permissions', 'role_permissions',
+                  'update_by_name', 'create_by_name']
 
     def get_role_permissions(self, obj):
         role_permissions = obj.rolepermission_set.select_related('permission').all()
@@ -78,7 +79,7 @@ class UserSerializers(BaseSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'password', 'password_confirm', 'email', 'role', 'create_time', 'update_time',
-                  'role_name', 'role_info']
+                  'role_name', 'role_info', 'create_by_name', 'update_by_name']
 
     def validate(self, attrs):
         password = attrs.get('password')

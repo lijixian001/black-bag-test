@@ -10,3 +10,14 @@ class BaseModelViewSet(ModelViewSet):
     def perform_destroy(self, instance):
         instance.is_delete = True
         instance.save()
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['user'] = self.request.user
+        return context
+
+    # def perform_create(self, serializer):
+    #     serializer.save(create_by=self.request.user)
+    #
+    # def perform_update(self, serializer):
+    #     return super().perform_update(serializer)

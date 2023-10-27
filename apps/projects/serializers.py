@@ -8,7 +8,7 @@ class ProjectSerializer(BaseSerializer):
 
     class Meta:
         model = Project
-        fields = ['id', 'create_time', 'name', 'leader', 'desc', 'update_time']
+        fields = ['id', 'create_time', 'name', 'leader', 'desc', 'update_time', 'create_by_name', 'update_by_name']
 
 
 # class InterfaceToStepSerializer(serializers.ModelSerializer):

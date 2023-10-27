@@ -38,6 +38,7 @@ class EnvPlant(BaseModel):
 
 
 class Service(BaseModel):
+    project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
     name = models.CharField(verbose_name='服务名称', max_length=20)
 
     class Meta:
@@ -47,6 +48,7 @@ class Service(BaseModel):
 
 
 class Plant(BaseModel):
+    project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
     name = models.CharField(verbose_name='平台名称', max_length=20)
 
     class Meta:

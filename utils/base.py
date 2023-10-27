@@ -10,12 +10,28 @@ class BaseSerializer(serializers.ModelSerializer):
     create_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False, read_only=True)
     update_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False, read_only=True)
     is_delete = serializers.BooleanField(read_only=True, required=False)
+    create_by_name = serializers.CharField(source='create_by.username', read_only=True)
+    update_by_name = serializers.CharField(source='update_by.username', read_only=True)
+
+    def create(self, validated_data):
+        validated_data['create_by'] = self.context['user']
+        validated_data['update_by'] = self.context['user']
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        validated_data['update_by'] = self.context['user']
+        return super().update(instance, validated_data)
+
+    # class Meta:
+    #     fields = ['create_time', 'update_time', 'is_delete', 'create_by_name', 'update_by_name']
 
 
 class BaseModel(models.Model):
     is_delete = models.BooleanField('逻辑删除', help_text='逻辑删除', default=False)
     create_time = models.DateTimeField(help_text='创建时间', auto_now_add=True, verbose_name='创建时间')
     update_time = models.DateTimeField(help_text='更新时间', auto_now=True, verbose_name='更新时间')
+    create_by = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, related_name='%(class)s_create_by')
+    update_by = models.ForeignKey('users.User', on_delete=models.SET_NULL, null=True, related_name='%(class)s_update_by')
 
     class Meta:
         abstract = True

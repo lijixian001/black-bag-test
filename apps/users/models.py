@@ -9,7 +9,7 @@ from utils.base import BaseModel
 
 class User(AbstractUser, BaseModel):
     email = models.EmailField(help_text='邮箱', unique=True)
-    project = models.ManyToManyField('projects.Project', through='UserProject')
+    # project = models.ManyToManyField('projects.Project', through='UserProject')
     role = models.ForeignKey('Role', help_text='所属角色', on_delete=models.DO_NOTHING)
 
     class Meta:
@@ -23,15 +23,15 @@ class User(AbstractUser, BaseModel):
     REQUIRED_FIELDS = ['email']
 
 
-class UserProject(BaseModel):
-    user = models.ForeignKey(User, on_delete=models.PROTECT)
-    project = models.ForeignKey('projects.Project', on_delete=models.DO_NOTHING)
-    is_leader = models.BooleanField(default=False, help_text='是否是项目负责人')
-
-    class Meta:
-        db_table = 'tb_user_project'
-        verbose_name = '用户项目表'
-        verbose_name_plural = verbose_name
+# class UserProject(BaseModel):
+#     user = models.ForeignKey(User, on_delete=models.PROTECT)
+#     project = models.ForeignKey('projects.Project', on_delete=models.DO_NOTHING)
+#     is_leader = models.BooleanField(default=False, help_text='是否是项目负责人')
+#
+#     class Meta:
+#         db_table = 'tb_user_project'
+#         verbose_name = '用户项目表'
+#         verbose_name_plural = verbose_name
 
 
 class Role(BaseModel):

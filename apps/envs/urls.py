@@ -6,7 +6,7 @@ from apps.envs import views
 
 route = DefaultRouter()
 route.register('env', views.EnvViewSet)
-# route.register('interfaces', views.InterfaceViewSet)
+route.register('service', views.ServiceViewSet)
 # route.register('environments', views.TestEnvViewSet)
 
 urlpatterns = [
