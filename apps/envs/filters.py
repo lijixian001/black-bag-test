@@ -1,6 +1,6 @@
 from django_filters import rest_framework
 
-from apps.envs.models import Env, Service
+from apps.envs.models import Env, Service, EnvService, Plant, EnvPlant
 
 
 class EnvFilter(rest_framework.FilterSet):
@@ -16,4 +16,30 @@ class ServiceFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Service
+        fields = '__all__'
+
+
+class EnvServiceFilter(rest_framework.FilterSet):
+    host = rest_framework.CharFilter(lookup_expr='contains')
+    project = rest_framework.CharFilter(field_name='env__project')
+
+    class Meta:
+        model = EnvService
+        fields = '__all__'
+
+
+class PlantFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = Plant
+        fields = '__all__'
+
+
+class EnvPlantFilter(rest_framework.FilterSet):
+    host = rest_framework.CharFilter(lookup_expr='contains')
+    project = rest_framework.CharFilter(field_name='env__project')
+
+    class Meta:
+        model = EnvPlant
         fields = '__all__'

@@ -2,8 +2,13 @@ from utils.base import BaseSerializer
 from apps.envs.models import (
     Env,
     Service,
+    Plant,
+    EnvPlant,
     EnvDb,
+    EnvService
 )
+
+from rest_framework import serializers
 
 
 class EnvSerializers(BaseSerializer):
@@ -19,3 +24,29 @@ class ServiceSerializers(BaseSerializer):
         model = Service
         fields = '__all__'
 
+
+class EnvServiceSerializers(BaseSerializer):
+    env_name = serializers.CharField(source='env.name', read_only=True)
+    service_name = serializers.CharField(source='service.name', read_only=True)
+
+    class Meta:
+        model = EnvService
+        fields = ['env_name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
+                  'env', 'service', 'host']
+
+
+class PlantSerializers(BaseSerializer):
+
+    class Meta:
+        model = Plant
+        fields = '__all__'
+
+
+class EnvPlantSerializers(BaseSerializer):
+    env_name = serializers.CharField(source='env.name', read_only=True)
+    plant_name = serializers.CharField(source='plant.name', read_only=True)
+
+    class Meta:
+        model = EnvPlant
+        fields = ['env_name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
+                  'env', 'plant', 'host']
