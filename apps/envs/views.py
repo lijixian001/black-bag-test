@@ -13,7 +13,8 @@ from apps.envs.serializers import (
     ServiceSerializers
 )
 from apps.envs.filters import (
-    EnvFilter
+    EnvFilter,
+    ServiceFilter
 )
 
 
@@ -30,3 +31,4 @@ class ServiceViewSet(BaseModelViewSet):
     queryset = Service.objects.all()
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
+    filterset_class = ServiceFilter
