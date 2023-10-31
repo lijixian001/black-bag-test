@@ -8,21 +8,24 @@ from apps.envs.models import (
     EnvPlant,
     EnvService,
     Service,
-    Plant
+    Plant,
+    Module
 )
 from apps.envs.serializers import (
     EnvSerializers,
     ServiceSerializers,
     EnvServiceSerializers,
     PlantSerializers,
-    EnvPlantSerializers
+    EnvPlantSerializers,
+    ModuleSerializers
 )
 from apps.envs.filters import (
     EnvFilter,
     ServiceFilter,
     EnvServiceFilter,
     PlantFilter,
-    EnvPlantFilter
+    EnvPlantFilter,
+    ModuleFilter
 )
 
 
@@ -64,3 +67,12 @@ class EnvPlantViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = EnvPlantFilter
+
+
+class ModuleViewSet(BaseModelViewSet):
+    serializer_class = ModuleSerializers
+    queryset = Module.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = ModuleFilter
+

@@ -10,6 +10,7 @@ route.register('service', views.ServiceViewSet)
 route.register('env_service', views.EnvServiceViewSet)
 route.register('plant', views.PlantViewSet)
 route.register('env_plant', views.EnvPlantViewSet)
+route.register('module', views.ModuleViewSet)
 # route.register('environments', views.TestEnvViewSet)
 
 urlpatterns = [

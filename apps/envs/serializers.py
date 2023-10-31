@@ -5,7 +5,8 @@ from apps.envs.models import (
     Plant,
     EnvPlant,
     EnvDb,
-    EnvService
+    EnvService,
+    Module
 )
 
 from rest_framework import serializers
@@ -50,3 +51,12 @@ class EnvPlantSerializers(BaseSerializer):
         model = EnvPlant
         fields = ['env_name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
                   'env', 'plant', 'host']
+
+
+class ModuleSerializers(BaseSerializer):
+
+    plant_name = serializers.CharField(source='plant.name', read_only=True)
+
+    class Meta:
+        model = Module
+        fields = '__all__'
