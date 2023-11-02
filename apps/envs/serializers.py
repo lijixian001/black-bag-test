@@ -6,7 +6,8 @@ from apps.envs.models import (
     EnvPlant,
     EnvDb,
     EnvService,
-    Module
+    Module,
+    Page
 )
 
 from rest_framework import serializers
@@ -59,4 +60,13 @@ class ModuleSerializers(BaseSerializer):
 
     class Meta:
         model = Module
+        fields = '__all__'
+
+
+class PageSerializers(BaseSerializer):
+
+    module_name = serializers.CharField(source='module.name', read_only=True)
+
+    class Meta:
+        model = Page
         fields = '__all__'

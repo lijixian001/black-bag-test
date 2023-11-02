@@ -1,6 +1,6 @@
 from django_filters import rest_framework
 
-from apps.envs.models import Env, Service, EnvService, Plant, EnvPlant, Module
+from apps.envs.models import Env, Service, EnvService, Plant, EnvPlant, Module, Page
 
 
 class EnvFilter(rest_framework.FilterSet):
@@ -50,4 +50,12 @@ class ModuleFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Module
+        fields = '__all__'
+
+
+class PageFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = Page
         fields = '__all__'
