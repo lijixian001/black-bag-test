@@ -1,4 +1,6 @@
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
 
 from utils.base import BasePageNumberPagination
 from utils.base_view import BaseModelViewSet
@@ -86,3 +88,13 @@ class PageViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = PageFilter
+
+
+@api_view(['POST'])
+def get_all_plant_module(request):
+    all_plant = []
+    plants = Plant.objects.all().filter(is_delete=False).values()
+    for plant in plants:
+        plant['children'] = Module.objects.all().filter(is_delete=False, plant=plant['id']).values()
+        all_plant.append(plant)
+    return Response(all_plant)

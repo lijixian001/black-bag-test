@@ -14,5 +14,6 @@ route.register('module', views.ModuleViewSet)
 route.register('page', views.PageViewSet)
 
 urlpatterns = [
-    path('env/', include(route.urls), name='env')
+    path('env/', include(route.urls), name='env'),
+    path('env/allPlantModule/', views.get_all_plant_module, name='all_plant_module')
 ]
