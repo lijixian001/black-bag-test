@@ -55,6 +55,7 @@ class ModuleFilter(rest_framework.FilterSet):
 
 class PageFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
+    module = rest_framework.BaseInFilter(lookup_expr='in')
 
     class Meta:
         model = Page

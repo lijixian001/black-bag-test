@@ -1,9 +1,14 @@
 from django.db import models
+from django_filters import BaseInFilter, NumberFilter
 from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework import serializers
+
+
+class NumberInFilter(BaseInFilter, NumberFilter):
+    pass
 
 
 class BaseSerializer(serializers.ModelSerializer):
