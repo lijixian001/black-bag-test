@@ -36,7 +36,50 @@ menu_data = [
         'level': 1,
         'path': 'env',
         'icon': 'HelpFilled',
-        'children': []
+        'children': [
+            {
+                'name': '环境列表',
+                'level': 2,
+                'path': '/env/env',
+                'icon': 'Share',
+                'parent': 1,
+            },
+            {
+                'name': '服务列表',
+                'level': 2,
+                'path': '/env/service',
+                'icon': 'Promotion',
+                'parent': 1,
+            },
+            {
+                'name': '平台列表',
+                'level': 2,
+                'path': '/env/plant',
+                'icon': 'CollectionTag',
+                'parent': 1,
+            },
+            {
+                'name': '模块列表',
+                'level': 2,
+                'path': '/env/module',
+                'icon': 'Coin',
+                'parent': 1,
+            },
+            {
+                'name': '页面列表',
+                'level': 2,
+                'path': '/env/page',
+                'icon': 'Money',
+                'parent': 1,
+            },
+            {
+                'name': '数据库列表',
+                'level': 2,
+                'path': '/env/db',
+                'icon': 'Loading',
+                'parent': 1,
+            },
+        ]
 
     },
     {
