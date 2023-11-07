@@ -47,6 +47,17 @@ class Service(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class Headers(BaseModel):
+    project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
+    name = models.CharField(verbose_name='请求体配置名称', max_length=20)
+    value = models.JSONField(verbose_name='请求头值')
+
+    class Meta:
+        db_table = 'tb_headers'
+        verbose_name = '后端请求头配置'
+        verbose_name_plural = verbose_name
+
+
 class Plant(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
     name = models.CharField(verbose_name='平台名称', max_length=20)

@@ -6,5 +6,6 @@ urlpatterns = [
     path('', include('apps.users.urls')),
     path('', include('apps.projects.urls')),
     path('', include('apps.envs.urls')),
+    path('', include('apps.interfaces.urls')),
     path('restframework/', include('rest_framework.urls')),
 ]

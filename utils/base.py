@@ -43,7 +43,7 @@ class BaseModel(models.Model):
 
 
 class BasePageNumberPagination(PageNumberPagination):
-    page_size = 10
+    page_size = 100
     max_page_size = 100
     page_size_query_param = 'size'
     page_query_param = 'page'

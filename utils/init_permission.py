@@ -73,6 +73,13 @@ menu_data = [
                 'parent': 1,
             },
             {
+                'name': '请求头列表',
+                'level': 2,
+                'path': '/env/header',
+                'icon': 'Place',
+                'parent': 1,
+            },
+            {
                 'name': '数据库列表',
                 'level': 2,
                 'path': '/env/db',
@@ -87,7 +94,15 @@ menu_data = [
         'level': 1,
         'path': 'interface',
         'icon': 'Operation',
-        'children': []
+        'children': [
+            {
+                'name': '接口列表',
+                'level': 2,
+                'path': '/interface/api',
+                'icon': 'SetUp',
+                'parent': 1,
+            },
+        ]
     },
     {
         'name': '元素管理',

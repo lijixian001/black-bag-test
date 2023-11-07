@@ -7,9 +7,10 @@ from apps.projects.models import Project
 from apps.projects.serializers import ProjectSerializer
 from apps.projects.filters import ProjectFilter
 from utils.base import BasePageNumberPagination
+from utils.base_view import BaseModelViewSet
 
 
-class ProjectViewSet(ModelViewSet):
+class ProjectViewSet(BaseModelViewSet):
     queryset = Project.objects.all()
     serializer_class = ProjectSerializer
     permission_classes = [IsAuthenticated]

@@ -7,7 +7,8 @@ from apps.envs.models import (
     EnvDb,
     EnvService,
     Module,
-    Page
+    Page,
+    Headers,
 )
 
 from rest_framework import serializers
@@ -24,6 +25,13 @@ class ServiceSerializers(BaseSerializer):
 
     class Meta:
         model = Service
+        fields = '__all__'
+
+
+class HeadersSerializers(BaseSerializer):
+
+    class Meta:
+        model = Headers
         fields = '__all__'
 
 

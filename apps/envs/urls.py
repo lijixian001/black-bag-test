@@ -12,6 +12,7 @@ route.register('plant', views.PlantViewSet)
 route.register('env_plant', views.EnvPlantViewSet)
 route.register('module', views.ModuleViewSet)
 route.register('page', views.PageViewSet)
+route.register('header', views.HeadersViewSet)
 
 urlpatterns = [
     path('env/', include(route.urls), name='env'),

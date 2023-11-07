@@ -12,10 +12,12 @@ from apps.envs.models import (
     Service,
     Plant,
     Module,
-    Page
+    Page,
+    Headers
 )
 from apps.envs.serializers import (
     EnvSerializers,
+    HeadersSerializers,
     ServiceSerializers,
     EnvServiceSerializers,
     PlantSerializers,
@@ -25,6 +27,7 @@ from apps.envs.serializers import (
 )
 from apps.envs.filters import (
     EnvFilter,
+    HeadersFilter,
     ServiceFilter,
     EnvServiceFilter,
     PlantFilter,
@@ -48,6 +51,14 @@ class ServiceViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = ServiceFilter
+
+
+class HeadersViewSet(BaseModelViewSet):
+    serializer_class = HeadersSerializers
+    queryset = Headers.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = HeadersFilter
 
 
 class EnvServiceViewSet(BaseModelViewSet):
