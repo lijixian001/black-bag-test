@@ -41,7 +41,8 @@ class RolePermissionViewSet(BaseModelViewSet):
     serializer_class = RolePermissionSerializer
     permission_classes = [IsAuthenticated]
 
-    def _update_role_permission(self, role_permission):
+    @staticmethod
+    def _update_role_permission(role_permission):
         role_permission_obj = RolePermission.objects.all().get(role_id=role_permission['role'],
                                                                permission_id=role_permission['id'])
         role_permission_obj.has_permission = role_permission['has_permission']
@@ -51,7 +52,8 @@ class RolePermissionViewSet(BaseModelViewSet):
         role_permission_obj.has_delete_permission = role_permission['has_delete_permission']
         role_permission_obj.save()
 
-    def _create_role_permission(self, has_permission, role_id, permission_id, has_read_permission, has_edit_permission,
+    @staticmethod
+    def _create_role_permission(has_permission, role_id, permission_id, has_read_permission, has_edit_permission,
                                 has_add_permission, has_delete_permission):
         RolePermission.objects.create(has_permission=has_permission, role_id=role_id, permission_id=permission_id,
                                       has_read_permission=has_read_permission, has_edit_permission=has_edit_permission,

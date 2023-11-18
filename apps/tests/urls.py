@@ -11,4 +11,5 @@ route.register('step', views.StepViewSet)
 
 urlpatterns = [
     path('test/', include(route.urls), name='test'),
+    path('test/actions', views.action_keys)
 ]

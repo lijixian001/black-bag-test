@@ -49,7 +49,7 @@ class PlantSerializers(BaseSerializer):
 
     class Meta:
         model = Plant
-        fields = '__all__'
+        fields = ['name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name', 'api_children']
 
 
 class EnvPlantSerializers(BaseSerializer):

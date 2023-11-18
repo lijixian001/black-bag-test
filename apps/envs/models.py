@@ -1,6 +1,6 @@
 from django.db import models
 from utils.base import BaseModel
-
+from apps.interfaces.models import Api
 
 class Env(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
@@ -66,6 +66,12 @@ class Plant(BaseModel):
         db_table = 'tb_plant'
         verbose_name = '平台表'
         verbose_name_plural = verbose_name
+
+    def api_children(self):
+        modules = Module.objects.all().filter(plant=self.id).values()
+        for module_obj in modules:
+            module_obj['api_children'] = Api.objects.all().filter(module=module_obj['id']).values()
+        return modules
 
 
 class Module(BaseModel):
