@@ -1,6 +1,6 @@
 from django_filters import rest_framework
 
-from apps.tests.models import Case, Step
+from apps.tests.models import Case, Step, CaseRunLog
 
 
 class CaseFilter(rest_framework.FilterSet):
@@ -19,3 +19,10 @@ class StepFilter(rest_framework.FilterSet):
     class Meta:
         model = Step
         fields = ['name', 'module']
+
+
+class CaseRunLogsFilter(rest_framework.FilterSet):
+
+    class Meta:
+        model = CaseRunLog
+        fields = ['id', 'case']

@@ -67,12 +67,6 @@ class Plant(BaseModel):
         verbose_name = '平台表'
         verbose_name_plural = verbose_name
 
-    def api_children(self):
-        modules = Module.objects.all().filter(plant=self.id).values()
-        for module_obj in modules:
-            module_obj['api_children'] = Api.objects.all().filter(module=module_obj['id']).values()
-        return modules
-
 
 class Module(BaseModel):
     name = models.CharField(verbose_name='模块名称', max_length=20)

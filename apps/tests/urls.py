@@ -7,9 +7,12 @@ from apps.tests import views
 route = DefaultRouter()
 route.register('case', views.CaseViewSet)
 route.register('step', views.StepViewSet)
+route.register('logs', views.CaseRunLogsViewSet)
 
 
 urlpatterns = [
     path('test/', include(route.urls), name='test'),
-    path('test/actions', views.action_keys)
+    path('test/actions/', views.action_keys),
+    path('test/run/', views.case_run),
+    path('test/check/', views.get_check_list)
 ]

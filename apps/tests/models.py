@@ -6,8 +6,8 @@ from utils.base import BaseModel
 class Case(BaseModel):
 
     class CaseType(models.IntegerChoices):
-        API = 1, 'API用例'
-        UI = 2, 'UI用例'
+        API = 1, 'API'
+        UI = 2, 'UI'
     name = models.CharField(verbose_name='用例名称', max_length=20)
     type = models.IntegerField(verbose_name='用例类型', default=CaseType.API, choices=CaseType.choices)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
@@ -29,4 +29,23 @@ class Step(BaseModel):
     class Meta:
         db_table = 'tb_step'
         verbose_name = '步骤表'
+        verbose_name_plural = verbose_name
+
+
+class CaseRunLog(BaseModel):
+
+    class CaseResult(models.IntegerChoices):
+        SUCCESS = 1, '成功'
+        FAIL = 2, '失败'
+        ERROR = 3, '错误'
+
+    case = models.ForeignKey(Case, on_delete=models.CASCADE)
+    logs = models.JSONField(verbose_name='用例执行日志')
+    result = models.IntegerField(verbose_name='用例执行结果', default=CaseResult.SUCCESS, choices=CaseResult.choices)
+    time = models.FloatField(verbose_name='用例执行时间')
+
+    class Meta:
+        db_table = 'tb_case_run_log'
+        verbose_name = '用例执行日志表'
+        ordering = ['-create_time']
         verbose_name_plural = verbose_name
