@@ -1,6 +1,6 @@
 import time
 from functools import partial
-from typing import List
+from typing import List, Callable
 from pydantic import TypeAdapter, parse_obj_as
 from core.step_model import StepModel
 from apps.envs.models import Env, Headers, EnvService
@@ -12,7 +12,7 @@ from core.faker import FAKER_FUNC_MAP
 from core.run_step_api import ApiModel
 from core.run_step_api import run_step_api
 from core.run_step_func import run_step_inner_func, run_step_script
-from core.condition_control import is_run_step
+from core.condition_control import is_run_step, get_loop_number
 
 
 class StepType:
@@ -31,7 +31,44 @@ step_type_function = {
 }
 
 
-def run_one_step(steps: list, env_id, params_class, case_logs_obj, one_step_data: StepModel):
+def __run(session_manager, steps: List[StepModel], env_id, params_class, case_logs_obj,
+          one_step_data: StepModel, step_key,
+          step_type, step_index):
+    step_run_func: Callable = partial(step_type_function.get(step_type), session_manager, steps, step_key, env_id,
+                                      one_step_data, params_class, case_logs_obj)
+    try:
+        # IF表达式返回True才执行步骤
+        if is_run_step(one_step_data.run, params_class, case_logs_obj):
+            case_logs_obj.logs.append(
+                formatter_log('info', '【---------------- 步骤{}开始执行 --------------】'.format(step_index + 1)))
+            # 循环执行
+            is_for_run = get_loop_number(one_step_data, params_class, case_logs_obj)
+            if is_for_run:
+                [step_run_func() for _ in range(is_for_run)]
+            # while 执行
+            elif one_step_data.until:
+                while True:
+                    if not one_step_data.step_after:
+                        if is_run_step(one_step_data.until, params_class, case_logs_obj):
+                            case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
+                            break
+                    step_run_func()
+                    if one_step_data.step_after:
+                        if is_run_step(one_step_data.until, params_class, case_logs_obj):
+                            case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
+                            break
+            else:
+                step_run_func()
+    except Exception as e:
+        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+        case_logs_obj.logs.append(formatter_log('error', e))
+        case_logs_obj.save()
+        close_sessions(session_manager)
+        raise e
+
+
+def run_one_step(session_manager, steps: List[StepModel], env_id, params_class, case_logs_obj,
+                 one_step_data: StepModel):
     """
     执行一个测试步骤
     """
@@ -39,30 +76,19 @@ def run_one_step(steps: list, env_id, params_class, case_logs_obj, one_step_data
     # 获取步骤类型
     step_type, step_key = one_step_data.key[0], one_step_data.key[-1]
     step_index = steps.index(one_step_data)
-
-    def _run():
-        try:
-            if is_run_step(one_step_data, params_class, case_logs_obj):
-                case_logs_obj.logs.append(
-                    formatter_log('info', '【---------------- 步骤{}开始执行 --------------】'.format(step_index + 1)))
-                step_type_function.get(step_type)(steps, step_key, env_id, one_step_data, params_class, case_logs_obj)
-        except Exception as e:
-            case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-            case_logs_obj.logs.append(formatter_log('error', e))
-            case_logs_obj.save()
-            raise e
-
     if step_type == StepType.STEP:
         step_obj = Step.objects.all().get(id=step_key)
         for sub_index, sub_step in enumerate(TypeAdapter(List[StepModel]).validate_python(step_obj.steps)):
             if sub_index == 0:
                 steps[step_index], one_step_data = sub_step, sub_step
                 step_type, step_key = one_step_data.key[0], one_step_data.key[-1]
-                _run()
+                __run(session_manager, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
+                      step_type, step_index)
             else:
                 steps.insert(step_index + sub_index, sub_step)
     else:
-        _run()
+        __run(session_manager, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
+              step_type, step_index)
     return one_step_data
 
 
@@ -72,6 +98,7 @@ def run_one_case(data: dict, user_id):
     """
     env_id = data.get('env_id')
     case_id = data.get('case_id')
+    session_manager = dict()  # 管理不同微服务的接口Session
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS
@@ -88,13 +115,10 @@ def run_one_case(data: dict, user_id):
 
     # 设置用例全局变量
     set_user_params(params_class, case_logs_obj, case.params, FAKER_FUNC_MAP)
-    print(case.setup + case.steps + case.teardown)
-
     steps = TypeAdapter(List[StepModel]).validate_python(case.setup + case.steps + case.teardown)
-
-    loop_for_iterator(map(partial(run_one_step, steps, env_id, params_class, case_logs_obj), steps))
-
+    loop_for_iterator(map(partial(run_one_step, session_manager, steps, env_id, params_class, case_logs_obj), steps))
     save_test_log(run_start_time, case_logs_obj)
+    close_sessions(session_manager)
 
     return case.name
 
@@ -109,4 +133,9 @@ def save_test_log(run_start_time, case_logs_obj):
     case_logs_obj.save()
 
 
+def close_sessions(session_manager: dict):
+    """
+    关闭Session链接
+    """
+    [session.close() for session in session_manager.values()]
 

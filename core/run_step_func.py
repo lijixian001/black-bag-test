@@ -6,7 +6,7 @@ from core.step_model import StepModel
 from core.check import loop_assert_by_check_list
 
 
-def run_step_inner_func(steps, step_key, env_id, one_step_data: StepModel, params_class, case_logs_obj):
+def run_step_inner_func(session_manager, steps, step_key, env_id, one_step_data: StepModel, params_class, case_logs_obj):
     params_list = [params_obj['value'] if params_obj['type'] != 'Dynamic' else
                    single_replace_data(params_class, case_logs_obj, params_obj['value'])
                    for params_obj in one_step_data.params]
@@ -18,7 +18,7 @@ def run_step_inner_func(steps, step_key, env_id, one_step_data: StepModel, param
     loop_assert_by_check_list(one_step_data.check, params_class, case_logs_obj)
 
 
-def run_step_script(steps, step_key, env_id, one_step_data: StepModel, params_class, case_logs_obj):
+def run_step_script(session_manager, steps, step_key, env_id, one_step_data: StepModel, params_class, case_logs_obj):
     params_list = [params_obj['value'] if params_obj['type'] != 'Dynamic' else
                    single_replace_data(params_class, case_logs_obj, params_obj['value'])
                    for params_obj in one_step_data.params]

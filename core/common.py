@@ -56,7 +56,7 @@ def json_to_dict(json_str):
 
 
 def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]', float_pattern='float[(].*?[)]',
-                           bool_pattern='bool[(].*?[)]'):
+                           bool_pattern='bool[(].*?[)]', list_pattern='list[(].*?[)]', dict_pattern='dict[(].*?[)]'):
     """
     解析函数中传入的参数并返回解析后参数的元组
     """
@@ -64,13 +64,15 @@ def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]
         bool_match = re.findall(bool_pattern, var)
         float_match = re.findall(float_pattern, var)
         int_match = re.findall(int_pattern, var)
+        list_match = re.findall(list_pattern, var)
+        dict_match = re.findall(dict_pattern, var)
         try:
             if int_match:
-                params_list[index] = eval(int_match[0][4:-1])
+                params_list[index] = ast.literal_eval(int_match[0][4:-1])
             if float_match:
-                params_list[index] = eval(float_match[0][6:-1])
-            if bool_match:
-                params_list[index] = eval(bool_match[0][5:-1])
+                params_list[index] = ast.literal_eval(float_match[0][6:-1])
+            if bool_match or list_match or dict_match:
+                params_list[index] = ast.literal_eval(bool_match[0][5:-1])
         except Exception as e:
             case_logs_obj.result = CaseRunLog.CaseResult.ERROR
             case_logs_obj.logs.append(
@@ -103,7 +105,7 @@ def replace_func_value(params_class: object, case_logs_obj, value, inner_funcs, 
         case_logs_obj.logs.append(
             formatter_log('success', '【{}_函数执行返回值为：{}】'.format(match_func_name, func_return_value)))
     else:
-        pass
+        replace_all_func_value(case_logs_obj, inner_funcs, params_value)
 
 
 def run_func_return_value(match_value, case_logs_obj, inner_funcs):

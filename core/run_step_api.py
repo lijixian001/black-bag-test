@@ -52,12 +52,10 @@ def get_api_data(api_id, env_id, one_step_data, params_class, case_logs_obj):
                     params_class=params_class, case_logs_obj=case_logs_obj)
 
 
-def run_step_api(steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
+def run_step_api(session_manager, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
 
     step_index = steps.index(one_step_data)
     api_model: ApiModel = get_api_data(step_key, env_id, one_step_data, params_class, case_logs_obj)
-
-    session_manager = dict()
 
     # 根据接口的域名判断需要几个Session
     if api_model.host not in session_manager:
