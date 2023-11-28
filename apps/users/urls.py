@@ -6,7 +6,8 @@ from apps.users.views import (
     PermissionView,
     RoleViewSet,
     RolePermissionViewSet,
-    UserViewSet
+    UserViewSet,
+    UserRegister
 )
 
 
@@ -15,6 +16,7 @@ router.register('permission', PermissionView)
 router.register('role', RoleViewSet)
 router.register('role_permission', RolePermissionViewSet)
 router.register('users', UserViewSet)
+router.register('register', UserRegister)
 
 urlpatterns = [
     path('user/login/', LoginView.as_view(), name='login'),

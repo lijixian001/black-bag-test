@@ -5,12 +5,14 @@ from rest_framework.request import Request
 from utils.base import BasePageNumberPagination
 from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter
 from apps.tests.models import Case, Step, CaseRunLog
+from apps.scripts.models import PythonScript
 from apps.interfaces.models import Api
 from apps.tests.serializers import CaseSerializers, StepSerializers, CaseRunLogsSerializers
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
 from core.check import CHECK_FUNC_MAP
+from core.faker import FAKER_FUNC_MAP, FAKER_FUNC_LIST
 
 
 class CaseViewSet(BaseModelViewSet):
@@ -63,6 +65,19 @@ def get_plant_step_action_keys(project_id):
     return plants
 
 
+def get_plant_script_action_keys(project_id):
+    plants = Plant.objects.all().filter(project=project_id, is_delete=False).values()
+    for plant_obj in plants:
+        plant_obj['children'] = Module.objects.all().filter(plant=plant_obj['id'], is_delete=False).values()
+        if not plant_obj['children']:
+            plant_obj['disabled'] = True
+        for module_obj in plant_obj['children']:
+            module_obj['children'] = PythonScript.objects.all().filter(module=module_obj['id'], is_delete=False).values()
+            if not module_obj['children']:
+                module_obj['disabled'] = True
+    return plants
+
+
 @api_view(['POST'])
 def case_run(request: Request):
     case_name = run_one_case(request.data, request.user.id)
@@ -79,11 +94,22 @@ def get_check_list(request: Request):
 def action_keys(request: Request):
     project_id = request.query_params.get('project')
     plant_apis = get_plant_api_action_keys(project_id)
+    plant_scripts = get_plant_script_action_keys(project_id)
     data = [
+        {
+            "name": 'functions',
+            "id": StepType.FUNCTION,
+            "children": FAKER_FUNC_LIST
+        },
         {
             "name": 'requests',
             "id": StepType.API,
             "children": plant_apis
+        },
+        {
+            "name": 'scripts',
+            "id": StepType.SCRIPT,
+            "children": plant_scripts
         },
         {
             "name": 'selenium',

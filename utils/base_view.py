@@ -1,4 +1,17 @@
-from rest_framework.viewsets import ModelViewSet
+from rest_framework.viewsets import ModelViewSet, GenericViewSet
+from rest_framework import generics, mixins, views
+
+
+class BaseCreateModelViewSet(mixins.CreateModelMixin, GenericViewSet):
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.filter(is_delete=False)
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['user'] = self.request.user
+        return context
 
 
 class BaseModelViewSet(ModelViewSet):

@@ -1,5 +1,6 @@
 from django.db import models
 from django_filters import BaseInFilter, NumberFilter
+from django.contrib.auth.models import AnonymousUser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework import status
@@ -21,6 +22,10 @@ class BaseSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data['create_by'] = self.context['user']
         validated_data['update_by'] = self.context['user']
+        if isinstance(validated_data['create_by'], AnonymousUser):
+            validated_data.pop('create_by')
+            validated_data.pop('update_by')
+
         return super().create(validated_data)
 
     def update(self, instance, validated_data):

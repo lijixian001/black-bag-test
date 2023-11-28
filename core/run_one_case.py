@@ -1,40 +1,68 @@
 import time
 from functools import partial
-
+from typing import List
+from pydantic import TypeAdapter, parse_obj_as
+from core.step_model import StepModel
 from apps.envs.models import Env, Headers, EnvService
 from apps.interfaces.models import Api
 from apps.tests.models import Case, Step, CaseRunLog
-from core.common import formatter_log, loop_for_iterator
+from apps.scripts.models import PythonScript
+from core.common import formatter_log, loop_for_iterator, set_user_params
+from core.faker import FAKER_FUNC_MAP
 from core.run_step_api import ApiModel
 from core.run_step_api import run_step_api
+from core.run_step_func import run_step_inner_func, run_step_script
+from core.condition_control import is_run_step
 
 
 class StepType:
+    FUNCTION = 0
     API = 1
-    FUNCTION = 2
+    SCRIPT = 2
     UI = 3
     STEP = 4
 
 
 step_type_function = {
+    StepType.FUNCTION: run_step_inner_func,
     StepType.API: run_step_api,
-    StepType.FUNCTION: run_step_api,
+    StepType.SCRIPT: run_step_script,
     StepType.UI: run_step_api,
-    StepType.STEP: run_step_api
 }
 
 
-def run_one_step(env_id, params_class, case_logs_obj, one_step_data):
+def run_one_step(steps: list, env_id, params_class, case_logs_obj, one_step_data: StepModel):
     """
     执行一个测试步骤
     """
+
     # 获取步骤类型
-    step_type = one_step_data.get('key')[0]
-    step_key = one_step_data.get('key')[-1]
-    try:
-        step_type_function.get(step_type)(step_key, env_id, one_step_data, params_class, case_logs_obj)
-    except AttributeError:
-        pass
+    step_type, step_key = one_step_data.key[0], one_step_data.key[-1]
+    step_index = steps.index(one_step_data)
+
+    def _run():
+        try:
+            if is_run_step(one_step_data, params_class, case_logs_obj):
+                case_logs_obj.logs.append(
+                    formatter_log('info', '【---------------- 步骤{}开始执行 --------------】'.format(step_index + 1)))
+                step_type_function.get(step_type)(steps, step_key, env_id, one_step_data, params_class, case_logs_obj)
+        except Exception as e:
+            case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+            case_logs_obj.logs.append(formatter_log('error', e))
+            case_logs_obj.save()
+            raise e
+
+    if step_type == StepType.STEP:
+        step_obj = Step.objects.all().get(id=step_key)
+        for sub_index, sub_step in enumerate(TypeAdapter(List[StepModel]).validate_python(step_obj.steps)):
+            if sub_index == 0:
+                steps[step_index], one_step_data = sub_step, sub_step
+                step_type, step_key = one_step_data.key[0], one_step_data.key[-1]
+                _run()
+            else:
+                steps.insert(step_index + sub_index, sub_step)
+    else:
+        _run()
     return one_step_data
 
 
@@ -47,7 +75,7 @@ def run_one_case(data: dict, user_id):
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS
-    run_case_logs = [formatter_log('success', '【用例执行环境：{}】'.format(Env.objects.all().get(id=env_id).name))]
+    run_case_logs = [formatter_log('info', '【用例执行环境：{}】'.format(Env.objects.all().get(id=env_id).name))]
     case_logs_obj = CaseRunLog(case_id=case_id, logs=run_case_logs, result=result, time=0,
                                create_by_id=user_id, update_by_id=user_id)
 
@@ -58,17 +86,27 @@ def run_one_case(data: dict, user_id):
     case = Case.objects.all().get(id=case_id)
     run_start_time = time.time()
 
-    loop_for_iterator(map(partial(run_one_step, env_id, params_class, case_logs_obj), case.steps))
+    # 设置用例全局变量
+    set_user_params(params_class, case_logs_obj, case.params, FAKER_FUNC_MAP)
+    print(case.setup + case.steps + case.teardown)
 
-    # 保存一条测试记录
-    cost_time = time.time() - run_start_time
-    case_logs_obj.logs.append(formatter_log('success', '【用例花费时间：{}】'.format(cost_time)))
-    case_logs_obj.time = cost_time
-    case_logs_obj.save()
+    steps = TypeAdapter(List[StepModel]).validate_python(case.setup + case.steps + case.teardown)
+
+    loop_for_iterator(map(partial(run_one_step, steps, env_id, params_class, case_logs_obj), steps))
+
+    save_test_log(run_start_time, case_logs_obj)
 
     return case.name
 
 
+def save_test_log(run_start_time, case_logs_obj):
+    """
+    保存一条测试记录
+    """
+    cost_time = time.time() - run_start_time
+    case_logs_obj.logs.append(formatter_log('info', '【用例花费时间：{}】'.format(cost_time)))
+    case_logs_obj.time = cost_time
+    case_logs_obj.save()
 
 
 

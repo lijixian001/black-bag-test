@@ -15,7 +15,7 @@ from apps.users.serializers import (
     RoleSerializer,
     RolePermissionSerializer
 )
-from utils.base_view import BaseModelViewSet
+from utils.base_view import BaseModelViewSet, BaseCreateModelViewSet
 from utils.base import BasePageNumberPagination
 from apps.users.filters import PermissionFilter, RoleFilter, UserFilter
 
@@ -34,6 +34,11 @@ class UserViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = UserFilter
+
+
+class UserRegister(BaseCreateModelViewSet):
+    serializer_class = UserSerializers
+    queryset = User.objects.all()
 
 
 class RolePermissionViewSet(BaseModelViewSet):
@@ -92,8 +97,6 @@ class RolePermissionViewSet(BaseModelViewSet):
             self._update_role_permission(role_permission)
             for children_role_permission in role_permission['children']:
                 self._update_role_permission(children_role_permission)
-
-        print('okok')
 
         return Response({'data': role_obj.id}, status=status.HTTP_201_CREATED)
 
