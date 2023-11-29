@@ -106,6 +106,29 @@ def get_all_plant_module(request):
     all_plant = []
     plants = Plant.objects.all().filter(is_delete=False).values()
     for plant in plants:
-        plant['children'] = Module.objects.all().filter(is_delete=False, plant=plant['id']).values()
-        all_plant.append(plant)
+        modules = Module.objects.all().filter(is_delete=False, plant=plant['id']).values()
+        if modules:
+            plant['children'] = modules
+            all_plant.append(plant)
+    return Response(all_plant)
+
+
+@api_view(['POST'])
+def get_all_plant_module_page(request):
+    all_plant = []
+    plants = Plant.objects.all().filter(is_delete=False).values()
+    for plant in plants:
+        has_page = False
+        modules = Module.objects.all().filter(is_delete=False, plant=plant['id']).values()
+        all_module = []
+        for module in modules:
+            pages = Page.objects.all().filter(is_delete=False, module=module['id']).values()
+            if pages:
+                module['children'] = pages
+                has_page = True
+                all_module.append(module)
+        if has_page:
+            plant['children'] = all_module
+            all_plant.append(plant)
+
     return Response(all_plant)
