@@ -10,6 +10,7 @@ class Case(BaseModel):
         UI = 2, 'UI'
     name = models.CharField(verbose_name='用例名称', max_length=20)
     type = models.IntegerField(verbose_name='用例类型', default=CaseType.API, choices=CaseType.choices)
+    tag = models.ManyToManyField('Tag', help_text='标签')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     steps = models.JSONField(verbose_name='用例步骤')
@@ -20,6 +21,16 @@ class Case(BaseModel):
     class Meta:
         db_table = 'tb_case'
         verbose_name = '用例表'
+        verbose_name_plural = verbose_name
+
+
+class Tag(BaseModel):
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    name = models.CharField(verbose_name='标签名称', max_length=20)
+
+    class Meta:
+        db_table = 'tb_tag'
+        verbose_name = '标签表'
         verbose_name_plural = verbose_name
 
 

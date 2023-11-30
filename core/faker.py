@@ -106,6 +106,10 @@ def faker_post_code():
 FAKER_FUNC_MAP = get_module_functions('core.faker')
 FAKER_FUNC_MAP.pop('get_module_functions')
 
+
+FAKER_FUNC_DOC = {key: [new_str.strip() for new_str in value.__doc__.strip().split('\n')]
+                  for key, value in FAKER_FUNC_MAP.items()}
+
 FAKER_FUNC_LIST = [{"id": func_name, "name": func_name}
                    for func_name in FAKER_FUNC_MAP.keys()]
 

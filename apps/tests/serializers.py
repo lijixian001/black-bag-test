@@ -1,13 +1,28 @@
 from utils.base import BaseSerializer
-from apps.tests.models import Case, Step, CaseRunLog
+from apps.tests.models import Case, Step, CaseRunLog, Tag
 
 from rest_framework import serializers
+
+
+class TagSerializer(BaseSerializer):
+
+    class Meta:
+        model = Tag
+        fields = '__all__'
+
+
+class TagNameSerializer(BaseSerializer):
+
+    class Meta:
+        model = Tag
+        fields = ['name']
 
 
 class CaseSerializers(BaseSerializer):
     module_name = serializers.CharField(source='module.name', read_only=True)
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     type_name = serializers.CharField(source='get_type_display', read_only=True)
+    tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
 
     class Meta:
         model = Case

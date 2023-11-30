@@ -8,11 +8,14 @@ route = DefaultRouter()
 route.register('case', views.CaseViewSet)
 route.register('step', views.StepViewSet)
 route.register('logs', views.CaseRunLogsViewSet)
+route.register('tag', views.TagViewSet)
 
 
 urlpatterns = [
     path('test/', include(route.urls), name='test'),
     path('test/actions/', views.action_keys),
     path('test/run/', views.case_run),
-    path('test/check/', views.get_check_list)
+    path('test/check/', views.get_check_list),
+    path('test/func_params/', views.get_func_params)
+
 ]

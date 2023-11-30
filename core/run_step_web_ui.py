@@ -28,6 +28,9 @@ class SeleniumBaseAction:
     def wait_element_located(self, obj: ElementSerializers, timeout=5):
         """
         等待元素被加载到Dom树中，并且可见
+        obj: 元素对象, 必填
+        timeout: 超时时间, int, 非必填，默认5s
+        return None
         """
         loc_method = obj['by']
         loc_value = obj['value']
@@ -35,6 +38,12 @@ class SeleniumBaseAction:
             expected_conditions.visibility_of_element_located((loc_method, loc_value)))
 
     def find_element(self, obj: ElementSerializers, timeout=5):
+        """
+        查找元素
+        obj: 元素对象, 必填
+        timeout: 超时时间, int, 非必填，默认5s
+        return None
+        """
         loc_method = obj['by']
         loc_value = obj['value']
         self.wait_element_located(obj, timeout)
@@ -43,8 +52,9 @@ class SeleniumBaseAction:
     def get(self, obj: ElementSerializers):
         """
         访问某个网址
+        obj: 元素对象, 必填
+        return: None
         """
-
         url = self.host + obj['page_url']
         self.case_logs_obj.logs.append(formatter_log('info', f'【访问网址：{url}】'))
         self.driver.get(url)
@@ -52,23 +62,34 @@ class SeleniumBaseAction:
     def click(self, obj: ElementSerializers, timeout=5):
         """
         点击元素
+        obj: 元素对象, 必填
+        timeout: 超时时间, int, 非必填，默认5s
+        return: None
         """
         self.case_logs_obj.logs.append(formatter_log('info', '【点击元素】' + self.__text(obj)))
         return self.find_element(obj, timeout).click()
 
     def send_keys(self, obj: ElementSerializers, value, timeout=5):
         """
-        点击元素
+        输入内容
+        obj: 元素对象, 必填
+        timeout: 超时时间, int, 非必填，默认5s
+        return: None
         """
         self.case_logs_obj.logs.append(formatter_log('info', f'【输入：{value}】' + self.__text(obj)))
         return self.find_element(obj, timeout).send_keys(value)
 
 
-selenium_actions = [{'id': name, 'name': name} for name in SeleniumBaseAction.__dict__.keys()
-                    if not name.startswith('__')]
+selenium_actions = [{'id': key, 'name': key}
+                    for key, value in SeleniumBaseAction.__dict__.items()
+                    if not key.startswith('_')]
 
 selenium_func_map = {key: value for key, value in SeleniumBaseAction.__dict__.items()
-                     if not key.startswith('__')}
+                     if not key.startswith('_')}
+
+selenium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().split('\n')]
+                     for key, value in SeleniumBaseAction.__dict__.items()
+                     if not key.startswith('_')}
 
 
 def _get_first_params_value(element_id, env_id):

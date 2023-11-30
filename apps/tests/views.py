@@ -3,17 +3,17 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.request import Request
 from utils.base import BasePageNumberPagination
-from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter
-from apps.tests.models import Case, Step, CaseRunLog
+from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter, TagFilter
+from apps.tests.models import Case, Step, CaseRunLog, Tag
 from apps.scripts.models import PythonScript
 from apps.interfaces.models import Api
-from apps.tests.serializers import CaseSerializers, StepSerializers, CaseRunLogsSerializers
+from apps.tests.serializers import CaseSerializers, StepSerializers, CaseRunLogsSerializers, TagSerializer
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
 from core.check import CHECK_FUNC_MAP
-from core.run_step_web_ui import selenium_actions
-from core.faker import FAKER_FUNC_MAP, FAKER_FUNC_LIST
+from core.run_step_web_ui import selenium_actions, selenium_func_doc
+from core.faker import FAKER_FUNC_MAP, FAKER_FUNC_LIST, FAKER_FUNC_DOC
 
 
 class CaseViewSet(BaseModelViewSet):
@@ -22,6 +22,14 @@ class CaseViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = CaseFilter
+
+
+class TagViewSet(BaseModelViewSet):
+    serializer_class = TagSerializer
+    queryset = Tag.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = TagFilter
 
 
 class StepViewSet(BaseModelViewSet):
@@ -89,6 +97,13 @@ def case_run(request: Request):
 def get_check_list(request: Request):
     return Response(data=[function_name for function_name in CHECK_FUNC_MAP.keys() if
                           function_name.startswith('check')], status=200)
+
+
+@api_view(['GET'])
+def get_func_params(request: Request):
+    step_type = request.query_params.get('step_type')
+    data = FAKER_FUNC_DOC if step_type == StepType.FUNCTION else selenium_func_doc
+    return Response(data=data, status=200)
 
 
 @api_view(['GET'])

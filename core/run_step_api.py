@@ -58,7 +58,7 @@ def run_step_api(manager_obj, steps: list, step_key, env_id, one_step_data, para
     api_model: ApiModel = get_api_data(step_key, env_id, one_step_data, params_class, case_logs_obj)
 
     # 根据接口的域名判断需要几个Session
-    manager_obj.add_session(host)
+    manager_obj.add_session_manager(api_model.host)
     push_api_request_logs(case_logs_obj, api_model)
     api_response = manager_obj.session_manager[api_model.host].request(method=api_model.method,
                                                                        url=api_model.host + api_model.url,

@@ -1,15 +1,24 @@
 from django_filters import rest_framework
 
-from apps.tests.models import Case, Step, CaseRunLog
+from apps.tests.models import Case, Step, CaseRunLog, Tag
 
 
 class CaseFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
     module = rest_framework.BaseInFilter(lookup_expr='in')
+    tag = rest_framework.BaseInFilter(lookup_expr='in')
 
     class Meta:
         model = Case
-        fields = ['name', 'module', 'type']
+        fields = ['name', 'module', 'type', 'tag']
+
+
+class TagFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = Tag
+        fields = '__all__'
 
 
 class StepFilter(rest_framework.FilterSet):
