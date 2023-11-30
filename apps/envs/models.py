@@ -83,6 +83,7 @@ class Module(BaseModel):
 class Page(BaseModel):
     name = models.CharField(verbose_name='页面名称', max_length=20)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    url = models.CharField(verbose_name='页面地址', max_length=50)
     module = models.ForeignKey(Module, on_delete=models.PROTECT)
 
     class Meta:

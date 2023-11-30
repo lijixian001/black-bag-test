@@ -52,22 +52,20 @@ def get_api_data(api_id, env_id, one_step_data, params_class, case_logs_obj):
                     params_class=params_class, case_logs_obj=case_logs_obj)
 
 
-def run_step_api(session_manager, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
+def run_step_api(manager_obj, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
 
     step_index = steps.index(one_step_data)
     api_model: ApiModel = get_api_data(step_key, env_id, one_step_data, params_class, case_logs_obj)
 
     # 根据接口的域名判断需要几个Session
-    if api_model.host not in session_manager:
-        session_manager[api_model.host] = Session()
-
+    manager_obj.add_session(host)
     push_api_request_logs(case_logs_obj, api_model)
-    api_response = session_manager[api_model.host].request(method=api_model.method,
-                                                           url=api_model.host + api_model.url,
-                                                           data=api_model.data,
-                                                           json=api_model.json,
-                                                           params=api_model.params,
-                                                           headers=api_model.headers)
+    api_response = manager_obj.session_manager[api_model.host].request(method=api_model.method,
+                                                                       url=api_model.host + api_model.url,
+                                                                       data=api_model.data,
+                                                                       json=api_model.json,
+                                                                       params=api_model.params,
+                                                                       headers=api_model.headers)
     setattr(params_class, 'status_code_' + str(step_index + 1), api_response.status_code)
     case_logs_obj.logs.append(formatter_log('info', f'【接口响应状态码: {api_response.status_code}】'))
 

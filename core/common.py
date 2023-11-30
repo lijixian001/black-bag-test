@@ -205,3 +205,13 @@ def replace_params_class_data(params_class: object, case_logs_obj, original_data
     else:
         return ast.literal_eval(re.sub(pattern, inner_replace, str(original_data)))
 
+
+def set_func_extract(return_value, extract, case_logs_obj, params_class):
+    if isinstance(return_value, tuple):
+        {setattr(params_class, extract_obj.key, return_value[index]):
+         case_logs_obj.logs.append(formatter_log('success', '【{} 被设置为: {}】'.format(extract_obj.key,
+                                                                                   return_value[index])))
+         for index, extract_obj in enumerate(extract)}
+    elif extract:
+        setattr(params_class, extract[0].key, return_value)
+        case_logs_obj.logs.append(formatter_log('success', '【{} 被设置为: {}】'.format(extract[0].key, return_value)))

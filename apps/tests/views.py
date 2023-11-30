@@ -12,6 +12,7 @@ from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
 from core.check import CHECK_FUNC_MAP
+from core.run_step_web_ui import selenium_actions
 from core.faker import FAKER_FUNC_MAP, FAKER_FUNC_LIST
 
 
@@ -114,17 +115,7 @@ def action_keys(request: Request):
         {
             "name": 'selenium',
             "id": StepType.UI,
-            "children": [
-                {
-                    "name": 'get',
-                },
-                {
-                    "name": 'click',
-                },
-                {
-                    "name": 'send',
-                },
-            ]
+            "children": selenium_actions
         },
     ]
     if request.query_params.get('isCase'):

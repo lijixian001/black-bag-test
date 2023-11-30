@@ -1,6 +1,7 @@
 import time
 from functools import partial
 from typing import List, Callable
+from requests.sessions import Session
 from pydantic import TypeAdapter, parse_obj_as
 from core.step_model import StepModel
 from apps.envs.models import Env, Headers, EnvService
@@ -12,6 +13,7 @@ from core.faker import FAKER_FUNC_MAP
 from core.run_step_api import ApiModel
 from core.run_step_api import run_step_api
 from core.run_step_func import run_step_inner_func, run_step_script
+from core.run_step_web_ui import run_step_web_ui
 from core.condition_control import is_run_step, get_loop_number
 
 
@@ -27,14 +29,29 @@ step_type_function = {
     StepType.FUNCTION: run_step_inner_func,
     StepType.API: run_step_api,
     StepType.SCRIPT: run_step_script,
-    StepType.UI: run_step_api,
+    StepType.UI: run_step_web_ui,
 }
 
 
-def __run(session_manager, steps: List[StepModel], env_id, params_class, case_logs_obj,
+class SessionDriverManage:
+
+    def __init__(self):
+        self.session_manager = {}
+        self.driver_manager = {}
+
+    def add_session_manager(self, host):
+        if host not in self.session_manager:
+            self.session_manager[host] = Session()
+
+    def close_all(self):
+        [session.close() for session in self.session_manager.values()]
+        [selenium_action.driver.quit() for selenium_action in self.driver_manager.values()]
+
+
+def __run(manager_obj, steps: List[StepModel], env_id, params_class, case_logs_obj,
           one_step_data: StepModel, step_key,
           step_type, step_index):
-    step_run_func: Callable = partial(step_type_function.get(step_type), session_manager, steps, step_key, env_id,
+    step_run_func: Callable = partial(step_type_function.get(step_type), manager_obj, steps, step_key, env_id,
                                       one_step_data, params_class, case_logs_obj)
     try:
         # IF表达式返回True才执行步骤
@@ -63,11 +80,11 @@ def __run(session_manager, steps: List[StepModel], env_id, params_class, case_lo
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
         case_logs_obj.logs.append(formatter_log('error', e))
         case_logs_obj.save()
-        close_sessions(session_manager)
+        manager_obj.close_all()
         raise e
 
 
-def run_one_step(session_manager, steps: List[StepModel], env_id, params_class, case_logs_obj,
+def run_one_step(manager_obj, steps: List[StepModel], env_id, params_class, case_logs_obj,
                  one_step_data: StepModel):
     """
     执行一个测试步骤
@@ -82,12 +99,12 @@ def run_one_step(session_manager, steps: List[StepModel], env_id, params_class, 
             if sub_index == 0:
                 steps[step_index], one_step_data = sub_step, sub_step
                 step_type, step_key = one_step_data.key[0], one_step_data.key[-1]
-                __run(session_manager, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
+                __run(manager_obj, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
                       step_type, step_index)
             else:
                 steps.insert(step_index + sub_index, sub_step)
     else:
-        __run(session_manager, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
+        __run(manager_obj, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
               step_type, step_index)
     return one_step_data
 
@@ -98,7 +115,7 @@ def run_one_case(data: dict, user_id):
     """
     env_id = data.get('env_id')
     case_id = data.get('case_id')
-    session_manager = dict()  # 管理不同微服务的接口Session
+    manager_obj = SessionDriverManage()  # 管理不同微服务的接口Session和浏览器Driver对象
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS
@@ -116,9 +133,9 @@ def run_one_case(data: dict, user_id):
     # 设置用例全局变量
     set_user_params(params_class, case_logs_obj, case.params, FAKER_FUNC_MAP)
     steps = TypeAdapter(List[StepModel]).validate_python(case.setup + case.steps + case.teardown)
-    loop_for_iterator(map(partial(run_one_step, session_manager, steps, env_id, params_class, case_logs_obj), steps))
+    loop_for_iterator(map(partial(run_one_step, manager_obj, steps, env_id, params_class, case_logs_obj), steps))
     save_test_log(run_start_time, case_logs_obj)
-    close_sessions(session_manager)
+    manager_obj.close_all()
 
     return case.name
 
@@ -133,9 +150,9 @@ def save_test_log(run_start_time, case_logs_obj):
     case_logs_obj.save()
 
 
-def close_sessions(session_manager: dict):
+def close_sessions(manager_obj: SessionDriverManage):
     """
     关闭Session链接
     """
-    [session.close() for session in session_manager.values()]
+
 
