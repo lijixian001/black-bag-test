@@ -46,17 +46,28 @@ class RolePermissionViewSet(BaseModelViewSet):
     serializer_class = RolePermissionSerializer
     permission_classes = [IsAuthenticated]
 
-    @staticmethod
-    def _update_role_permission(role_permission, user_id):
-        role_permission_obj = RolePermission.objects.all().get(role_id=role_permission['role'],
-                                                               permission_id=role_permission['id'])
-        role_permission_obj.has_permission = role_permission['has_permission']
-        role_permission_obj.has_read_permission = role_permission['has_read_permission']
-        role_permission_obj.has_edit_permission = role_permission['has_edit_permission']
-        role_permission_obj.has_add_permission = role_permission['has_add_permission']
-        role_permission_obj.has_delete_permission = role_permission['has_delete_permission']
-        role_permission_obj.create_by = user_id
-        role_permission_obj.save()
+    def _update_role_permission(self, role_permission, user_id):
+        has_permission = role_permission['has_permission']
+        has_read_permission = role_permission['has_read_permission']
+        has_edit_permission = role_permission['has_edit_permission']
+        has_add_permission = role_permission['has_add_permission']
+        has_delete_permission = role_permission['has_delete_permission']
+        role_id = self.kwargs.get('pk')
+        permission_id = role_permission['id']
+        role_permission_obj = RolePermission.objects.all().filter(role_id=role_id, permission_id=permission_id)
+
+        if role_permission_obj:
+            role_permission_obj = role_permission_obj[0]
+            role_permission_obj.has_permission = has_permission
+            role_permission_obj.has_read_permission = has_read_permission
+            role_permission_obj.has_edit_permission = has_edit_permission
+            role_permission_obj.has_add_permission = has_add_permission
+            role_permission_obj.has_delete_permission = has_delete_permission
+            role_permission_obj.create_by = user_id
+            role_permission_obj.save()
+        else:
+            self._create_role_permission(has_permission, role_id, permission_id, has_read_permission,
+                                         has_edit_permission, has_add_permission, has_delete_permission, user_id)
 
     @staticmethod
     def _create_role_permission(has_permission, role_id, permission_id, has_read_permission, has_edit_permission,
@@ -91,7 +102,7 @@ class RolePermissionViewSet(BaseModelViewSet):
         return Response({'data': role.id}, status=status.HTTP_201_CREATED)
 
     def update(self, request, *args, **kwargs):
-        role_obj = Role.objects.all().get(id=request.data['items'][0]['role'])
+        role_obj = Role.objects.all().get(id=self.kwargs.get('pk'))
         role_name = request.data['role_name']
         if Role.objects.all().filter(name=role_name) and role_obj.name != role_name:
             raise ValidationError({'msg': '角色名已存在11'})
@@ -114,16 +125,26 @@ class RoleViewSet(BaseModelViewSet):
     filterset_class = RoleFilter
 
     @staticmethod
-    def _get_permissions():
+    def _get_permissions(role_id):
         permissions = list(Permission.objects.all().filter(is_delete=False).values())
         permissions.sort(key=lambda x: x['level'])
         results = {}
         for permission_obj in permissions:
-            permission_obj['has_permission'] = False
-            permission_obj['has_read_permission'] = False
-            permission_obj['has_edit_permission'] = False
-            permission_obj['has_add_permission'] = False
-            permission_obj['has_delete_permission'] = False
+            role_permission_obj = RolePermission.objects.all().filter(role=role_id, permission=permission_obj['id'])
+            if not role_permission_obj:
+                permission_obj['has_permission'] = False
+                permission_obj['has_read_permission'] = False
+                permission_obj['has_edit_permission'] = False
+                permission_obj['has_add_permission'] = False
+                permission_obj['has_delete_permission'] = False
+            else:
+                role_permission_obj = role_permission_obj[0]
+                permission_obj['role_permission_id'] = role_permission_obj.id
+                permission_obj['has_permission'] = role_permission_obj.has_permission
+                permission_obj['has_read_permission'] = role_permission_obj.has_read_permission
+                permission_obj['has_edit_permission'] = role_permission_obj.has_edit_permission
+                permission_obj['has_add_permission'] = role_permission_obj.has_add_permission
+                permission_obj['has_delete_permission'] = role_permission_obj.has_delete_permission
             if permission_obj['level'] == 1:
                 results[permission_obj['id']] = permission_obj
                 results[permission_obj['id']]['children'] = []
@@ -132,23 +153,9 @@ class RoleViewSet(BaseModelViewSet):
         return results
 
     def retrieve(self, request, *args, **kwargs):
-        all_permissions = self._get_permissions()
+        role_id = self.kwargs.get('pk')
+        all_permissions = self._get_permissions(role_id)
         response = super().retrieve(request, *args, **kwargs)
-        permissions = response.data['role_permissions']
-        permissions.sort(key=lambda x: x['permission']['level'])
-        exist_permission = {}
-        for permission_obj in permissions:
-            permission_obj['role_permission_id'] = permission_obj['id']
-            permission_obj.update(permission_obj.pop('permission'))
-            if permission_obj['level'] == 1:
-                exist_permission[permission_obj['id']] = permission_obj
-                exist_permission[permission_obj['id']]['children'] = []
-            else:
-                exist_permission[permission_obj['parent']]['children'].append(permission_obj)
-
-        for key, value in all_permissions.items():
-            if exist_permission.get(key):
-                all_permissions[key] = exist_permission.get(key)
         response.data['role_permissions'] = all_permissions.values()
         return response
 
