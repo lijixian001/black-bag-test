@@ -29,6 +29,7 @@ class Tag(BaseModel):
     name = models.CharField(verbose_name='标签名称', max_length=20)
 
     class Meta:
+        ordering = ['-create_time']
         db_table = 'tb_tag'
         verbose_name = '标签表'
         verbose_name_plural = verbose_name
@@ -41,6 +42,7 @@ class Step(BaseModel):
     steps = models.JSONField(verbose_name='用例步骤')
 
     class Meta:
+        ordering = ['-create_time']
         db_table = 'tb_step'
         verbose_name = '步骤表'
         verbose_name_plural = verbose_name
@@ -54,6 +56,7 @@ class CaseRunLog(BaseModel):
         ERROR = 3, '错误'
 
     case = models.ForeignKey(Case, on_delete=models.CASCADE)
+    report = models.ForeignKey('reports.Report', on_delete=models.DO_NOTHING, null=True)
     logs = models.JSONField(verbose_name='用例执行日志')
     result = models.IntegerField(verbose_name='用例执行结果', default=CaseResult.SUCCESS, choices=CaseResult.choices)
     time = models.FloatField(verbose_name='用例执行时间')

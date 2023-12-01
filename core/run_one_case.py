@@ -79,7 +79,7 @@ def __run(manager_obj, steps: List[StepModel], env_id, params_class, case_logs_o
     except Exception as e:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
         case_logs_obj.logs.append(formatter_log('error', e))
-        case_logs_obj.save()
+        save_test_log(getattr(params_class, '__start_time'), case_logs_obj)
         manager_obj.close_all()
         raise e
 
@@ -109,7 +109,7 @@ def run_one_step(manager_obj, steps: List[StepModel], env_id, params_class, case
     return one_step_data
 
 
-def run_one_case(env_id: int, case_id: int, user_id: int):
+def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     """
     执行一条测试用例
     """
@@ -117,9 +117,10 @@ def run_one_case(env_id: int, case_id: int, user_id: int):
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS
+    report_id = report_id if report_id else None
     run_case_logs = [formatter_log('info', '【用例执行环境：{}】'.format(Env.objects.all().get(id=env_id).name))]
     case_logs_obj = CaseRunLog(case_id=case_id, logs=run_case_logs, result=result, time=0,
-                               create_by_id=user_id, update_by_id=user_id)
+                               create_by_id=user_id, update_by_id=user_id, report=report_id)
 
     # 根据用例ID+时间戳生成一个唯一的变量接受类
     params_class = type(str(case_id) + str(time.time()), (object, ), {})
@@ -127,6 +128,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int):
     # 根据用例ID获取用例步骤
     case = Case.objects.all().get(id=case_id)
     run_start_time = time.time()
+    setattr(params_class, '__start_time', run_start_time)
 
     # 设置用例全局变量
     set_user_params(params_class, case_logs_obj, case.params, FAKER_FUNC_MAP)
@@ -135,7 +137,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int):
     save_test_log(run_start_time, case_logs_obj)
     manager_obj.close_all()
 
-    return case.name
+    return case_logs_obj.result
 
 
 def save_test_log(run_start_time, case_logs_obj):
@@ -146,11 +148,5 @@ def save_test_log(run_start_time, case_logs_obj):
     case_logs_obj.logs.append(formatter_log('info', '【用例花费时间：{}】'.format(cost_time)))
     case_logs_obj.time = cost_time
     case_logs_obj.save()
-
-
-def close_sessions(manager_obj: SessionDriverManage):
-    """
-    关闭Session链接
-    """
 
 

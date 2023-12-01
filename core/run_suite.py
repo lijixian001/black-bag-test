@@ -3,7 +3,8 @@ from functools import partial
 from typing import List
 from core.step_model import SuiteCondition
 from apps.suites.models import Suite
-from apps.tests.models import Case, Tag
+from apps.tests.models import Case, Tag, CaseRunLog
+from apps.reports.models import Report
 from core.run_one_case import run_one_case
 from core.common import loop_for_iterator
 
@@ -45,8 +46,10 @@ GetCasesFilterMap = {
 }
 
 
-def get_suite_cases(suite_id):
-    suite_obj = Suite.objects.all().get(id=suite_id)
+def get_suite_cases(suite_obj):
+    """
+    获取套件下所有的用例ID
+    """
     project_id = suite_obj.project
     if suite_obj.conditions:
         cases = set()
@@ -66,13 +69,24 @@ def get_suite_cases(suite_id):
         return cases
 
 
-def run_many_case(env_id, user_id, case_id):
-    run_one_case(env_id=env_id, case_id=case_id, user_id=user_id)
+def run_many_case(env_id, user_id, report_obj, case_id):
+    result = run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, report_id=report_obj)
+    if result == CaseRunLog.CaseResult.SUCCESS:
+        report_obj.success_case_number = report_obj.success_case_number + 1
+    elif result == CaseRunLog.CaseResult.FAIL:
+        report_obj.fail_case_number = report_obj.fail_case_number + 1
+    else:
+        report_obj.error_case_number = report_obj.error_case_number + 1
 
 
 def run_suite(data: dict, user_id):
     env_id = data.get('env_id')
     suite_id = data.get('suite_id')
-    cases = get_suite_cases(suite_id)
-    loop_for_iterator(map(partial(run_many_case, env_id, user_id), cases))
+    suite_obj = Suite.objects.all().get(id=suite_id)
+    cases = get_suite_cases(suite_obj)
+    report_obj = Report.objects.create(name=suite_obj.name, all_case_number=len(cases), success_case_number=0,
+                                       fail_case_number=0, error_case_number=0, project=suite_obj.project,
+                                       create_by_id=user_id, update_by_id=user_id)
+    loop_for_iterator(map(partial(run_many_case, env_id, user_id, report_obj), cases))
+    report_obj.save()
 

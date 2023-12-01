@@ -10,6 +10,7 @@ class Suite(BaseModel):
     conditions = models.JSONField(verbose_name='套件条件')
 
     class Meta:
+        ordering = ['-create_time']
         db_table = 'tb_suite'
         verbose_name = '套件表'
         verbose_name_plural = verbose_name

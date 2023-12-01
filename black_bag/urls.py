@@ -11,5 +11,6 @@ urlpatterns = [
     path('', include('apps.tests.urls')),
     path('', include('apps.elements.urls')),
     path('', include('apps.suites.urls')),
+    path('', include('apps.reports.urls')),
     path('restframework/', include('rest_framework.urls')),
 ]
