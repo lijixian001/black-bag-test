@@ -2,6 +2,12 @@ from pydantic import BaseModel
 from typing import List, Any, Union
 
 
+class SuiteCondition(BaseModel):
+	method: int
+	value: Any
+	andOr: str
+
+
 class ApiHeadersModel(BaseModel):
 	key: str
 	value: str

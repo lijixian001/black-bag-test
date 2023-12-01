@@ -89,7 +89,9 @@ def get_plant_script_action_keys(project_id):
 
 @api_view(['POST'])
 def case_run(request: Request):
-    case_name = run_one_case(request.data, request.user.id)
+    env_id = request.data.get('env_id')
+    case_id = request.data.get('case_id')
+    case_name = run_one_case(env_id, case_id, request.user.id)
     return Response(data=f'【{case_name}】 执行完成', status=200)
 
 

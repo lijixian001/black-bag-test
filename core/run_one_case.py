@@ -109,12 +109,10 @@ def run_one_step(manager_obj, steps: List[StepModel], env_id, params_class, case
     return one_step_data
 
 
-def run_one_case(data: dict, user_id):
+def run_one_case(env_id: int, case_id: int, user_id: int):
     """
     执行一条测试用例
     """
-    env_id = data.get('env_id')
-    case_id = data.get('case_id')
     manager_obj = SessionDriverManage()  # 管理不同微服务的接口Session和浏览器Driver对象
 
     # 用例执行情况和日志记录
