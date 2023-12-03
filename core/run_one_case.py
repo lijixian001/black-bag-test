@@ -53,35 +53,28 @@ def __run(manager_obj, steps: List[StepModel], env_id, params_class, case_logs_o
           step_type, step_index):
     step_run_func: Callable = partial(step_type_function.get(step_type), manager_obj, steps, step_key, env_id,
                                       one_step_data, params_class, case_logs_obj)
-    try:
-        # IF表达式返回True才执行步骤
-        if is_run_step(one_step_data.run, params_class, case_logs_obj):
-            case_logs_obj.logs.append(
-                formatter_log('info', '【---------------- 步骤{}开始执行 --------------】'.format(step_index + 1)))
-            # 循环执行
-            is_for_run = get_loop_number(one_step_data, params_class, case_logs_obj)
-            if is_for_run:
-                [step_run_func() for _ in range(is_for_run)]
-            # while 执行
-            elif one_step_data.until:
-                while True:
-                    if not one_step_data.step_after:
-                        if is_run_step(one_step_data.until, params_class, case_logs_obj):
-                            case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
-                            break
-                    step_run_func()
-                    if one_step_data.step_after:
-                        if is_run_step(one_step_data.until, params_class, case_logs_obj):
-                            case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
-                            break
-            else:
+    # IF表达式返回True才执行步骤
+    if is_run_step(one_step_data.run, params_class, case_logs_obj):
+        case_logs_obj.logs.append(
+            formatter_log('info', '【---------------- 步骤{}开始执行 --------------】'.format(step_index + 1)))
+        # 循环执行
+        is_for_run = get_loop_number(one_step_data, params_class, case_logs_obj)
+        if is_for_run:
+            [step_run_func() for _ in range(is_for_run)]
+        # while 执行
+        elif one_step_data.until:
+            while True:
+                if not one_step_data.step_after:
+                    if is_run_step(one_step_data.until, params_class, case_logs_obj):
+                        case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
+                        break
                 step_run_func()
-    except Exception as e:
-        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs.append(formatter_log('error', e))
-        save_test_log(getattr(params_class, '__start_time'), case_logs_obj)
-        manager_obj.close_all()
-        raise e
+                if one_step_data.step_after:
+                    if is_run_step(one_step_data.until, params_class, case_logs_obj):
+                        case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
+                        break
+        else:
+            step_run_func()
 
 
 def run_one_step(manager_obj, steps: List[StepModel], env_id, params_class, case_logs_obj,
@@ -128,16 +121,23 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     # 根据用例ID获取用例步骤
     case = Case.objects.all().get(id=case_id)
     run_start_time = time.time()
-    setattr(params_class, '__start_time', run_start_time)
 
     # 设置用例全局变量
     set_user_params(params_class, case_logs_obj, case.params, FAKER_FUNC_MAP)
     steps = TypeAdapter(List[StepModel]).validate_python(case.setup + case.steps + case.teardown)
-    loop_for_iterator(map(partial(run_one_step, manager_obj, steps, env_id, params_class, case_logs_obj), steps))
+    try:
+        loop_for_iterator(map(partial(run_one_step, manager_obj, steps, env_id, params_class, case_logs_obj), steps))
+    except Exception as e:
+        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+        case_logs_obj.logs.append(formatter_log('error', e))
+        save_test_log(run_start_time, case_logs_obj)
+        manager_obj.close_all()
+        return case, case_logs_obj
+
     save_test_log(run_start_time, case_logs_obj)
     manager_obj.close_all()
 
-    return case_logs_obj.result
+    return case, case_logs_obj
 
 
 def save_test_log(run_start_time, case_logs_obj):

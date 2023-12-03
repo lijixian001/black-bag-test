@@ -1,12 +1,41 @@
 from pydantic import TypeAdapter
 from functools import partial
 from typing import List
+from django.db.models import Count, Sum
 from core.step_model import SuiteCondition
 from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog
+from apps.envs.models import Env
 from apps.reports.models import Report
 from core.run_one_case import run_one_case
 from core.common import loop_for_iterator
+
+success_case_filter = {
+    'result': CaseRunLog.CaseResult.SUCCESS
+}
+
+fail_case_filter = {
+    'result': CaseRunLog.CaseResult.FAIL
+}
+
+error_case_filter = {
+    'result': CaseRunLog.CaseResult.ERROR
+}
+
+api_case_filter = {
+    'case__type': Case.CaseType.API
+}
+ui_case_filter = {
+    'case__type': Case.CaseType.UI
+}
+
+
+api_success_case_filter = api_case_filter | success_case_filter
+api_fail_case_filter = api_case_filter | fail_case_filter
+api_error_case_filter = api_case_filter | error_case_filter
+ui_success_case_filter = ui_case_filter | success_case_filter
+ui_fail_case_filter = ui_case_filter | fail_case_filter
+ui_error_case_filter = ui_case_filter | error_case_filter
 
 
 class SuiteFilterMethod:
@@ -69,24 +98,93 @@ def get_suite_cases(suite_obj):
         return cases
 
 
+def get_case_number(report_obj, **kwargs):
+    return len(CaseRunLog.objects.filter(report=report_obj, **kwargs))
+
+
+def get_module_case_number(report_obj, module_id, **kwargs):
+    return len(CaseRunLog.objects.filter(report=report_obj, case__module=module_id, **kwargs))
+
+
+def get_tag_case_number(report_obj, tag_id, **kwargs):
+    return len(CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id, **kwargs))
+
+
+def count_report_info(case_obj, report_obj: Report):
+    case_plant_name = case_obj.module.plant.name
+    case_module_name = case_obj.module.name
+    module_id = case_obj.module.id
+    module_filter_obj = {'text': case_module_name, 'value': case_plant_name}
+    plant_filter_obj = {'text': case_plant_name, 'value': case_plant_name}
+    if module_filter_obj not in report_obj.detail['module_filter']:
+        report_obj.detail['module_filter'].append(module_filter_obj)
+
+    if plant_filter_obj not in report_obj.detail['plant_filter']:
+        report_obj.detail['plant_filter'].append(plant_filter_obj)
+
+    report_obj.detail['module'].setdefault(module_id, {})
+    report_obj.detail['module'][module_id]['plant_name'] = case_plant_name
+    report_obj.detail['module'][module_id]['module_name'] = case_module_name
+    report_obj.detail['module'][module_id]['all_case_number'] = get_module_case_number(report_obj, module_id)
+    report_obj.detail['module'][module_id]['success_number'] = get_module_case_number(report_obj, module_id,
+                                                                                      **success_case_filter)
+    report_obj.detail['module'][module_id]['fail_number'] = get_module_case_number(report_obj, module_id,
+                                                                                   **fail_case_filter)
+    report_obj.detail['module'][module_id]['error_number'] = get_module_case_number(report_obj, module_id,
+                                                                                    **error_case_filter)
+
+    case_tags = case_obj.tag.all()
+    for tag_obj in case_tags:
+        tag_filter_obj = {'text': tag_obj.name, 'value': tag_obj.name}
+        if tag_filter_obj not in report_obj.detail['tag_filter']:
+            report_obj.detail['tag_filter'].append(tag_filter_obj)
+
+        report_obj.detail['tag'].setdefault(tag_obj.id, {})
+
+        report_obj.detail['tag'][tag_obj.id]['name'] = tag_obj.name
+        report_obj.detail['tag'][tag_obj.id]['all_case_number'] = get_tag_case_number(report_obj, tag_obj.id)
+        report_obj.detail['tag'][tag_obj.id]['success_number'] = get_tag_case_number(report_obj, tag_obj.id,
+                                                                                     **success_case_filter)
+        report_obj.detail['tag'][tag_obj.id]['fail_number'] = get_tag_case_number(report_obj, tag_obj.id,
+                                                                                  **fail_case_filter)
+        report_obj.detail['tag'][tag_obj.id]['error_number'] = get_tag_case_number(report_obj, tag_obj.id,
+                                                                                   **error_case_filter)
+
+    report_obj.all_case_number = get_case_number(report_obj)
+    report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
+    report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
+    report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
+    report_obj.api_case_number = get_case_number(report_obj, **api_case_filter)
+    report_obj.api_success_case_number = get_case_number(report_obj, **api_success_case_filter)
+    report_obj.api_fail_case_number = get_case_number(report_obj, **api_fail_case_filter)
+    report_obj.api_error_case_number = get_case_number(report_obj, **api_error_case_filter)
+    report_obj.ui_case_number = get_case_number(report_obj, **ui_case_filter)
+    report_obj.ui_success_case_number = get_case_number(report_obj, **ui_success_case_filter)
+    report_obj.ui_fail_case_number = get_case_number(report_obj, **ui_fail_case_filter)
+    report_obj.ui_error_case_number = get_case_number(report_obj, **ui_error_case_filter)
+
+
 def run_many_case(env_id, user_id, report_obj, case_id):
-    result = run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, report_id=report_obj)
-    if result == CaseRunLog.CaseResult.SUCCESS:
-        report_obj.success_case_number = report_obj.success_case_number + 1
-    elif result == CaseRunLog.CaseResult.FAIL:
-        report_obj.fail_case_number = report_obj.fail_case_number + 1
-    else:
-        report_obj.error_case_number = report_obj.error_case_number + 1
+    case_obj, case_logs_obj = run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, report_id=report_obj)
+    count_report_info(case_obj, report_obj)
+    report_obj.save()
 
 
 def run_suite(data: dict, user_id):
     env_id = data.get('env_id')
+    env_name = Env.objects.all().get(id=env_id).name
     suite_id = data.get('suite_id')
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
-    report_obj = Report.objects.create(name=suite_obj.name, all_case_number=len(cases), success_case_number=0,
-                                       fail_case_number=0, error_case_number=0, project=suite_obj.project,
-                                       create_by_id=user_id, update_by_id=user_id)
+    report_obj = Report.objects.create(name=suite_obj.name, all_case_number=len(cases), project=suite_obj.project,
+                                       create_by_id=user_id, update_by_id=user_id, run_env_name=env_name,
+                                       detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
+                                               'module': {}, 'tag': {}})
     loop_for_iterator(map(partial(run_many_case, env_id, user_id, report_obj), cases))
-    report_obj.save()
+
+
+
+
+
+
 
