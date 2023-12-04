@@ -150,7 +150,7 @@ def count_report_info(case_obj, report_obj: Report):
         report_obj.detail['tag'][tag_obj.id]['error_number'] = get_tag_case_number(report_obj, tag_obj.id,
                                                                                    **error_case_filter)
 
-    report_obj.all_case_number = get_case_number(report_obj)
+    # report_obj.all_case_number = get_case_number(report_obj)
     report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
     report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
     report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
