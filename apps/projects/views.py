@@ -3,9 +3,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
 from rest_framework import filters
 
-from apps.projects.models import Project
-from apps.projects.serializers import ProjectSerializer
-from apps.projects.filters import ProjectFilter
+from apps.projects.models import Project, ProjectAppeal
+from apps.projects.serializers import ProjectSerializer, ProjectAppealSerializer
+from apps.projects.filters import ProjectFilter, ProjectAppealFilter
 from utils.base import BasePageNumberPagination
 from utils.base_view import BaseModelViewSet
 
@@ -18,15 +18,23 @@ class ProjectViewSet(BaseModelViewSet):
     filterset_class = ProjectFilter
 
 
-# class InterfaceViewSet(ModelViewSet):
-#     queryset = Interface.objects.all()
-#     serializer_class = InterfaceSerializer
-#     permission_classes = [IsAuthenticated]
-#     filterset_class = InterfaceFilter
-#     pagination_class = BasePageNumberPagination
-#
-#
-# class TestEnvViewSet(ModelViewSet):
-#     queryset = TestEnv.objects.all()
-#     serializer_class = TestEnvSerializer
-#     permission_classes = [IsAuthenticated]
+class ProjectAppealViewSet(BaseModelViewSet):
+    queryset = ProjectAppeal.objects.all()
+    serializer_class = ProjectAppealSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = ProjectAppealFilter
+
+    def update(self, request, *args, **kwargs):
+        response = super().update(request, *args, **kwargs)
+        project_id = request.data['project']
+        user_id = request.data['user']
+        project_obj = Project.objects.all().get(id=project_id)
+        users = list(project_obj.user.all().values_list('id', flat=True))
+        users.append(user_id)
+        project_obj.user.set(users)
+        project_obj.save()
+        return response
+
+
+

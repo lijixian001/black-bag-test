@@ -8,4 +8,4 @@ class ReportFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Report
-        fields = ['name']
+        fields = ['name', 'project']

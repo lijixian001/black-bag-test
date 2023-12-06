@@ -5,8 +5,9 @@ from utils.base import BaseModel
 
 class Project(BaseModel):
     name = models.CharField(max_length=50, help_text='项目名称')
-    leader = models.CharField(max_length=10, help_text='负责人')
     desc = models.CharField(max_length=200, help_text='项目描述', verbose_name='项目描述')
+    url = models.CharField(max_length=200, help_text='机器人消息发送地址', blank=True, default='')
+    user = models.ManyToManyField('users.User')
 
     class Meta:
         db_table = 'tb_project'
@@ -15,6 +16,16 @@ class Project(BaseModel):
 
     def __str__(self):
         return self.name
+
+
+class ProjectAppeal(BaseModel):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE)
+    status = models.BooleanField(verbose_name='审核状态', default=False)
+
+    class Meta:
+        db_table = 'tb_project_appeal'
+        verbose_name = '项目成员申请表'
 
     # def info(self):
     #     """

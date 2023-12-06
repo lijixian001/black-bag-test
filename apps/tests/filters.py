@@ -10,7 +10,7 @@ class CaseFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Case
-        fields = ['name', 'module', 'type', 'tag']
+        fields = ['name', 'module', 'type', 'tag', 'project']
 
 
 class TagFilter(rest_framework.FilterSet):
@@ -27,7 +27,7 @@ class StepFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Step
-        fields = ['name', 'module']
+        fields = ['name', 'module', 'project']
 
 
 class CaseRunLogsFilter(rest_framework.FilterSet):

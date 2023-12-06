@@ -11,6 +11,15 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'black_bag.settings')
+ENV = os.environ.get('RUN_ENV', 'pro')
+
+
+ENVIRONMENT = {
+    'dev': 'black_bag.settings_dev',
+    'pro': 'black_bag.settings_pro',
+}
+
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", ENVIRONMENT.get(ENV))
 
 application = get_wsgi_application()

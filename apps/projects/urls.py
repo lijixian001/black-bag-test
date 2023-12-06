@@ -1,10 +1,15 @@
 from rest_framework.routers import DefaultRouter
+from django.urls import path, include
 
 from apps.projects import views
 
 route = DefaultRouter()
 route.register('projects', views.ProjectViewSet)
-# route.register('interfaces', views.InterfaceViewSet)
-# route.register('environments', views.TestEnvViewSet)
+route.register('project_appeal', views.ProjectAppealViewSet)
 
-urlpatterns = route.urls
+# urlpatterns = route.urls
+
+
+urlpatterns = [
+    path('', include(route.urls), name='project'),
+]

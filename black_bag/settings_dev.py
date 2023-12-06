@@ -15,3 +15,6 @@ DATABASES = {
         'NAME': BASE_DIR / 'test.db'
     }
 }
+
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_BROKER_URL = ''

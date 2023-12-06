@@ -9,7 +9,6 @@ from utils.base import BaseModel
 
 class User(AbstractUser, BaseModel):
     email = models.EmailField(help_text='邮箱', unique=True)
-    # project = models.ManyToManyField('projects.Project', through='UserProject')
     role = models.ForeignKey('Role', help_text='所属角色', on_delete=models.DO_NOTHING)
 
     class Meta:

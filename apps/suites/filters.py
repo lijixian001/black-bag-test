@@ -8,4 +8,4 @@ class SuiteFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Suite
-        fields = ['name']
+        fields = ['name', 'project']
