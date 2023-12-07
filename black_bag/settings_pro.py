@@ -17,7 +17,8 @@ DATABASES = {
         'PORT': 3306,
         'USER': 'root',
         'PASSWORD': 'zqc_db',
-        'NAME': 'blackbag'
+        'NAME': 'blackbag',
+        'OPTIONS': {"init_command": "SET storage_engine=INNODB", }
     }
 }
 
