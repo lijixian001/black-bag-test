@@ -6,4 +6,4 @@ ENVIRONMENT = {
     'pro': 'black_bag.settings_pro',
 }
 
-env = ENV = os.environ.get('RUN_ENV', 'pro')
+env = os.environ.get('RUN_ENV', 'pro')
