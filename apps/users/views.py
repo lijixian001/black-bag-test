@@ -163,7 +163,7 @@ class RoleViewSet(BaseModelViewSet):
 class PermissionView(BaseModelViewSet):
     queryset = Permission.objects.all()
     serializer_class = PermissionSerializer
-    # permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated]
     filterset_class = PermissionFilter
 
     def list(self, request, *args, **kwargs):

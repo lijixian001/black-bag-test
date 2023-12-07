@@ -3,7 +3,7 @@
 import os
 import sys
 
-ENV = os.environ.get('RUN_ENV', 'pro')
+ENV = os.environ.get('RUN_ENV', 'dev')
 
 ENVIRONMENT = {
     'dev': 'black_bag.settings_dev',
