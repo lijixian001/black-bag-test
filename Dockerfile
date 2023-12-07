@@ -6,7 +6,7 @@ WORKDIR /app
 
 COPY . .
 
-RUN sed -i 's/dl.cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apkrepositories && \
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories && \
     apk update && \
     apk upgrade && \
     apk add --no-cace tzdata mariadb-dev gcc libc-dev && \
