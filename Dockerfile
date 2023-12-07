@@ -6,8 +6,8 @@ WORKDIR /app
 
 COPY . .
 
-RUN python -m pip install -i https://pypi.douban.com/simple --upgrade pip &&
-    pip install --no-cache-dir -i https://pypi.douban.com/simple -r requirements.txt &&
+RUN python -m pip install -i https://pypi.douban.com/simple --upgrade pip && \
+    pip install --no-cache-dir -i https://pypi.douban.com/simple -r requirements.txt && \
     chmod 777 ./entrypoint.sh
 
 # 创建日志挂载点
