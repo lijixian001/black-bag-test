@@ -9,7 +9,8 @@ https://docs.djangoproject.com/en/3.2/howto/deployment/asgi/
 
 import os
 from django.core.asgi import get_asgi_application
+from env import env
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'black_bag.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', env)
 
 application = get_asgi_application()

@@ -10,16 +10,8 @@ https://docs.djangoproject.com/en/3.2/howto/deployment/wsgi/
 import os
 
 from django.core.wsgi import get_wsgi_application
+from env import env
 
-ENV = os.environ.get('RUN_ENV', 'pro')
-
-
-ENVIRONMENT = {
-    'dev': 'black_bag.settings_dev',
-    'pro': 'black_bag.settings_pro',
-}
-
-
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", ENVIRONMENT.get(ENV))
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", env)
 
 application = get_wsgi_application()
