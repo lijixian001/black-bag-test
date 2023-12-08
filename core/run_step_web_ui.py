@@ -18,6 +18,7 @@ class SeleniumBaseAction:
     def __init__(self, params_class: object, case_logs_obj: object, host):
         chrome_options = webdriver.ChromeOptions()
         chrome_options.add_argument('--no-sandbox')
+        chrome_options.add_argument('--headless')
         service = ChromeService(ChromeDriverManager(chrome_type=ChromeType.CHROMIUM).install())
         self.driver = webdriver.Chrome(service=service, options=chrome_options)
         self.driver.maximize_window()
