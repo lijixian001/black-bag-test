@@ -10,6 +10,6 @@ if [ $? -ne 0 ];then
 fi
 
 # 创建用户/角色/权限
-echo "from create_super_user import permissions, create_permissions, create_role, create_super_user; create_super_user();" | python manage.py shell > /dev/null
+# echo "from create_super_user import permissions, create_permissions, create_role, create_super_user; create_super_user();" | python manage.py shell > /dev/null
 
 supervisord -c supervisord.conf
