@@ -16,7 +16,8 @@ from core.check import loop_assert_by_check_list
 class SeleniumBaseAction:
 
     def __init__(self, params_class: object, case_logs_obj: object, host):
-        self.driver = webdriver.Chrome(service=ChromeService(ChromeDriverManager().install()))
+        self.driver = webdriver.Chrome(service=ChromeService(ChromeDriverManager(chrome_type=
+                                                                                 ChromeType.CHROMIUM).install()))
         self.driver.maximize_window()
         self.params_class = params_class
         self.case_logs_obj = case_logs_obj
