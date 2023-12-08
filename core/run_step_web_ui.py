@@ -94,7 +94,7 @@ selenium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().
 
 def _get_first_params_value(element_id, env_id):
     data = ElementSerializers(Element.objects.all().get(id=element_id)).data
-    env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=data.get('plant_id'))
+    env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=data.get('plant_id'), is_delete=False)
     return env_plant_obj.host, data
 
 
