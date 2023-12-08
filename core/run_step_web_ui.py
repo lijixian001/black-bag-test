@@ -16,12 +16,7 @@ from core.check import loop_assert_by_check_list
 class SeleniumBaseAction:
 
     def __init__(self, params_class: object, case_logs_obj: object, host):
-        try:
-            self.driver = webdriver.Chrome(service=ChromeService(ChromeDriverManager(chrome_type=
-                                                                                     ChromeType.CHROMIUM).install()))
-        except Exception as e:
-            case_logs_obj.logs.append(formatter_log('warning', '【自动安装驱动失败】【{}】'.format(e)))
-            self.driver = webdriver.Chrome(service=ChromeService(executable_path='../chromedriver'))
+        self.driver = webdriver.Chrome(service=ChromeService(ChromeDriverManager().install()))
         self.driver.maximize_window()
         self.params_class = params_class
         self.case_logs_obj = case_logs_obj
