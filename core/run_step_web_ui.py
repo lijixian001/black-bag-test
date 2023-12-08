@@ -25,7 +25,7 @@ class SeleniumBaseAction:
             chrome_options = webdriver.ChromeOptions()
             chrome_options.add_argument('--no-sandbox')
             chrome_options.add_argument('--headless')
-            self.driver = webdriver.Remote("http://39.101.141.162:4444/wd/hub", options=chrome_options)
+            self.driver = webdriver.Remote("zqc_chrome:4444/wd/hub", options=chrome_options)
         self.driver.maximize_window()
         self.params_class = params_class
         self.case_logs_obj = case_logs_obj
