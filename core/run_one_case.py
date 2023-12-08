@@ -1,4 +1,5 @@
 import time
+import traceback
 from functools import partial
 from typing import List, Callable
 from requests.sessions import Session
@@ -128,8 +129,10 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     try:
         loop_for_iterator(map(partial(run_one_step, manager_obj, steps, env_id, params_class, case_logs_obj), steps))
     except Exception as e:
+        _e = traceback.format_exc()
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
         case_logs_obj.logs.append(formatter_log('error', e))
+        case_logs_obj.logs.append(formatter_log('error', _e))
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         return case, case_logs_obj
