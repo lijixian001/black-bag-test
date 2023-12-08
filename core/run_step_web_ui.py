@@ -3,6 +3,7 @@ from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions
 from webdriver_manager.chrome import ChromeDriverManager
+from webdriver_manager.core.os_manager import ChromeType
 from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant
 from apps.elements.models import Element
@@ -16,7 +17,8 @@ class SeleniumBaseAction:
 
     def __init__(self, params_class: object, case_logs_obj: object, host):
         try:
-            self.driver = webdriver.Chrome(service=ChromeService(executable_path=ChromeDriverManager().install()))
+            self.driver = webdriver.Chrome(service=ChromeService(
+                executable_path=ChromeDriverManager(chrome_type=ChromeType.CHROMIUM).install()))
         except Exception as e:
             case_logs_obj.logs.append(formatter_log('warning', '【自动安装驱动失败】【{}】'.format(e)))
             self.driver = webdriver.Chrome(service=ChromeService(executable_path='../chromedriver'))
