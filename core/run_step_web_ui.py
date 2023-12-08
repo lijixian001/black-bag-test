@@ -19,7 +19,7 @@ class SeleniumBaseAction:
             self.driver = webdriver.Chrome(service=ChromeService(executable_path=ChromeDriverManager().install()))
         except Exception as e:
             case_logs_obj.logs.append(formatter_log('warning', '【自动安装驱动失败】【{}】'.format(e)))
-            self.driver = webdriver.Chrome(executable_path='../chromedriver')
+            self.driver = webdriver.Chrome(service=ChromeService(executable_path='../chromedriver'))
         self.driver.maximize_window()
         self.params_class = params_class
         self.case_logs_obj = case_logs_obj
