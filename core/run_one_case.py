@@ -132,7 +132,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
         _e = traceback.format_exc()
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
         case_logs_obj.logs.append(formatter_log('error', e))
-        case_logs_obj.logs.append(formatter_log('error', _e))
+        case_logs_obj.logs += [formatter_log('error', _) for _ in _e.split('\n')]
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         return case, case_logs_obj
