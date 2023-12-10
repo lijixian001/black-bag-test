@@ -18,10 +18,15 @@ from core.check import loop_assert_by_check_list
 class SeleniumBaseAction:
 
     def __init__(self, params_class: object, case_logs_obj: object, host):
-        chrome_options = webdriver.ChromeOptions()
-        chrome_options.add_argument('--no-sandbox')
-        chrome_options.add_argument('--headless')
-        self.driver = webdriver.Remote("http://39.101.141.162:4444/wd/hub", options=chrome_options)
+        # windows系统
+        if os.name == 'nt':
+            service = ChromeService(ChromeDriverManager().install())
+            self.driver = webdriver.Chrome(service=service)
+        else:
+            chrome_options = webdriver.ChromeOptions()
+            chrome_options.add_argument('--no-sandbox')
+            chrome_options.add_argument('--headless')
+            self.driver = webdriver.Remote("http://39.101.141.162:4444/wd/hub", options=chrome_options)
         self.driver.maximize_window()
         self.params_class = params_class
         self.case_logs_obj = case_logs_obj
