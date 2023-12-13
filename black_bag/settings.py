@@ -178,7 +178,6 @@ LOGGING = {
         },
         # 控制台输出
         'console': {
-
             'level': 'INFO',
             'filters': ['require_debug_true'],
             'class': 'logging.StreamHandler',
@@ -216,12 +215,26 @@ LOGGING = {
             'formatter': 'myconsole',
             'encoding': 'utf-8',  # 设置默认编码
         },  # 输出警告日志
+        'celery': {
+            'level': 'INFO',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': os.path.join(log_path, 'celery-{}.log'.format(time.strftime('%Y-%m-%d'))),
+            'maxBytes': 1024 * 1024 * 5,
+            'backupCount': 5,
+            'formatter': 'myconsole',
+            'encoding': 'utf-8',  # 设置默认编码
+        },  # 输出警告日志
     },
     # 配置用哪几种 handlers 来处理日志
     'loggers': {
         # 类型 为 django 处理所有类型的日志， 默认调用
         'django': {
             'handlers': ['console', 'error', 'info', 'warning', 'critical', 'console'],
+            'level': 'INFO',
+            'propagate': False
+        },
+        'celery': {
+            'handlers': ['console', 'celery'],
             'level': 'INFO',
             'propagate': False
         },
@@ -263,6 +276,8 @@ SIMPLE_JWT = {
 }
 
 MEDIA_ROOT = BASE_DIR / 'upload_files'
+
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 
 # CELERY_RESULT_BACKEND = 'redis://:zqc_redis@39.101.141.162:6379/2'
 
