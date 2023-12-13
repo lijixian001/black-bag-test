@@ -264,9 +264,7 @@ SIMPLE_JWT = {
 
 MEDIA_ROOT = BASE_DIR / 'upload_files'
 
-CELERY_BROKER_URL = 'redis://:zqc_redis@39.101.141.162:6379/1'
-
-CELERY_RESULT_BACKEND = 'redis://:zqc_redis@39.101.141.162:6379/2'
+# CELERY_RESULT_BACKEND = 'redis://:zqc_redis@39.101.141.162:6379/2'
 
 CELERY_RESULT_SERIALIZER = 'json'
 
