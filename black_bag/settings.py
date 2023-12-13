@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
     'django_filters',
+    'django_celery_beat',
     'apps.users.apps.UsersConfig',
     'apps.projects.apps.ProjectsConfig',
     'apps.envs.apps.EnvsConfig',
@@ -262,3 +263,15 @@ SIMPLE_JWT = {
 }
 
 MEDIA_ROOT = BASE_DIR / 'upload_files'
+
+CELERY_BROKER_URL = 'redis://:zqc_redis@39.101.141.162:6379/1'
+
+CELERY_RESULT_BACKEND = 'redis://:zqc_redis@39.101.141.162:6379/2'
+
+CELERY_RESULT_SERIALIZER = 'json'
+
+CELERY_TASK_RESULT_EXPIRES = 60 * 60 * 24
+
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'

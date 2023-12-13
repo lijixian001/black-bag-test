@@ -183,6 +183,13 @@ permissions = [
                 'icon': 'Orange',
                 'parent': 1,
             },
+            {
+                'name': '定时任务',
+                'level': 2,
+                'path': '/suite/task',
+                'icon': 'AlarmClock',
+                'parent': 1,
+            },
         ]
     },
     {

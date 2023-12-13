@@ -1,4 +1,5 @@
 from pydantic import TypeAdapter
+from celery import shared_task
 from functools import partial
 from typing import List
 from django.db.models import Count, Sum
@@ -170,10 +171,9 @@ def run_many_case(env_id, user_id, report_obj, case_id):
     report_obj.save()
 
 
-def run_suite(data: dict, user_id):
-    env_id = data.get('env_id')
+@shared_task
+def run_suite(env_id, suite_id, user_id):
     env_name = Env.objects.all().get(id=env_id).name
-    suite_id = data.get('suite_id')
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
     report_obj = Report.objects.create(name=suite_obj.name, all_case_number=len(cases), project=suite_obj.project,

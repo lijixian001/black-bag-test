@@ -1,4 +1,5 @@
 from utils.base import BaseSerializer
+from rest_framework.validators import ValidationError
 from apps.tests.models import Case, Step, CaseRunLog, Tag
 
 from rest_framework import serializers
@@ -19,6 +20,8 @@ class TagNameSerializer(BaseSerializer):
 
 
 class CaseSerializers(BaseSerializer):
+    name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
+    type = serializers.IntegerField(error_messages={'invalid': '用例类型不能为空'})
     module_name = serializers.CharField(source='module.name', read_only=True)
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     type_name = serializers.CharField(source='get_type_display', read_only=True)

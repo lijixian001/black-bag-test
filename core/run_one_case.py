@@ -1,6 +1,7 @@
 import time
 import traceback
 from functools import partial
+from celery import shared_task
 from typing import List, Callable
 from requests.sessions import Session
 from pydantic import TypeAdapter, parse_obj_as
@@ -103,6 +104,7 @@ def run_one_step(manager_obj, steps: List[StepModel], env_id, params_class, case
     return one_step_data
 
 
+@shared_task
 def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     """
     执行一条测试用例

@@ -6,6 +6,7 @@ from apps.suites import views
 
 route = DefaultRouter()
 route.register('suite', views.SuiteViewSet)
+route.register('task', views.CrontabTaskView)
 
 
 urlpatterns = [
