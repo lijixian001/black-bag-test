@@ -8,7 +8,7 @@ BlackBagTest 是一个开源的测试平台，支持编写restful风格的api �
 前端：Vue3 + ElementPuls
 
 #### 使用说明
-
+[线上体验地址](http://39.101.141.162:8080/#/user/login) 账号/密码：admin/admin, 下面以该测试平台为例，创建API用例和UI用例去熟悉该平台的用法
 1.  xxxx
 2.  xxxx
 3.  xxxx
