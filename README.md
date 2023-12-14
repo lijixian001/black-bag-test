@@ -29,7 +29,10 @@ BlackBagTest 是一个开源的测试平台，支持编写restful风格的api �
     - 【用例管理】-【标签列表】下添加用例标签
         ![输入图片说明](png/tag.png)
     - 【用例管理】-【用例列表】下添加用例
-       ![输入图片说明](png/case_1.png)
+        ![输入图片说明](png/case_1.png)
+        ![输入图片说明](case_2.png)
+        ![输入图片说明](case_3.png)
+        ![输入图片说明](case_4.png)
        
         
 
