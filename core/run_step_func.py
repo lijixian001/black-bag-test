@@ -24,7 +24,7 @@ def run_step_script(manager_obj, steps, step_key, env_id, one_step_data: StepMod
                    for params_obj in one_step_data.params]
     script_obj = PythonScript.objects.all().get(id=step_key)
     exec(script_obj.script)
-    return_value = locals()[script_obj.name](*params_list)
+    return_value = locals()[script_obj.name](*params_list, params_class, case_logs_obj)
     case_logs_obj.logs.append(formatter_log('success', '【{} 函数返回值为: {}】'.format(script_obj.name, return_value)))
     set_func_extract(return_value, one_step_data.extract, case_logs_obj, params_class)
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
