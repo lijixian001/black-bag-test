@@ -33,6 +33,12 @@ BlackBagTest 是一个开源的测试平台，支持编写restful风格的api �
         ![输入图片说明](case_2.png)
         ![输入图片说明](case_3.png)
         ![输入图片说明](case_4.png)
+        ![输入图片说明](case_5.png)
+        ![输入图片说明](case_6.png)   
+        ![输入图片说明](case_7.png)
+     -  保存用例后，点击【执行】按钮，点击查看按钮可查看该用例执行日志
+        ![输入图片说明](png/log.png)
+
        
         
 
