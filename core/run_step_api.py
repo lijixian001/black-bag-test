@@ -21,7 +21,8 @@ from core.step_model import StepModel
 
 class ApiModel:
 
-    def __init__(self, host, url, method, one_step_data: StepModel, params_class: object, case_logs_obj):
+    def __init__(self, host, url, method, one_step_data: StepModel, params_class: tuple, case_logs_obj):
+        global_params_class, local_params_class = params_class
 
         replace_request_data = partial(replace_params_class_data, params_class, case_logs_obj)
 
@@ -54,6 +55,8 @@ def get_api_data(api_id, env_id, one_step_data, params_class, case_logs_obj):
 
 def run_step_api(manager_obj, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
 
+    global_params_class, local_params_class = params_class
+
     step_index = steps.index(one_step_data)
     api_model: ApiModel = get_api_data(step_key, env_id, one_step_data, params_class, case_logs_obj)
 
@@ -65,8 +68,9 @@ def run_step_api(manager_obj, steps: list, step_key, env_id, one_step_data, para
                                                                        data=api_model.data,
                                                                        json=api_model.json,
                                                                        params=api_model.params,
-                                                                       headers=api_model.headers)
-    setattr(params_class, 'status_code_' + str(step_index + 1), api_response.status_code)
+                                                                       headers=api_model.headers,
+                                                                       )
+    setattr(local_params_class, 'status_code_' + str(step_index + 1), api_response.status_code)
     case_logs_obj.logs.append(formatter_log('info', f'【接口响应状态码: {api_response.status_code}】'))
 
     try:

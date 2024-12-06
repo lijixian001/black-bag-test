@@ -4,7 +4,7 @@ from apps.interfaces.models import Api
 
 
 class Env(BaseModel):
-    project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='环境名称', max_length=20, unique=True, error_messages={'unique': '环境名称已存在'})
     service = models.ManyToManyField('Service', through='EnvService')
     plant = models.ManyToManyField('Plant', through='EnvPlant')
@@ -16,9 +16,22 @@ class Env(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class EnvGlobalParams(BaseModel):
+    env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    name = models.CharField(verbose_name='变量名称', max_length=50)
+    value = models.CharField(verbose_name='变量值', max_length=200)
+    remark = models.CharField(verbose_name='变量备注', max_length=200, null=True)
+
+    class Meta:
+        db_table = 'tb_env_params'
+        verbose_name = '环境全局变量表'
+        verbose_name_plural = verbose_name
+
+
 class EnvService(BaseModel):
-    env = models.ForeignKey(Env, on_delete=models.CASCADE, verbose_name='所属环境')
-    service = models.ForeignKey('Service', on_delete=models.CASCADE, verbose_name='所属后端服务')
+    env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
+    service = models.ForeignKey('Service', on_delete=models.SET_NULL, verbose_name='所属后端服务', null=True)
     host = models.URLField(verbose_name='后端域名')
 
     class Meta:
@@ -28,8 +41,8 @@ class EnvService(BaseModel):
 
 
 class EnvPlant(BaseModel):
-    env = models.ForeignKey(Env, on_delete=models.CASCADE, verbose_name='所属环境')
-    plant = models.ForeignKey('Plant', on_delete=models.CASCADE, verbose_name='所属前端服务')
+    env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
+    plant = models.ForeignKey('Plant', on_delete=models.SET_NULL, verbose_name='所属前端服务', null=True)
     host = models.URLField(verbose_name='前端域名')
 
     class Meta:
@@ -39,7 +52,7 @@ class EnvPlant(BaseModel):
 
 
 class Service(BaseModel):
-    project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
+    project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     name = models.CharField(verbose_name='服务名称', max_length=20)
 
     class Meta:
@@ -49,7 +62,7 @@ class Service(BaseModel):
 
 
 class Headers(BaseModel):
-    project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
+    project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     name = models.CharField(verbose_name='请求体配置名称', max_length=20)
     value = models.JSONField(verbose_name='请求头值')
 
@@ -60,7 +73,8 @@ class Headers(BaseModel):
 
 
 class Plant(BaseModel):
-    project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
+    project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True
+                                )
     name = models.CharField(verbose_name='平台名称', max_length=20)
 
     class Meta:

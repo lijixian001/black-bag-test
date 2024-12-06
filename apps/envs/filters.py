@@ -1,6 +1,6 @@
 from django_filters import rest_framework
 
-from apps.envs.models import Env, Service, EnvService, Plant, EnvPlant, Module, Page, Headers
+from apps.envs.models import Env, Service, EnvService, Plant, EnvPlant, Module, Page, Headers, EnvGlobalParams
 
 
 class EnvFilter(rest_framework.FilterSet):
@@ -8,6 +8,15 @@ class EnvFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Env
+        fields = '__all__'
+
+
+class EnvGlobalParamsFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+    remark = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = EnvGlobalParams
         fields = '__all__'
 
 

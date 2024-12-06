@@ -8,8 +8,15 @@ import inspect
 from functools import partial
 
 from apps.scripts.models import PythonScript
-
 from apps.tests.models import CaseRunLog
+from apps.envs.models import EnvGlobalParams
+
+
+def get_env_params_by_env_id(env_id):
+    """
+    通过项目ID和环境ID获取环境下所有变量
+    """
+    return EnvGlobalParams.objects.all().filter(env=env_id, is_delete=False).values_list('id', flat=True)
 
 
 def get_module_functions(module_path):
@@ -138,15 +145,16 @@ def replace_all_func_value(case_logs_obj, inner_funcs, params_value, f_pattern=r
         return ast.literal_eval(re.sub(f_pattern, inner_replace, str(params_value)))
 
 
-def set_user_params(params_class: object, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*?}'):
+def set_user_params(params_class: tuple, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*?}'):
     """
     设置用户全局变量
     """
-
+    global_params_class, local_params_class = params_class
     for params_obj in params:
         params_key = params_obj['key']
         params_value = params_obj['value']
-        params_value = single_replace_data(params_class, case_logs_obj, params_value)
+        params_value = single_replace_data(global_params_class, case_logs_obj, params_value, use_local_pattern=False)
+        params_value = single_replace_data(local_params_class, case_logs_obj, params_value)
         # 返回的非字符串类型,不用在进行函数执行匹配
         if not isinstance(params_value, str):
             setattr(params_class, params_key, params_value)
@@ -163,11 +171,13 @@ def set_user_params(params_class: object, case_logs_obj, params: list, inner_fun
         # 用户参数为固定值
         else:
             params_value = params_value
-        setattr(params_class, params_key, params_value)
+        setattr(local_params_class, params_key, params_value)
         case_logs_obj.logs.append(formatter_log('success', '【{}_用户变量值为：{}】'.format(params_key, params_value)))
 
 
-def single_replace_data(params_class: object, case_logs_obj, original_data, pattern=r'\${.*?}'):
+def single_replace_data(params_class: object, case_logs_obj, original_data, local_pattern=r'\${.*?}',
+                        global_pattern=r'\&{.*?}', use_local_pattern=True):
+    pattern = local_pattern if use_local_pattern else global_pattern
     match_all = re.findall(pattern, original_data)
     if match_all and len(match_all) == 1 and len(original_data) == len(match_all[0]):
         return get_attr(params_class, case_logs_obj, match_all[0][2: -1])
@@ -189,9 +199,28 @@ def get_attr(params_class: object, case_logs_obj, attr_name):
     return attr_value
 
 
-def replace_params_class_data(params_class: object, case_logs_obj, original_data, pattern=r'\${.*?}'):
+def replace_params_class_data(params_class: object, case_logs_obj, original_data, local_pattern=r'\${.*?}',
+                              global_pattern=r'\&{.*?}', use_local_pattern=True):
     """
     替换用例中URL， Method， Headers， Data， Params，Json， 断言中的数据，通过正则， 默认的替换规规是${}
+    """
+    params_class = local_pattern if use_local_pattern else global_pattern
+
+    def inner_replace(match):
+        match_group = match.group(0)
+        params_class_attr = match_group[2: -1]
+        attr_value = get_attr(params_class, case_logs_obj, params_class_attr)
+        return str(attr_value)
+
+    if isinstance(original_data, str):
+        return re.sub(pattern, inner_replace, original_data)
+    else:
+        return ast.literal_eval(re.sub(pattern, inner_replace, str(original_data)))
+
+
+def replace_global_params_class_data(params_class: object, case_logs_obj, original_data, pattern=r'\&{.*?}'):
+    """
+    替换用例中URL， Method， Headers， Data， Params，Json， 断言中的数据，通过正则， 默认的替换规规是&{}
     """
 
     def inner_replace(match):
@@ -207,11 +236,12 @@ def replace_params_class_data(params_class: object, case_logs_obj, original_data
 
 
 def set_func_extract(return_value, extract, case_logs_obj, params_class):
+    _, local_params_class = params_class
     if isinstance(return_value, tuple):
-        {setattr(params_class, extract_obj.key, return_value[index]):
+        {setattr(local_params_class, extract_obj.key, return_value[index]):
          case_logs_obj.logs.append(formatter_log('success', '【{} 被设置为: {}】'.format(extract_obj.key,
                                                                                    return_value[index])))
          for index, extract_obj in enumerate(extract)}
     elif extract:
-        setattr(params_class, extract[0].key, return_value)
+        setattr(local_params_class, extract[0].key, return_value)
         case_logs_obj.logs.append(formatter_log('success', '【{} 被设置为: {}】'.format(extract[0].key, return_value)))

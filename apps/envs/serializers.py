@@ -1,6 +1,7 @@
 from utils.base import BaseSerializer
 from apps.envs.models import (
     Env,
+    EnvGlobalParams,
     Service,
     Plant,
     EnvPlant,
@@ -18,6 +19,14 @@ class EnvSerializers(BaseSerializer):
 
     class Meta:
         model = Env
+        fields = '__all__'
+
+
+class EnvGlobalParamsSerializers(BaseSerializer):
+    env_name = serializers.CharField(source='env.name', read_only=True)
+
+    class Meta:
+        model = EnvGlobalParams
         fields = '__all__'
 
 

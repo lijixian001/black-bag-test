@@ -22,7 +22,7 @@ class SeleniumBaseAction:
 
     def __init__(self, params_class: object, case_logs_obj: object, host):
         # windows系统
-        if os.name == 'nt':
+        if os.name == 'nt1':
             service = ChromeService(ChromeDriverManager().install())
             self.driver = webdriver.Chrome(service=service)
         else:

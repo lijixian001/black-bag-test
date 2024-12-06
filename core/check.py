@@ -11,9 +11,12 @@ def _check_text(check_type, exp, act):
 
 
 def check_equal(exp_type, exp, act, params_class, case_logs_obj, is_check=True):
-    act = single_replace_data(params_class, case_logs_obj, act)
+    global_params_class, local_params_class = params_class
+    act = single_replace_data(global_params_class, case_logs_obj, act, use_local_pattern=False)
+    act = single_replace_data(local_params_class, case_logs_obj, act)
     if exp_type == "Dynamic":
-        exp = single_replace_data(params_class, case_logs_obj, exp)
+        exp = single_replace_data(global_params_class, case_logs_obj, exp, use_local_pattern=False)
+        exp = single_replace_data(local_params_class, case_logs_obj, exp)
 
     if exp == act:
         if is_check:

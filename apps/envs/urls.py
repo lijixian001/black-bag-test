@@ -6,6 +6,7 @@ from apps.envs import views
 
 route = DefaultRouter()
 route.register('env', views.EnvViewSet)
+route.register('params', views.EnvGlobalParamsSet)
 route.register('service', views.ServiceViewSet)
 route.register('env_service', views.EnvServiceViewSet)
 route.register('plant', views.PlantViewSet)

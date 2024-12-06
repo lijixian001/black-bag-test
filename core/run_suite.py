@@ -9,7 +9,7 @@ from apps.tests.models import Case, Tag, CaseRunLog
 from apps.envs.models import Env
 from apps.reports.models import Report
 from core.run_one_case import run_one_case
-from core.common import loop_for_iterator
+from core.common import loop_for_iterator, get_env_params_by_env_id
 
 success_case_filter = {
     'result': CaseRunLog.CaseResult.SUCCESS
@@ -166,7 +166,13 @@ def count_report_info(case_obj, report_obj: Report):
 
 
 def run_many_case(env_id, user_id, report_obj, case_id):
-    case_obj, case_logs_obj = run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, report_id=report_obj)
+    # 根据+时间戳生成一个唯一的环境变量接受类
+    global_params_class = type('env' + str(time.time()), (object,), {})
+    for env_params_obj in get_env_params_by_env_id(env_id):
+        setattr(global_params_class, env_params_obj['name'], env_params_obj['value'])
+
+    case_obj, case_logs_obj = run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, report_id=report_obj,
+                                           many=True, global_params_class=global_params_class)
     count_report_info(case_obj, report_obj)
     report_obj.save()
 
