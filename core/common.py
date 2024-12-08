@@ -12,6 +12,15 @@ from apps.tests.models import CaseRunLog
 from apps.envs.models import EnvGlobalParams
 
 
+def exec_and_return(code, globals_map=None, locals_map=None):
+    if globals_map is None:
+        globals_map = {}
+    if locals_map is None:
+        locals_map = {}
+    exec(code, globals_map, locals_map)
+    return locals_map
+
+
 def get_env_params_by_env_id(env_id):
     """
     通过项目ID和环境ID获取环境下所有变量
@@ -124,12 +133,12 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs):
         params_value = inner_funcs[match_func_name](*match_func_params)
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name):
-        exec(PythonScript.objects.all().get(name=match_func_name).script)
-        params_value = locals()[match_func_name](*match_func_params)
+        script = PythonScript.objects.all().get(name=match_func_name).script
+        params_value = exec_and_return(script)[match_func_name](*match_func_params)
     # 没有配置到函数,用户脚本错误
     else:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs.append(formatter_log('error', '【函数不存在：{}】'.format(fmatch_func_name)))
+        case_logs_obj.logs.append(formatter_log('error', '【函数不存在：{}】'.format(match_func_name)))
         raise KeyError
     return params_value
 
