@@ -91,7 +91,8 @@ def get_plant_script_action_keys(project_id):
 def case_run(request: Request):
     env_id = request.data.get('env_id')
     case_id = request.data.get('case_id')
-    case_name = run_one_case.delay(env_id, case_id, request.user.id)
+    #case_name = run_one_case.delay(env_id, case_id, request.user.id)
+    case_name = run_one_case(env_id, case_id, request.user.id)
     return Response(data=f'【{case_name}】 执行中', status=200)
 
 

@@ -103,8 +103,8 @@ def run_one_step(manager_obj, steps: List[StepModel], env_id, params_class, case
     return one_step_data
 
 
-@shared_task
-def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0, many=False, global_params_class=None):
+# @shared_task
+def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     """
     执行一条测试用例
     """
@@ -117,21 +117,18 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0, many=Fals
     case_logs_obj = CaseRunLog(case_id=case_id, logs=run_case_logs, result=result, time=0,
                                create_by_id=user_id, update_by_id=user_id, report=report_id)
 
-    # 根据+时间戳生成一个唯一的环境变量接受类
-    if not many:
-        global_params_class = type('env' + str(time.time()), (object,), {})
-        for env_params_obj in get_env_params_by_env_id(env_id):
-            setattr(global_params_class, env_params_obj['name'], env_params_obj['value'])
-
     # 根据用例ID+时间戳生成一个唯一的变量接受类
-    local_params_class = type(str(case_id) + str(time.time()), (object, ), {})
+    params_class = type(str(case_id) + str(time.time()), (object, ), {})
+
+    # 为用例变量添加全局变量
+    for env_params_obj in get_env_params_by_env_id(env_id):
+        setattr(params_class, env_params_obj.name, env_params_obj.value)
 
     # 根据用例ID获取用例步骤
     case = Case.objects.all().get(id=case_id)
     run_start_time = time.time()
 
     # 设置用例全局变量
-    params_class = (global_params_class, local_params_class)
     set_user_params(params_class, case_logs_obj, case.params, FAKER_FUNC_MAP)
     steps = TypeAdapter(List[StepModel]).validate_python(case.setup + case.steps + case.teardown)
     try:

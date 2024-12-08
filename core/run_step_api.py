@@ -21,9 +21,7 @@ from core.step_model import StepModel
 
 class ApiModel:
 
-    def __init__(self, host, url, method, one_step_data: StepModel, params_class: tuple, case_logs_obj):
-        global_params_class, local_params_class = params_class
-
+    def __init__(self, host, url, method, one_step_data: StepModel, params_class, case_logs_obj):
         replace_request_data = partial(replace_params_class_data, params_class, case_logs_obj)
 
         self.host = host
@@ -36,12 +34,14 @@ class ApiModel:
         self.extract = list_to_dict(one_step_data.extract)
         self.check = one_step_data.check
         if one_step_data.body_type == 'json':
-            self.json = replace_params_class_data(params_class, case_logs_obj, json_to_dict(one_step_data.api_body))
+            self.json = replace_request_data(one_step_data.api_body)
             self.json = replace_all_func_value(case_logs_obj, FAKER_FUNC_MAP, self.json)
+            self.json = json_to_dict(self.json)
             self.data = {}
         else:
-            self.data = replace_params_class_data(params_class, case_logs_obj, json_to_dict(one_step_data.api_body))
+            self.data = replace_request_data(one_step_data.api_body)
             self.data = replace_all_func_value(case_logs_obj, FAKER_FUNC_MAP, self.data)
+            self.data = json_to_dict(self.data)
             self.json = {}
 
 
@@ -55,8 +55,6 @@ def get_api_data(api_id, env_id, one_step_data, params_class, case_logs_obj):
 
 def run_step_api(manager_obj, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
 
-    global_params_class, local_params_class = params_class
-
     step_index = steps.index(one_step_data)
     api_model: ApiModel = get_api_data(step_key, env_id, one_step_data, params_class, case_logs_obj)
 
@@ -69,8 +67,9 @@ def run_step_api(manager_obj, steps: list, step_key, env_id, one_step_data, para
                                                                        json=api_model.json,
                                                                        params=api_model.params,
                                                                        headers=api_model.headers,
+                                                                       verify=False
                                                                        )
-    setattr(local_params_class, 'status_code_' + str(step_index + 1), api_response.status_code)
+    setattr(params_class, 'status_code_' + str(step_index + 1), api_response.status_code)
     case_logs_obj.logs.append(formatter_log('info', f'【接口响应状态码: {api_response.status_code}】'))
 
     try:
