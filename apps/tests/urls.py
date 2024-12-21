@@ -16,6 +16,6 @@ urlpatterns = [
     path('test/actions/', views.action_keys),
     path('test/run/', views.case_run),
     path('test/check/', views.get_check_list),
-    path('test/func_params/', views.get_func_params)
+    path('test/system_function_doc/', views.get_system_function_params_doc)
 
 ]

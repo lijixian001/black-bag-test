@@ -1,0 +1,23 @@
+from core.system_function.faker import faker_function_map
+from core.common import single_replace_data, formatter_log, set_func_extract
+from core.step_model import StepModel
+from core.check import loop_assert_by_check_list
+
+
+def run_step_system_function(manager_obj, steps, step_key, env_id, one_step_data: StepModel, params_class, case_logs_obj):
+    """
+    解析并执行平台自带的系统函数
+    """
+    params_list = []
+    for params_obj in one_step_data.params:
+        if params_obj.type != 'Dynamic':
+            params_list.append(params_obj.value)
+        else:
+            params_obj.value = single_replace_data(params_class, case_logs_obj, params_obj.value)
+            params_list.append(params_obj.value)
+
+    return_value = FAKER_FUNC_MAP[step_key](*tuple(params_list))
+    case_logs_obj.logs.append(formatter_log('success', '【{} 函数返回值为: {}】'.format(step_key, return_value)))
+    set_func_extract(return_value, one_step_data.extract, case_logs_obj, params_class)
+    # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
+    loop_assert_by_check_list(one_step_data.check, params_class, case_logs_obj)

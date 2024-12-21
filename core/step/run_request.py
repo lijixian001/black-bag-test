@@ -1,10 +1,8 @@
-import jsonpath
 from functools import partial
 
 import requests.exceptions
-from requests.sessions import Session
 from apps.interfaces.models import Api
-from apps.envs.models import Env, EnvService
+from apps.envs.models import EnvService
 from core.common import (
     formatter_log,
     extract_by_jsonpath,
@@ -15,7 +13,7 @@ from core.common import (
 )
 from core.check import loop_assert_by_check_list
 from apps.tests.models import CaseRunLog
-from core.faker import FAKER_FUNC_MAP
+from core.system_function.faker import faker_function_map
 from core.step_model import StepModel
 
 
@@ -53,7 +51,7 @@ def get_api_data(api_id, env_id, one_step_data, params_class, case_logs_obj):
                     params_class=params_class, case_logs_obj=case_logs_obj)
 
 
-def run_step_api(manager_obj, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
+def run_step_request(manager_obj, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
 
     step_index = steps.index(one_step_data)
     api_model: ApiModel = get_api_data(step_key, env_id, one_step_data, params_class, case_logs_obj)

@@ -461,8 +461,7 @@ def get_obj_params_value(element_id, env_id):
     return env_plant_obj.host, data
 
 
-def run_step_web_ui(manager_obj, steps: list, step_key, env_id, one_step_data: StepModel,
-                    params_class, case_logs_obj):
+def run_step_selenium(manager_obj, steps: list, step_key, env_id, one_step_data: StepModel, params_class, case_logs_obj):
     params_list, host = list(), None
     for params_obj in one_step_data.params:
         if params_obj.type == 'Obj':

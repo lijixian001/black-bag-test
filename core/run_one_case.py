@@ -1,37 +1,35 @@
 import time
 import traceback
 from functools import partial
-from celery import shared_task
 from typing import List, Callable
 from requests.sessions import Session
-from pydantic import TypeAdapter, parse_obj_as
+from pydantic import TypeAdapter
 from core.step_model import StepModel
-from apps.envs.models import Env, Headers, EnvService
-from apps.interfaces.models import Api
+from apps.envs.models import Env
 from apps.tests.models import Case, Step, CaseRunLog
-from apps.scripts.models import PythonScript
 from core.common import formatter_log, loop_for_iterator, set_user_params, get_env_params_by_env_id
-from core.faker import FAKER_FUNC_MAP
-from core.run_step_api import ApiModel
-from core.run_step_api import run_step_api
-from core.run_step_func import run_step_inner_func, run_step_script
-from core.run_step_web_ui import run_step_web_ui
+from core.system_function.faker import faker_function_map
+from core.step.run_request import run_step_request
+from core.step.run_user_customize_function import run_step_user_customize_function
+from core.step.run_system_function import run_step_system_function
+from core.step.run_selenium import run_step_selenium
 from core.condition_control import is_run_step, get_loop_number
 
 
 class StepType:
-    FUNCTION = 0
-    API = 1
-    SCRIPT = 2
-    UI = 3
-    STEP = 4
+    PlatformSystemFunction = -1  # 平台自带的系统函数
+    UserCustomizeFunction = 1    # 用户自定义函数
+    Request = 1                  # request 类型的Api请求
+    Selenium = 2                 # selenium 类型的步骤
+    ComStep = 3                  # 用户定义的公共步骤
+    UserCustomizeScript = 4      # 用户定义一次性脚本
 
 
 step_type_function = {
-    StepType.FUNCTION: run_step_inner_func,
-    StepType.API: run_step_api,
-    StepType.SCRIPT: run_step_script,
-    StepType.UI: run_step_web_ui,
+    StepType.PlatformSystemFunction: run_step_system_function,
+    StepType.Request: run_step_request,
+    StepType.UserCustomizeFunction: run_step_user_customize_function,
+    StepType.Selenium: run_step_selenium,
 }
 
 

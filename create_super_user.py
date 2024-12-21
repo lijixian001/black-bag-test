@@ -124,14 +124,14 @@ permissions = [
         ]
     },
     {
-        'name': '脚本管理',
+        'name': '函数管理',
         'level': 1,
         'path': 'script',
         'icon': 'DocumentCopy',
         'parent': 0,
         'children': [
             {
-                'name': '脚本列表',
+                'name': '函数列表',
                 'level': 2,
                 'path': '/python/edit',
                 'icon': 'EditPen',

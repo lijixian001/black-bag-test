@@ -38,7 +38,10 @@ def faker_company():
 
 def faker_address():
     """
-    模拟地址数据
+    函数作用: 用来生成一个地址数据
+    函数参数：无
+    返回值类型: Str
+    比如: 重庆市芳县海港陈街B座 416844
     """
     return _faker.address()
 
@@ -103,17 +106,18 @@ def faker_post_code():
     return _faker.postcode()
 
 
-FAKER_FUNC_MAP = get_module_functions('core.faker')
-FAKER_FUNC_MAP.pop('get_module_functions')
+faker_function_map = get_module_functions('core.system_function.faker')
+faker_function_map.pop('get_module_functions')
 
 
-FAKER_FUNC_DOC = {key: [new_str.strip() for new_str in value.__doc__.strip().split('\n')]
-                  for key, value in FAKER_FUNC_MAP.items()}
+faker_function_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().split('\n')]
+                      for key, value in faker_function_map.items()}
 
-FAKER_FUNC_LIST = [{"id": func_name, "name": func_name}
-                   for func_name in FAKER_FUNC_MAP.keys()]
+faker_function_list = [{"id": func_name, "name": func_name}
+                       for func_name in faker_function_map.keys()]
 
 
-
+if __name__ == '__main__':
+    faker_address()
 
 

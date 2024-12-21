@@ -12,8 +12,8 @@ from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
 from core.check import CHECK_FUNC_MAP
-from core.run_step_web_ui import selenium_actions, selenium_func_doc
-from core.faker import FAKER_FUNC_MAP, FAKER_FUNC_LIST, FAKER_FUNC_DOC
+from core.step.run_selenium import selenium_actions, selenium_func_doc
+from core.system_function.faker import faker_function_list, faker_function_doc
 
 
 class CaseViewSet(BaseModelViewSet):
@@ -103,46 +103,65 @@ def get_check_list(request: Request):
 
 
 @api_view(['GET'])
-def get_func_params(request: Request):
+def get_system_function_params_doc(request: Request):
+    """
+    获取平台系统函数文档
+    """
+    system_function_name = request.query_params.get('step_key')
+    return Response(data=faker_function_doc[system_function_name], status=200)
+
+
+@api_view(['GET'])
+def get_selenium_params_doc(request: Request):
+    """
+    获取selenium函数文档
+    """
     step_type = request.query_params.get('step_type')
-    data = FAKER_FUNC_DOC if step_type == StepType.FUNCTION else selenium_func_doc
+    data = FAKER_FUNC_DOC if step_type == StepType.PlatformSystemFunction else selenium_func_doc
     return Response(data=data, status=200)
 
 
 @api_view(['GET'])
 def action_keys(request: Request):
     project_id = request.query_params.get('project')
-    plant_apis = get_plant_api_action_keys(project_id)
-    plant_scripts = get_plant_script_action_keys(project_id)
+    request_apis = get_plant_api_action_keys(project_id)
+    user_customize_function = get_plant_script_action_keys(project_id)
     data = [
         {
-            "name": 'functions',
-            "id": StepType.FUNCTION,
-            "children": FAKER_FUNC_LIST
+            "name": 'PlatformSystemFunction',
+            "id": StepType.PlatformSystemFunction,
+            "children": faker_function_list
         },
         {
-            "name": 'requests',
-            "id": StepType.API,
-            "children": plant_apis
+            "name": 'Requests',
+            "id": StepType.Request,
+            "children": request_apis
         },
         {
-            "name": 'scripts',
-            "id": StepType.SCRIPT,
-            "children": plant_scripts
+            "name": 'UserCustomizeFunction',
+            "id": StepType.UserCustomizeFunction,
+            "children": user_customize_function
         },
         {
-            "name": 'selenium',
-            "id": StepType.UI,
+            "name": 'Selenium',
+            "id": StepType.Selenium,
             "children": selenium_actions
         },
     ]
     if request.query_params.get('isCase'):
-        plant_steps = get_plant_step_action_keys(project_id)
+        com_steps = get_plant_step_action_keys(project_id)
         data.append({
-            "name": 'steps',
-            "id": StepType.STEP,
-            "children": plant_steps
+            "name": 'ComSteps',
+            "id": StepType.ComStep,
+            "children": com_steps
         })
+    data.append(
+        {
+            "name": 'PythonScript',
+            "id": StepType.UserCustomizeScript,
+            "children": []
+        }
+    )
     return Response(data=data, status=200)
 
 

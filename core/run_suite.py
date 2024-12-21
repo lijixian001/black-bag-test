@@ -26,17 +26,17 @@ error_case_filter = {
 api_case_filter = {
     'case__type': Case.CaseType.API
 }
-ui_case_filter = {
-    'case__type': Case.CaseType.UI
+web_ui_case_filter = {
+    'case__type': Case.CaseType.WEB_UI
 }
 
 
 api_success_case_filter = api_case_filter | success_case_filter
 api_fail_case_filter = api_case_filter | fail_case_filter
 api_error_case_filter = api_case_filter | error_case_filter
-ui_success_case_filter = ui_case_filter | success_case_filter
-ui_fail_case_filter = ui_case_filter | fail_case_filter
-ui_error_case_filter = ui_case_filter | error_case_filter
+ui_success_case_filter = web_ui_case_filter | success_case_filter
+ui_fail_case_filter = web_ui_case_filter | fail_case_filter
+ui_error_case_filter = web_ui_case_filter | error_case_filter
 
 
 class SuiteFilterMethod:

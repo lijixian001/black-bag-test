@@ -6,10 +6,13 @@ class Case(BaseModel):
 
     class CaseType(models.IntegerChoices):
         API = 1, 'API'
-        UI = 2, 'UI'
+        WEB_UI = 2, 'WEB UI'
+        ANDROID_UI = 3, 'ANDROID UI'
+        IOS_UI = 4, 'IOS UI'
     name = models.CharField(verbose_name='用例名称', max_length=20)
     type = models.IntegerField(verbose_name='用例类型', default=CaseType.API, choices=CaseType.choices)
     tag = models.ManyToManyField('Tag', help_text='标签')
+    is_data_factory = models.BooleanField(default=False, help_text='是否可作为数据工厂', verbose_name='是否可作为数据工厂')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     steps = models.JSONField(verbose_name='用例步骤')
