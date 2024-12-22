@@ -11,9 +11,11 @@ from apps.tests.serializers import CaseSerializers, StepSerializers, CaseRunLogs
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
-from core.check import CHECK_FUNC_MAP
+from core.com.check import CHECK_FUNC_MAP
 from core.step.run_selenium import selenium_actions, selenium_func_doc
-from core.system_function.faker import faker_function_list, faker_function_doc
+from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map
+from core.common import get_function_params
+from core.step.run_system_function import run_debug_system_function
 
 
 class CaseViewSet(BaseModelViewSet):
@@ -107,8 +109,24 @@ def get_system_function_params_doc(request: Request):
     """
     获取平台系统函数文档
     """
+    params_doc_map = dict()
     system_function_name = request.query_params.get('step_key')
-    return Response(data=faker_function_doc[system_function_name], status=200)
+    params_doc_map['doc'] = faker_function_doc[system_function_name]
+    params_doc_map['params'] = get_function_params(faker_function_map[system_function_name])
+    return Response(data=params_doc_map, status=200)
+
+
+@api_view(['POST'])
+def run_system_function(request: Request):
+    """
+    执行平台系统函数并返回函数执行结果
+    """
+    print(request.data, 'data')
+    function_name = request.data.get('function_name')
+    params_info = request.data.get('params')
+    print(function_name, 'haha')
+    print(params_info, 'hha')
+    return Response(data=run_debug_system_function(function_name, params_info), status=200)
 
 
 @api_view(['GET'])

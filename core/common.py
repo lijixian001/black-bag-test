@@ -6,10 +6,34 @@ import importlib
 import ast
 import inspect
 from functools import partial
-
+from core.com.enum_obj import ParamsType, ParamsTypeMap
 from apps.scripts.models import PythonScript
 from apps.tests.models import CaseRunLog
 from apps.envs.models import EnvGlobalParams
+
+
+def get_function_params(function_name):
+    """
+    获取函数名,函数参数类型,函数参数默认值
+    """
+    a = inspect.signature(function_name).parameters
+    params_list = []
+    for name, param in a.items():
+        params_info = dict()
+        params_info['function_name'] = function_name.__name__
+        params_info['params_name'] = name
+        params_info['type'] = ParamsTypeMap[param.annotation]
+        # 判断参数是否有默认值
+        if param.default != param.empty:
+            params_info['value'] = param.default
+        params_list.append(params_info)
+        # # 判断参数是否是可变位置参数
+        # if param.kind == inspect.Parameter.VAR_POSITIONAL:
+        #     print('可变位置参数')
+        # # 判断参数是否是可变关键字参数
+        # if param.kind == inspect.Parameter.VAR_KEYWORD:
+        #     print('可变关键字参数')
+    return params_list
 
 
 def exec_and_return(code, globals_map=None, locals_map=None):

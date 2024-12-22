@@ -1,7 +1,7 @@
 from typing import List
 from core.step_model import StepModel, RunModel
 from core.common import formatter_log, single_replace_data
-from core.check import loop_assert_by_check_list
+from core.com.check import loop_assert_by_check_list
 
 
 def is_run_step(run_data: List[RunModel], params_class, case_logs_obj, result=True) -> bool:

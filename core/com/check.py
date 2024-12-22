@@ -26,7 +26,7 @@ def check_equal(exp_type, exp, act, params_class, case_logs_obj, is_check=True):
         return False
 
 
-CHECK_FUNC_MAP = get_module_functions('core.check')
+CHECK_FUNC_MAP = get_module_functions('core.com.check')
 
 
 def loop_assert_by_check_list(check_list: Union[List[CheckModel], List[RunModel]],

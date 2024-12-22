@@ -8,12 +8,11 @@ from core.step_model import StepModel
 from apps.envs.models import Env
 from apps.tests.models import Case, Step, CaseRunLog
 from core.common import formatter_log, loop_for_iterator, set_user_params, get_env_params_by_env_id
-from core.system_function.faker import faker_function_map
 from core.step.run_request import run_step_request
 from core.step.run_user_customize_function import run_step_user_customize_function
 from core.step.run_system_function import run_step_system_function
 from core.step.run_selenium import run_step_selenium
-from core.condition_control import is_run_step, get_loop_number
+from core.com.condition_control import is_run_step, get_loop_number
 
 
 class StepType:

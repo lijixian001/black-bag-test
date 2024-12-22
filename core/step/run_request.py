@@ -11,9 +11,8 @@ from core.common import (
     list_to_dict,
     replace_all_func_value,
 )
-from core.check import loop_assert_by_check_list
+from core.com.check import loop_assert_by_check_list
 from apps.tests.models import CaseRunLog
-from core.system_function.faker import faker_function_map
 from core.step_model import StepModel
 
 

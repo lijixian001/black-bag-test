@@ -1,7 +1,7 @@
 from core.common import single_replace_data, formatter_log, set_func_extract
 from apps.scripts.models import PythonScript
 from core.step_model import StepModel
-from core.check import loop_assert_by_check_list
+from core.com.check import loop_assert_by_check_list
 
 
 def run_step_user_customize_function(manager_obj, steps, step_key, env_id, one_step_data: StepModel, params_class,

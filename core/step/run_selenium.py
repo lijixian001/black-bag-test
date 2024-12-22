@@ -1,21 +1,18 @@
 import os
 from selenium import webdriver
 from selenium.webdriver.support.select import Select
-from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver import ActionChains
-from selenium.webdriver.common.desired_capabilities import DesiredCapabilities
 from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions
 from webdriver_manager.chrome import ChromeDriverManager
-from webdriver_manager.core.os_manager import ChromeType
 from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant
 from apps.elements.models import Element
 from core.common import formatter_log
 from core.step_model import StepModel
 from core.common import single_replace_data, set_func_extract
-from core.check import loop_assert_by_check_list
+from core.com.check import loop_assert_by_check_list
 
 
 class SeleniumBaseAction:
