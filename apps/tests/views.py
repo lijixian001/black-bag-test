@@ -111,6 +111,7 @@ def get_system_function_params_doc(request: Request):
     """
     params_doc_map = dict()
     system_function_name = request.query_params.get('step_key')
+    print(system_function_name, faker_function_doc, '111')
     params_doc_map['doc'] = faker_function_doc[system_function_name]
     params_doc_map['params'] = get_function_params(faker_function_map[system_function_name])
     return Response(data=params_doc_map, status=200)
@@ -121,11 +122,8 @@ def run_system_function(request: Request):
     """
     执行平台系统函数并返回函数执行结果
     """
-    print(request.data, 'data')
     function_name = request.data.get('function_name')
     params_info = request.data.get('params')
-    print(function_name, 'haha')
-    print(params_info, 'hha')
     return Response(data=run_debug_system_function(function_name, params_info), status=200)
 
 
@@ -140,6 +138,30 @@ def get_selenium_params_doc(request: Request):
 
 
 @api_view(['GET'])
+def function_keys(request: Request):
+    project_id = request.query_params.get('project')
+    user_customize_function = get_plant_script_action_keys(project_id)
+    data = [
+        {
+            "name": 'PlatformSystemFunction',
+            "id": StepType.PlatformSystemFunction,
+            "children": faker_function_list
+        },
+        {
+            "name": 'UserCustomizeFunction',
+            "id": StepType.UserCustomizeFunction,
+            "children": user_customize_function
+        },
+        {
+            "name": 'PythonScript',
+            "id": StepType.PlatformSystemFunction,
+            "children": []
+        }
+    ]
+    return Response(data=data, status=200)
+
+
+@api_view(['GET'])
 def action_keys(request: Request):
     project_id = request.query_params.get('project')
     request_apis = get_plant_api_action_keys(project_id)
@@ -148,7 +170,13 @@ def action_keys(request: Request):
         {
             "name": 'PlatformSystemFunction',
             "id": StepType.PlatformSystemFunction,
-            "children": faker_function_list
+            "children": [
+                {
+                    "name": 'faker',
+                    "id": 'faker',
+                    "children": faker_function_list
+                }
+            ]
         },
         {
             "name": 'Requests',

@@ -14,6 +14,7 @@ route.register('tag', views.TagViewSet)
 urlpatterns = [
     path('test/', include(route.urls), name='test'),
     path('test/actions/', views.action_keys),
+    path('test/funcs/', views.function_keys),
     path('test/run/', views.case_run),
     path('test/check/', views.get_check_list),
     path('test/system_function_doc/', views.get_system_function_params_doc),

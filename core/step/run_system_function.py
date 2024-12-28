@@ -29,4 +29,4 @@ def run_debug_system_function(function_name, params_info):
     """
     params_list = [params['value'] for params in params_info]
     return_value = faker_function_map[function_name](*tuple(params_list))
-    return return_value
+    return {"result": return_value}

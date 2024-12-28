@@ -14,6 +14,7 @@ class Api(BaseModel):
     params = models.JSONField(verbose_name='查询参数')
     extract = models.JSONField(verbose_name='数据提取')
     check = models.JSONField(verbose_name='数据断言')
+    response = models.JSONField(verbose_name='数据返回体')
 
     class Meta:
         db_table = 'tb_api'
