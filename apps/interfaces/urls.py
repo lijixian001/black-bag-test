@@ -7,5 +7,8 @@ router = DefaultRouter()
 router.register('api', views.ApiViewSet)
 
 urlpatterns = [
-    path('interface/', include(router.urls), name='interface')
+    path('interface/', include(router.urls), name='interface'),
+    path('json_to_list/', views.json_obj_to_list),
 ]
+
+
