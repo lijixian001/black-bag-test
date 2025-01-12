@@ -13,7 +13,7 @@ from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
 from core.com.check import CHECK_FUNC_MAP
 from core.step.run_selenium import selenium_actions, selenium_func_doc
-from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map
+from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
 from core.common import get_function_params
 from core.step.run_system_function import run_debug_system_function
 
@@ -111,8 +111,10 @@ def get_system_function_params_doc(request: Request):
     """
     params_doc_map = dict()
     system_function_name = request.query_params.get('step_key')
-    print(system_function_name, faker_function_doc, '111')
-    params_doc_map['doc'] = faker_function_doc[system_function_name]
+    if request.query_params.get('docs_type'):
+        params_doc_map['doc'] = faker_function_doc_two[system_function_name]
+    else:
+        params_doc_map['doc'] = faker_function_doc[system_function_name]
     params_doc_map['params'] = get_function_params(faker_function_map[system_function_name])
     return Response(data=params_doc_map, status=200)
 
@@ -152,11 +154,11 @@ def function_keys(request: Request):
             "id": StepType.UserCustomizeFunction,
             "children": user_customize_function
         },
-        {
-            "name": 'PythonScript',
-            "id": StepType.PlatformSystemFunction,
-            "children": []
-        }
+        # {
+        #     "name": 'PythonScript',
+        #     "id": StepType.PlatformSystemFunction,
+        #     "children": []
+        # }
     ]
     return Response(data=data, status=200)
 
