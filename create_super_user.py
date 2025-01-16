@@ -92,7 +92,7 @@ permissions = [
 
     },
     {
-        'name': '元素管理',
+        'name': '公共资源',
         'level': 1,
         'path': 'element',
         'icon': 'Reading',
@@ -103,6 +103,13 @@ permissions = [
                 'level': 2,
                 'path': '/element/list',
                 'icon': 'Grape',
+                'parent': 1,
+            },
+            {
+                'name': '自定义函数',
+                'level': 2,
+                'path': '/python/edit',
+                'icon': 'EditPen',
                 'parent': 1,
             },
         ]
@@ -119,22 +126,6 @@ permissions = [
                 'level': 2,
                 'path': '/interface/api',
                 'icon': 'Link',
-                'parent': 1,
-            },
-        ]
-    },
-    {
-        'name': '函数管理',
-        'level': 1,
-        'path': 'script',
-        'icon': 'DocumentCopy',
-        'parent': 0,
-        'children': [
-            {
-                'name': '函数列表',
-                'level': 2,
-                'path': '/python/edit',
-                'icon': 'EditPen',
                 'parent': 1,
             },
         ]
@@ -209,9 +200,9 @@ permissions = [
         ]
     },
     {
-        'name': 'Bug管理',
+        'name': '数据工厂',
         'level': 1,
-        'path': 'bug',
+        'path': '/factory',
         'icon': 'TrendCharts',
         'parent': 0,
         'children': []
