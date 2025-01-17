@@ -18,6 +18,7 @@ route.register('header', views.HeadersViewSet)
 urlpatterns = [
     path('env/', include(route.urls), name='env'),
     path('env/allPlantModule/', views.get_all_plant_module, name='all_plant_module'),
+    path('env/allPlantModuleTwo/', views.get_all_plant_module_two, name='all_plant_module_two'),
     path('env/allModulePage/', views.get_all_plant_module_page, name='all_plant_module_page'),
     path('env/allPlantElement/', views.get_all_plant_element, name='all_plant_element'),
 

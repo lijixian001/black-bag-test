@@ -87,6 +87,7 @@ class Module(BaseModel):
     name = models.CharField(verbose_name='模块名称', max_length=20)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     plant = models.ForeignKey(Plant, on_delete=models.PROTECT)
+    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True)
 
     class Meta:
         db_table = 'tb_module'

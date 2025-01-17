@@ -118,10 +118,39 @@ def get_all_plant_module(request):
     all_plant = []
     plants = Plant.objects.all().filter(is_delete=False, project=project_id).values()
     for plant in plants:
-        modules = Module.objects.all().filter(is_delete=False, plant=plant['id']).values()
-        if modules:
-            plant['children'] = modules
+        top_modules = Module.objects.all().filter(is_delete=False, plant=plant['id'], parent_id=None).values()
+        print(top_modules, 'toptop')
+        for module in top_modules:
+            plant['children'] = get_children(plant['id'], module['id'])
             all_plant.append(plant)
+    return Response(all_plant)
+
+
+def get_children(plant_id, module_id):
+    # 递归获取子节点
+    children = Module.objects.all().filter(is_delete=False, plant=plant_id, parent_id=module_id).values()
+    for child in children:
+        child['children'] = get_children(plant_id, child['id'])
+    return children
+
+
+@api_view(['GET'])
+def get_all_plant_module_two(request):
+    """
+    获取平级结构模块列表
+    """
+    project_id = request.query_params.get('project')
+    all_plant = []
+    plants = Plant.objects.all().filter(is_delete=False, project=project_id).values()
+    for plant in plants:
+        modules = Module.objects.all().filter(is_delete=False, plant=plant['id']).values()
+        for module in modules:
+            if not module['parent_id']:
+                module['parent_id'] = -plant['id']
+            all_plant.append(module)
+        plant['parent_id'] = None
+        plant['id'] = -plant['id']
+        all_plant.append(plant)
     return Response(all_plant)
 
 

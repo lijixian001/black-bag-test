@@ -66,7 +66,6 @@ class CustomRender(JSONRenderer):
             "msg": "ok" if status_code in [status.HTTP_200_OK, status.HTTP_201_CREATED] else "error",
         }
         if data:
-            print(data, 'data')
             if 'results' in data:
                 response.update(data)
             elif isinstance(data, list):
