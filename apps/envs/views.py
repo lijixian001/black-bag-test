@@ -118,11 +118,13 @@ def get_all_plant_module(request):
     all_plant = []
     plants = Plant.objects.all().filter(is_delete=False, project=project_id).values()
     for plant in plants:
-        top_modules = Module.objects.all().filter(is_delete=False, plant=plant['id'], parent_id=None).values()
-        print(top_modules, 'toptop')
-        for module in top_modules:
-            plant['children'] = get_children(plant['id'], module['id'])
-            all_plant.append(plant)
+        plant['children'] = Module.objects.all().filter(is_delete=False, plant=plant['id'], parent_id=None).values()
+        for module in plant['children']:
+            if module.get('children'):
+                module['children'].extend(get_children(plant['id'], module['id']))
+            else:
+                module['children'] = get_children(plant['id'], module['id'])
+        all_plant.append(plant)
     return Response(all_plant)
 
 
@@ -130,7 +132,10 @@ def get_children(plant_id, module_id):
     # 递归获取子节点
     children = Module.objects.all().filter(is_delete=False, plant=plant_id, parent_id=module_id).values()
     for child in children:
-        child['children'] = get_children(plant_id, child['id'])
+        if child.get('children'):
+            child['children'].extend(get_children(plant_id, child['id']))
+        else:
+            child['children'] = get_children(plant_id, child['id'])
     return children
 
 
@@ -148,7 +153,7 @@ def get_all_plant_module_two(request):
             if not module['parent_id']:
                 module['parent_id'] = -plant['id']
             all_plant.append(module)
-        plant['parent_id'] = None
+        plant['parent_id'] = 0
         plant['id'] = -plant['id']
         all_plant.append(plant)
     return Response(all_plant)

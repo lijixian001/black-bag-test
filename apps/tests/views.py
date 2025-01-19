@@ -52,15 +52,34 @@ class CaseRunLogsViewSet(BaseModelViewSet):
 
 def get_plant_api_action_keys(project_id):
     plants = Plant.objects.all().filter(project=project_id, is_delete=False).values()
-    for plant_obj in plants:
-        plant_obj['children'] = Module.objects.all().filter(plant=plant_obj['id'], is_delete=False).values()
-        if not plant_obj['children']:
-            plant_obj['disabled'] = True
-        for module_obj in plant_obj['children']:
-            module_obj['children'] = Api.objects.all().filter(module=module_obj['id'], is_delete=False).values()
-            if not module_obj['children']:
-                module_obj['disabled'] = True
+    for plant in plants:
+        plant['children'] = Module.objects.all().filter(plant=plant['id'], is_delete=False, parent_id=None).values()
+        if not plant['children']:
+            plant['disabled'] = True
+        for module in plant['children']:
+            if module.get('children'):
+                module['children'].extend(get_children(plant['id'], module['id']))
+            else:
+                module['children'] = get_children(plant['id'], module['id'])
+            # module['children'] = Api.objects.all().filter(module=module['id'], is_delete=False).values()
+            if not module['children']:
+                module['disabled'] = True
     return plants
+
+
+def get_children(plant_id, module_id):
+    # 递归获取子节点
+    children = Module.objects.all().filter(is_delete=False, plant=plant_id, parent_id=module_id).values()
+    for child in children:
+        if child.get('children'):
+            child['children'].extend(get_children(plant_id, child['id']))
+        else:
+            child['children'] = get_children(plant_id, child['id'])
+        if not child['children']:
+            child['children'] = Api.objects.all().filter(module=child['id'], is_delete=False).values()
+            if not child['children']:
+                child['disabled'] = True
+    return children
 
 
 def get_plant_step_action_keys(project_id):

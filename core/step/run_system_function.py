@@ -27,6 +27,16 @@ def run_debug_system_function(function_name, params_info):
     """
     单独执行平台自带的系统中的函数
     """
+    # params_list = []
+    # for params in params_info:
+    #     if params['type'] == 'Str':
+    #         params_list.append(str(params['value']))
+    #     elif params['type'] == 'Int':
+    #         params_list.append(int(params['value']))
+    #     elif params['type'] == 'Float':
+    #         params_list.append(float(params['value']))
+    #     elif params['type'] == 'Float':
+
     params_list = [params['value'] for params in params_info]
     return_value = faker_function_map[function_name](*tuple(params_list))
     return {"result": return_value}

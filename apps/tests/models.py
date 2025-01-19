@@ -17,8 +17,6 @@ class Case(BaseModel):
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     steps = models.JSONField(verbose_name='用例步骤')
     params = models.JSONField(verbose_name='用例全局变量设置')
-    setup = models.JSONField(verbose_name='用例前置步骤')
-    teardown = models.JSONField(verbose_name='用例后置步骤')
 
     class Meta:
         db_table = 'tb_case'
