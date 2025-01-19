@@ -38,10 +38,12 @@ class ServiceSerializers(BaseSerializer):
 
 
 class HeadersSerializers(BaseSerializer):
+    service_name = serializers.CharField(source='service.name', read_only=True)
 
     class Meta:
         model = Headers
-        fields = '__all__'
+        fields = ['name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
+                  'value', 'service']
 
 
 class EnvServiceSerializers(BaseSerializer):
