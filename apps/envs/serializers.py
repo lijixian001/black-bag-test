@@ -43,7 +43,7 @@ class HeadersSerializers(BaseSerializer):
     class Meta:
         model = Headers
         fields = ['name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'value', 'service']
+                  'value', 'service', 'project']
 
 
 class EnvServiceSerializers(BaseSerializer):
