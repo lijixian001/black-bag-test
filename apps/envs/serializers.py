@@ -45,6 +45,12 @@ class HeadersSerializers(BaseSerializer):
         fields = ['name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
                   'value', 'service', 'project']
 
+    def validate_service(self, value):
+        # 检查service是否已经在Headers表中存在
+        if Headers.objects.filter(service=value).exists():
+            raise serializers.ValidationError("该服务下已经存在通用请求体")
+        return value
+
 
 class EnvServiceSerializers(BaseSerializer):
     env_name = serializers.CharField(source='env.name', read_only=True)
