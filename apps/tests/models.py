@@ -15,12 +15,49 @@ class Case(BaseModel):
     is_data_factory = models.BooleanField(default=False, help_text='是否可作为数据工厂', verbose_name='是否可作为数据工厂')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
-    steps = models.JSONField(verbose_name='用例步骤')
     params = models.JSONField(verbose_name='用例全局变量设置')
+    step = models.ManyToManyField('Step', help_text='步骤信息', through='CaseSteps')
 
     class Meta:
         db_table = 'tb_case'
         verbose_name = '用例表'
+        verbose_name_plural = verbose_name
+
+
+class CaseSteps(BaseModel):
+    case = models.ForeignKey(Case, on_delete=models.CASCADE)
+    step = models.ForeignKey('Step', on_delete=models.DO_NOTHING)
+    step_index = models.IntegerField(verbose_name='所属用例的第几步')
+
+    class Meta:
+        db_table = 'tb_case_steps'
+        verbose_name = '角色权限表'
+        verbose_name_plural = verbose_name
+
+
+class Step(BaseModel):
+    desc = models.CharField(verbose_name='步骤描述', max_length=100)
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    is_run = models.BooleanField(default=True, help_text='是否执行该步骤', verbose_name='是否执行该步骤')
+    step_type = models.IntegerField(verbose_name='步骤类型')
+    step_key = models.CharField(verbose_name='步骤关键字', max_length=25)
+    api_headers = models.JSONField(verbose_name='API的请求头')
+    api_json = models.JSONField(verbose_name='API的Json请求体')
+    api_data = models.JSONField(verbose_name='API请求体')
+    api_response = models.JSONField(verbose_name='API响应体')
+    api_params = models.JSONField(verbose_name='API的查询参数')
+    step_after = models.JSONField(verbose_name='API的查询参数')
+    extract = models.JSONField(verbose_name='数据提取参数')
+    check = models.JSONField(verbose_name='断言参数')
+    run_params = models.JSONField(verbose_name='执行条件参数')
+    loop = models.JSONField(verbose_name='循环执行参数')
+    until = models.JSONField(verbose_name='跳出循环参数')
+    func_params = models.JSONField(verbose_name='函数入参')
+
+    class Meta:
+        ordering = ['-create_time']
+        db_table = 'tb_step'
+        verbose_name = '步骤表'
         verbose_name_plural = verbose_name
 
 
@@ -32,19 +69,6 @@ class Tag(BaseModel):
         ordering = ['-create_time']
         db_table = 'tb_tag'
         verbose_name = '标签表'
-        verbose_name_plural = verbose_name
-
-
-class Step(BaseModel):
-    name = models.CharField(verbose_name='步骤名称', max_length=20)
-    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
-    module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
-    steps = models.JSONField(verbose_name='用例步骤')
-
-    class Meta:
-        ordering = ['-create_time']
-        db_table = 'tb_step'
-        verbose_name = '步骤表'
         verbose_name_plural = verbose_name
 
 
