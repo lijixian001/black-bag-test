@@ -39,6 +39,8 @@ class Step(BaseModel):
     desc = models.CharField(verbose_name='步骤描述', max_length=100)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     is_run = models.BooleanField(default=True, help_text='是否执行该步骤', verbose_name='是否执行该步骤')
+    fail_is_rerun = models.BooleanField(default=False, help_text='步骤执行失败是否重复执行',
+                                        verbose_name='步骤执行失败是否重复执行')
     step_type = models.IntegerField(verbose_name='步骤类型')
     step_key = models.CharField(verbose_name='步骤关键字', max_length=25)
     api_headers = models.JSONField(verbose_name='API的请求头')
