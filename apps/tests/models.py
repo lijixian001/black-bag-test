@@ -31,18 +31,22 @@ class CaseSteps(BaseModel):
 
     class Meta:
         db_table = 'tb_case_steps'
-        verbose_name = '角色权限表'
+        verbose_name = '用例步骤表'
         verbose_name_plural = verbose_name
 
 
 class Step(BaseModel):
     desc = models.CharField(verbose_name='步骤描述', max_length=100)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    step_active_tab = models.CharField(max_length=30, help_text='测试步骤默认的Tab页')
     is_run = models.BooleanField(default=True, help_text='是否执行该步骤', verbose_name='是否执行该步骤')
     fail_is_rerun = models.BooleanField(default=False, help_text='步骤执行失败是否重复执行',
                                         verbose_name='步骤执行失败是否重复执行')
-    step_type = models.IntegerField(verbose_name='步骤类型')
-    step_key = models.CharField(verbose_name='步骤关键字', max_length=25)
+    type = models.IntegerField(verbose_name='步骤类型')
+    keyword = models.CharField(verbose_name='步骤关键字', max_length=25)
+    api_service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT)
+    api_method = models.CharField(max_length=10, verbose_name='请求方法', help_text='请求方法')
+    api_uri = models.CharField(max_length=100, verbose_name='请求uri', help_text='请求uri')
     api_headers = models.JSONField(verbose_name='API的请求头')
     api_json = models.JSONField(verbose_name='API的Json请求体')
     api_data = models.JSONField(verbose_name='API请求体')
@@ -51,6 +55,7 @@ class Step(BaseModel):
     step_after = models.JSONField(verbose_name='API的查询参数')
     extract = models.JSONField(verbose_name='数据提取参数')
     check = models.JSONField(verbose_name='断言参数')
+    step_params = models.JSONField(verbose_name='步骤变量参数')
     run_params = models.JSONField(verbose_name='执行条件参数')
     loop = models.JSONField(verbose_name='循环执行参数')
     until = models.JSONField(verbose_name='跳出循环参数')

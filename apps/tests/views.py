@@ -4,10 +4,11 @@ from rest_framework.response import Response
 from rest_framework.request import Request
 from utils.base import BasePageNumberPagination
 from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter, TagFilter
-from apps.tests.models import Case, Step, CaseRunLog, Tag
+from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
 from apps.scripts.models import PythonScript
+from apps.projects.models import Project
 from apps.interfaces.models import Api
-from apps.tests.serializers import CaseSerializers, StepSerializers, CaseRunLogsSerializers, TagSerializer
+from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
@@ -19,11 +20,24 @@ from core.step.run_system_function import run_debug_system_function
 
 
 class CaseViewSet(BaseModelViewSet):
-    serializer_class = CaseSerializers
+    serializer_class = CaseSerializer
     queryset = Case.objects.all()
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = CaseFilter
+
+    # def create(self, request, *args, **kwargs):
+    #     data = request.data
+    #     steps = data.pop('step')
+    #     project = data.pop('project')
+    #     module = data.pop('module')
+    #     print(data, 'data1111')
+    #     case = Case.objects.create(**data, project=Project.objects.get(id=project), module=Module.objects.get(id=module))
+    #     for index, step in enumerate(steps):
+    #         step = Step.objects.create(**step)
+    #         CaseSteps.objects.create(case=case, step=step, step_index=index)
+    #
+    #     return Response({'data': case.id}, status=status.HTTP_201_CREATED)
 
 
 class TagViewSet(BaseModelViewSet):
@@ -35,7 +49,7 @@ class TagViewSet(BaseModelViewSet):
 
 
 class StepViewSet(BaseModelViewSet):
-    serializer_class = StepSerializers
+    serializer_class = StepSerializer
     queryset = Step.objects.all()
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
