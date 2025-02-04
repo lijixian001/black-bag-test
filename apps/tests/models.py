@@ -26,7 +26,7 @@ class Case(BaseModel):
 
 class CaseSteps(BaseModel):
     case = models.ForeignKey(Case, on_delete=models.CASCADE)
-    step = models.ForeignKey('Step', on_delete=models.DO_NOTHING)
+    step = models.ForeignKey('Step', on_delete=models.DO_NOTHING, related_name='case_steps')
     step_index = models.IntegerField(verbose_name='所属用例的第几步')
 
     class Meta:

@@ -26,19 +26,6 @@ class CaseViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = CaseFilter
 
-    # def create(self, request, *args, **kwargs):
-    #     data = request.data
-    #     steps = data.pop('step')
-    #     project = data.pop('project')
-    #     module = data.pop('module')
-    #     print(data, 'data1111')
-    #     case = Case.objects.create(**data, project=Project.objects.get(id=project), module=Module.objects.get(id=module))
-    #     for index, step in enumerate(steps):
-    #         step = Step.objects.create(**step)
-    #         CaseSteps.objects.create(case=case, step=step, step_index=index)
-    #
-    #     return Response({'data': case.id}, status=status.HTTP_201_CREATED)
-
 
 class TagViewSet(BaseModelViewSet):
     serializer_class = TagSerializer
