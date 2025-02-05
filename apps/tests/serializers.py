@@ -38,13 +38,6 @@ class StepSerializer(BaseSerializer):
         #           'run_params', 'loop', 'until', 'func_params', 'module_name', 'plant_name', 'service_name',
         #           'update_by_name', 'create_by_name']
 
-    def get_step_index(self, obj):
-        # if self.context['suffix'] == 'List':
-        #     return -1
-        print(self.context['request'], 'view')
-        print(obj.__dict__, 'dict')
-        return 0
-
 
 class CaseSerializer(BaseSerializer):
     name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
@@ -55,24 +48,10 @@ class CaseSerializer(BaseSerializer):
     type_name = serializers.CharField(source='get_type_display', read_only=True)
     tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
     step = serializers.ListSerializer(child=StepSerializer())
-    # step = serializers.SerializerMethodField()
 
     class Meta:
         model = Case
         fields = '__all__'
-
-    def get_step(self, obj):
-        # 自定义方法来获取并序列化steps字段，保持与create方法中的处理逻辑一致
-        steps = []
-        case_steps = obj.casesteps_set.all().values()
-        print(case_steps, 'steps')
-        for case_step in case_steps:
-            step_obj = dict()
-            step_obj['step_index'] = case_step['step_index']
-            step_obj.update(**StepSerializer(Step.objects.all().get(id=case_step['step_id'])).data)
-            steps.append(step_obj)
-        steps.sort(key=lambda x: x['step_index'])
-        return steps
 
     def create(self, validated_data):
         validated_data['create_by'] = self.context['user']

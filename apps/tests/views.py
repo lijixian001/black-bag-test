@@ -26,6 +26,14 @@ class CaseViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = CaseFilter
 
+    def retrieve(self, request, *args, **kwargs):
+        response = super().retrieve(request, *args, **kwargs)
+        for step in response.data['step']:
+            case_id = response.data['id']
+            step['step_index'] = CaseSteps.objects.get(step_id=step['id'], case_id=case_id).step_index
+        response.data['step'].sort(key=lambda x: x['step_index'])
+        return response
+
 
 class TagViewSet(BaseModelViewSet):
     serializer_class = TagSerializer
