@@ -182,28 +182,33 @@ def set_user_params(params_class: object, case_logs_obj, params: list, inner_fun
     """
     设置用户全局变量
     """
-    for params_obj in params:
-        params_key = params_obj['key']
-        params_value = params_obj['value']
-        params_value = single_replace_data(params_class, case_logs_obj, params_value)
-        # 返回的非字符串类型,不用在进行函数执行匹配
-        if not isinstance(params_value, str):
-            setattr(params_class, params_key, params_value)
-            case_logs_obj.logs.append(formatter_log('success', '【{}_用户变量值为：{}】'.format(params_key, params_value)))
-            continue
+    if params:
+        for params_obj in params:
+            params_key = params_obj['name']
+            params_value = params_obj['value']
+            params_value = single_replace_data(params_class, case_logs_obj, params_value)
+            # 返回的非字符串类型,不用在进行函数执行匹配
+            if not isinstance(params_value, str):
+                params_class[params_key] = params_value
+                case_logs_obj.logs[-1].append(formatter_log('success', '【用例变量<{}>变量值为：{}】'.format(params_key,
+                                                                                                  params_value)))
+                continue
 
-        match_all = re.findall(f_pattern, params_value)
-        # 只匹配到了一个执行函数并且匹配函数的字符串长度和原字符串长度相等
-        if match_all and len(match_all) == 1 and len(params_value) == len(match_all[0]):
-            params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs)
-        # 匹配到执行函数
-        elif match_all:
-            params_value = replace_all_func_value(case_logs_obj, inner_funcs, params_value)
-        # 用户参数为固定值
-        else:
-            params_value = params_value
-        setattr(params_class, params_key, params_value)
-        case_logs_obj.logs.append(formatter_log('success', '【{}_用户变量值为：{}】'.format(params_key, params_value)))
+            match_all = re.findall(f_pattern, params_value)
+            # 只匹配到了一个执行函数并且匹配函数的字符串长度和原字符串长度相等
+            if match_all and len(match_all) == 1 and len(params_value) == len(match_all[0]):
+                params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs)
+            # 匹配到执行函数
+            elif match_all:
+                params_value = replace_all_func_value(case_logs_obj, inner_funcs, params_value)
+            # 用户参数为固定值
+            else:
+                params_value = params_value
+            params_class[params_key] = params_value
+            case_logs_obj.logs[-1].append(formatter_log('success', '【用例变量-><{}>变量值为：{}】'.format(params_key,
+                                                                                                params_value)))
+    else:
+        case_logs_obj.logs[-1].append(formatter_log('info', '【该用例未添加用例全局变量】'))
 
 
 def single_replace_data(params_class: object, case_logs_obj, original_data, pattern=r'\${.*?}'):
@@ -216,13 +221,11 @@ def single_replace_data(params_class: object, case_logs_obj, original_data, patt
 
 def get_attr(params_class: object, case_logs_obj, attr_name):
     try:
-        attr_value = getattr(params_class, attr_name)
-        case_logs_obj.logs.append(formatter_log('success', '【${' + attr_name + '}' + f' 替换值为：{attr_value}】'))
+        attr_value = params_class[attr_name]
+        case_logs_obj.logs[-1].append(formatter_log('success', '【${' + attr_name + '}' + f' 替换值为：{attr_value}】'))
     except AttributeError as e:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        params_attr = {key: value for key, value in params_class.__dict__.items() if not key.startswith('__')
-                       and not key.endswith('__')}
-        case_logs_obj.logs.append(formatter_log('error', '【${' + attr_name + '}' + f'替换失败, 请参考已存在变量{params_attr}】'))
+        case_logs_obj.logs[-1].append(formatter_log('error', '【${' + attr_name + '}' + f'替换失败, 请参考已存在变量{params_class}】'))
         raise e
 
     return attr_value

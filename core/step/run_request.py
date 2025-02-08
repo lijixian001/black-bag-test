@@ -14,46 +14,41 @@ from core.common import (
 from core.com.check import loop_assert_by_check_list
 from apps.tests.models import CaseRunLog
 from core.step_model import StepModel
+from core.system_function.faker import faker_function_map
 
 
 class ApiModel:
 
-    def __init__(self, host, url, method, one_step_data: StepModel, params_class, case_logs_obj):
+    def __init__(self, host, url, method, step, params_class, case_logs_obj):
         replace_request_data = partial(replace_params_class_data, params_class, case_logs_obj)
 
         self.host = host
         self.url = replace_request_data(url)
         self.method = method
-        self.headers = replace_request_data(list_to_dict(one_step_data.api_headers))
-        self.headers = replace_all_func_value(case_logs_obj, FAKER_FUNC_MAP, self.headers)
-        self.params = replace_request_data(list_to_dict(one_step_data.api_params))
-        self.params = replace_all_func_value(case_logs_obj, FAKER_FUNC_MAP, self.params)
-        self.extract = list_to_dict(one_step_data.extract)
-        self.check = one_step_data.check
-        if one_step_data.body_type == 'json':
-            self.json = replace_request_data(one_step_data.api_body)
-            self.json = replace_all_func_value(case_logs_obj, FAKER_FUNC_MAP, self.json)
-            self.json = json_to_dict(self.json)
-            self.data = {}
-        else:
-            self.data = replace_request_data(one_step_data.api_body)
-            self.data = replace_all_func_value(case_logs_obj, FAKER_FUNC_MAP, self.data)
-            self.data = json_to_dict(self.data)
-            self.json = {}
+        self.headers = replace_request_data(list_to_dict(step['api_headers']))
+        self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers)
+        self.params = replace_request_data(list_to_dict(step['api_params']))
+        self.params = replace_all_func_value(case_logs_obj, faker_function_map, self.params)
+        # self.extract = list_to_dict(step[]'.extract)
+        self.check = step['check']
+        self.json = replace_request_data(step['api_json'])
+        self.json = replace_all_func_value(case_logs_obj, faker_function_map, self.json)
+        self.json = json_to_dict(self.json)
+        self.data = replace_request_data(step['api_data'])
+        self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data)
+        self.data = json_to_dict(self.data)
 
 
-def get_api_data(api_id, env_id, one_step_data, params_class, case_logs_obj):
-    api = Api.objects.all().get(id=api_id)
-    env_service = EnvService.objects.all().get(env=env_id, service=api.service)
+def get_api_data(env_id, step, params_class, case_logs_obj):
+    env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'])
 
-    return ApiModel(host=env_service.host, url=api.url, method=api.method, one_step_data=one_step_data,
+    return ApiModel(host=env_service.host, url=step['api_uri'], method=step['api_method'], step=step,
                     params_class=params_class, case_logs_obj=case_logs_obj)
 
 
-def run_step_request(manager_obj, steps: list, step_key, env_id, one_step_data, params_class, case_logs_obj):
+def run_step_request(manager_obj, env_id, step, params_class, case_logs_obj):
 
-    step_index = steps.index(one_step_data)
-    api_model: ApiModel = get_api_data(step_key, env_id, one_step_data, params_class, case_logs_obj)
+    api_model: ApiModel = get_api_data(env_id, step, params_class, case_logs_obj)
 
     # 根据接口的域名判断需要几个Session
     manager_obj.add_session_manager(api_model.host)

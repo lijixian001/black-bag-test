@@ -87,6 +87,7 @@ class CaseRunLog(BaseModel):
         ERROR = 3, '错误'
 
     case = models.ForeignKey(Case, on_delete=models.CASCADE)
+    env = models.ForeignKey('envs.Env',  on_delete=models.DO_NOTHING)
     report = models.ForeignKey('reports.Report', on_delete=models.DO_NOTHING, null=True)
     logs = models.JSONField(verbose_name='用例执行日志')
     result = models.IntegerField(verbose_name='用例执行结果', default=CaseResult.SUCCESS, choices=CaseResult.choices)

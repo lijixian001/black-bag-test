@@ -6,12 +6,15 @@ from requests.sessions import Session
 from pydantic import TypeAdapter
 from core.step_model import StepModel
 from apps.envs.models import Env
-from apps.tests.models import Case, Step, CaseRunLog
+from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
+from apps.tests.serializers import CaseSerializer
+from core.system_function.faker import faker_function_map
 from core.common import formatter_log, loop_for_iterator, set_user_params, get_env_params_by_env_id
 from core.step.run_request import run_step_request
 from core.step.run_user_customize_function import run_step_user_customize_function
 from core.step.run_system_function import run_step_system_function
 from core.step.run_selenium import run_step_selenium
+from core.step_model import CaseParams
 from core.com.condition_control import is_run_step, get_loop_number
 
 
@@ -47,89 +50,86 @@ class SessionDriverManage:
         [selenium_action.driver.quit() for selenium_action in self.driver_manager.values()]
 
 
-def __run(manager_obj, steps: List[StepModel], env_id, params_class, case_logs_obj,
-          one_step_data: StepModel, step_key,
-          step_type, step_index):
-    step_run_func: Callable = partial(step_type_function.get(step_type), manager_obj, steps, step_key, env_id,
-                                      one_step_data, params_class, case_logs_obj)
-    # IF表达式返回True才执行步骤
-    if is_run_step(one_step_data.run, params_class, case_logs_obj):
-        case_logs_obj.logs.append(
-            formatter_log('info', '【---------------- 步骤{}开始执行 --------------】'.format(step_index + 1)))
-        # 循环执行
-        is_for_run = get_loop_number(one_step_data, params_class, case_logs_obj)
-        if is_for_run:
-            [step_run_func() for _ in range(is_for_run)]
-        # while 执行
-        elif one_step_data.until:
-            while True:
-                if not one_step_data.step_after:
-                    if is_run_step(one_step_data.until, params_class, case_logs_obj):
-                        case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
-                        break
-                step_run_func()
-                if one_step_data.step_after:
-                    if is_run_step(one_step_data.until, params_class, case_logs_obj):
-                        case_logs_obj.logs.append(formatter_log('info', '【退出While循环】'))
-                        break
-        else:
-            step_run_func()
-
-
-def run_one_step(manager_obj, steps: List[StepModel], env_id, params_class, case_logs_obj,
-                 one_step_data: StepModel):
+def run_one_step(manager_obj, env_id, params_class, case_logs_obj, step):
     """
     执行一个测试步骤
     """
     # 获取步骤类型
-    step_type, step_key = one_step_data.key[0], one_step_data.key[-1]
-    step_index = steps.index(one_step_data)
-    if step_type == StepType.STEP:
-        step_obj = Step.objects.all().get(id=step_key)
-        for sub_index, sub_step in enumerate(TypeAdapter(List[StepModel]).validate_python(step_obj.steps)):
-            if sub_index == 0:
-                steps[step_index], one_step_data = sub_step, sub_step
-                step_type, step_key = one_step_data.key[0], one_step_data.key[-1]
-                __run(manager_obj, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
-                      step_type, step_index)
-            else:
-                steps.insert(step_index + sub_index, sub_step)
-    else:
-        __run(manager_obj, steps, env_id, params_class, case_logs_obj, one_step_data, step_key,
-              step_type, step_index)
-    return one_step_data
+    step_run_func: Callable = partial(step_type_function.get(step['type']), manager_obj, env_id, step, params_class,
+                                      case_logs_obj)
+    # 判断是否执行该步骤
+    if not step['is_run']:
+        case_logs_obj.logs[-1].append(formatter_log('info', '【该步骤不执行】'))
+    # IF表达式返回True才执行步骤
+    if is_run_step(step['run_params'], params_class, case_logs_obj):
+        # 循环执行
+        is_for_run = get_loop_number(step, params_class, case_logs_obj)
+        if is_for_run:
+            [step_run_func() for _ in range(is_for_run)]
+        # while 执行
+        elif step['until']:
+            while True:
+                if not step['step_after']:
+                    if is_run_step(step['until'], params_class, case_logs_obj):
+                        case_logs_obj.logs[-1].append(formatter_log('info', '【退出While循环】'))
+                        break
+                step_run_func()
+                if step['step_after']:
+                    if is_run_step(step['until'], params_class, case_logs_obj):
+                        case_logs_obj.logs[-1].append(formatter_log('info', '【退出While循环】'))
+                        break
+        else:
+            step_run_func()
 
 
 # @shared_task
 def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     """
     执行一条测试用例
+    env_id: 执行测试用例的环境
+    case_id: 执行测试用例用例ID
+    user_id: 触发执行用例的用户
+    report_id: 单个用例执行不会生成report_id=0
     """
+    case = Case.objects.all().get(id=case_id)
     manager_obj = SessionDriverManage()  # 管理不同微服务的接口Session和浏览器Driver对象
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS
     report_id = report_id if report_id else None
-    run_case_logs = [formatter_log('info', '【用例执行环境：{}】'.format(Env.objects.all().get(id=env_id).name))]
-    case_logs_obj = CaseRunLog(case_id=case_id, logs=run_case_logs, result=result, time=0,
-                               create_by_id=user_id, update_by_id=user_id, report=report_id)
+    case_log_info = []
+    case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
+                               time=0, create_by_id=user_id, update_by_id=user_id, report=report_id)
 
-    # 根据用例ID+时间戳生成一个唯一的变量接受类
-    params_class = type(str(case_id) + str(time.time()), (object, ), {})
+    # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
+    case_params = CaseParams(params={}, apiResponse=[])
 
-    # 为用例变量添加全局变量
-    for env_params_obj in get_env_params_by_env_id(env_id):
-        setattr(params_class, env_params_obj.name, env_params_obj.value)
-
-    # 根据用例ID获取用例步骤
-    case = Case.objects.all().get(id=case_id)
-    run_start_time = time.time()
+    # 为用例变量添加环境全局变量
+    case_logs_obj.logs.append([])
+    if get_env_params_by_env_id(env_id):
+        for env_params_obj in get_env_params_by_env_id(env_id):
+            case_params.params[env_params_obj.name] = env_params_obj.value
+            case_logs_obj.logs[-1].append(formatter_log('success',
+                                                        '【环境变量<{}>_值为：{}】'.format(env_params_obj.name,
+                                                                                  env_params_obj.value)))
+    else:
+        case_logs_obj.logs[-1].append(formatter_log('info', '【未添加环境变量】'))
 
     # 设置用例全局变量
-    set_user_params(params_class, case_logs_obj, case.params, FAKER_FUNC_MAP)
-    steps = TypeAdapter(List[StepModel]).validate_python(case.setup + case.steps + case.teardown)
+    case_logs_obj.logs.append([])
+    set_user_params(case_params.params, case_logs_obj, case.params, faker_function_map)
+
+    # 根据用例ID获取用例步骤
+    case_data = CaseSerializer(case).data
+    for step in case_data['step']:
+        step['step_index'] = CaseSteps.objects.get(step_id=step['id'], case_id=case_data['id']).step_index
+    case_data['step'].sort(key=lambda x: x['step_index'])
+    run_start_time = time.time()
+
     try:
-        loop_for_iterator(map(partial(run_one_step, manager_obj, steps, env_id, params_class, case_logs_obj), steps))
+        for step in case_data['step']:
+            case_logs_obj.logs.append([])
+            run_result = run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
     except Exception as e:
         _e = traceback.format_exc()
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
@@ -137,6 +137,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
         case_logs_obj.logs += [formatter_log('error', _) for _ in _e.split('\n')]
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
+        raise e
         return case, case_logs_obj
 
     save_test_log(run_start_time, case_logs_obj)
@@ -150,7 +151,6 @@ def save_test_log(run_start_time, case_logs_obj):
     保存一条测试记录
     """
     cost_time = time.time() - run_start_time
-    case_logs_obj.logs.append(formatter_log('info', '【用例花费时间：{}】'.format(cost_time)))
     case_logs_obj.time = cost_time
     case_logs_obj.save()
 
