@@ -129,7 +129,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     try:
         for step in case_data['step']:
             case_logs_obj.logs.append([])
-            run_result = run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+            run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
     except Exception as e:
         _e = traceback.format_exc()
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR

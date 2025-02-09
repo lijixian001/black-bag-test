@@ -67,17 +67,36 @@ class CaseSerializer(BaseSerializer):
         return case
 
     def update(self, instance, validated_data):
+        # 获取更新之前的步骤ID列表
+        step_ids = CaseSteps.objects.filter(case_id=instance.id).values_list('step_id', flat=True)
         validated_data['update_by'] = self.context['user']
         steps_data = validated_data.pop('step')  # 假设前端传递了更新后的步骤信息
         instance = super().update(instance, validated_data)  # 调用父类的update方法来更新Case实例
 
         # 更新CaseSteps和Step实例（此处仅为示例，具体实现需根据业务逻辑调整）
-        # 您可能需要先删除所有现有的CaseSteps实例，然后根据新的steps_data重新创建它们
+        update_step_ids = []
         for index, step_data in enumerate(steps_data):
             step_id = step_data['id']
-            Step.objects.filter(id=step_id).update(**step_data)
-            CaseSteps.objects.filter(case=instance, step=step_id).update(step_index=index)
+            if step_id == 0:
+                del step_data['id']
+                step_instance = Step.objects.create(**step_data)
+                CaseSteps.objects.create(case=instance, step=step_instance, step_index=index)
+            else:
+                update_step_ids.append(step_id)
+                Step.objects.filter(id=step_id, is_delete=False).update(**step_data)
+                CaseSteps.objects.filter(case=instance, step=step_id, is_delete=False).update(step_index=index)
 
+        # 删除没有被用例引用的测试步骤
+        for step_id in step_ids:
+            if step_id not in update_step_ids:
+                case_ids = CaseSteps.objects.filter(step_id=step_id, is_delete=False).values_list('case_id', flat=True)
+                case_ids = list(set(case_ids))
+                # case_ids 长度=1说明该步骤只有这个测试用例引用了可以删除了
+                if len(case_ids) == 1:
+                    case_step = CaseSteps.objects.get(step_id=step_id, is_delete=False)
+                    step = Step.objects.get(id=step_id, is_delete=False)
+                    case_step.delete()
+                    step.delete()
         return instance
 
 
