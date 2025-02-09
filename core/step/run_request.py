@@ -25,18 +25,19 @@ class ApiModel:
         self.host = host
         self.url = replace_request_data(url)
         self.method = method
-        self.headers = replace_request_data(list_to_dict(step['api_headers']))
+        self.headers = replace_request_data(list_to_dict(step['api_headers'], json_data={}))
         self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers)
-        self.params = replace_request_data(list_to_dict(step['api_params']))
+        self.params = replace_request_data(list_to_dict(step['api_params'], json_data={}))
         self.params = replace_all_func_value(case_logs_obj, faker_function_map, self.params)
         # self.extract = list_to_dict(step[]'.extract)
         self.check = step['check']
         self.json = replace_request_data(step['api_json'])
         self.json = replace_all_func_value(case_logs_obj, faker_function_map, self.json)
-        self.json = json_to_dict(self.json)
+        self.json = list_to_dict(step['api_json_tree'], json_data={} if step['api_json_type'] == 'object' else [])
+        print(self.json, 'json_data')
         self.data = replace_request_data(step['api_data'])
         self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data)
-        self.data = json_to_dict(self.data)
+        self.data = list_to_dict(step['api_data_tree'], json_data={} if step['api_data_type'] == 'object' else [])
 
 
 def get_api_data(env_id, step, params_class, case_logs_obj):

@@ -79,14 +79,39 @@ def formatter_log(log_type, log_content):
     return '【{}】【{}】{}'.format(local_time, log_type, log_content)
 
 
-def list_to_dict(list_obj: list):
+def list_to_dict(list_obj: list, json_data):
     """
     将列表嵌套字典转换成dict
     """
-    if list_obj:
-        return {list_dict_obj.key: list_dict_obj.value for list_dict_obj in list_obj}
-    else:
-        return dict()
+    for obj in list_obj:
+        name, value, obj_type, children = obj['name'], obj['value'], obj['type'], obj.get('children', [])
+        print(name, value, 'test')
+        if obj_type == 'object' or obj_type == 'array':
+            if isinstance(json_data, dict):
+                json_data[name] = {}
+            else:
+                json_data[name] = []
+            list_to_dict(children, json_data=json_data[name])
+        elif obj_type == 'string':
+            value = value
+        elif obj_type == 'number':
+            try:
+                value = int(value)
+            except ValueError:
+                try:
+                    value = float(value)
+                except ValueError:
+                    value = value
+        elif obj_type == 'boolean':
+            value = value.lower() == 'true'
+        else:
+            value = None
+        if isinstance(json_data, dict):
+            json_data[name] = value
+        else:
+            json_data.append(value)
+
+    return json_data
 
 
 def json_to_dict(json_str):
