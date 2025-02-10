@@ -187,6 +187,8 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs):
     match_func_params = str_to_number_and_bool(case_logs_obj, match_split[1:])
     # 函数执行匹配到内部函数
     if inner_funcs.get(match_func_name):
+        print(inner_funcs, 'inner_funcs')
+        print(match_func_params, 'match_func_params')
         params_value = inner_funcs[match_func_name](*match_func_params)
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name):
@@ -223,8 +225,6 @@ def set_user_params(params_class: object, case_logs_obj, params: list, inner_fun
             # 返回的非字符串类型,不用在进行函数执行匹配
             if not isinstance(params_value, str):
                 params_class[params_key] = params_value
-                case_logs_obj.logs[-1].append(formatter_log('success', '【用例变量<{}>变量值为：{}】'.format(params_key,
-                                                                                                  params_value)))
                 continue
 
             match_all = re.findall(f_pattern, params_value)
@@ -238,10 +238,6 @@ def set_user_params(params_class: object, case_logs_obj, params: list, inner_fun
             else:
                 params_value = params_value
             params_class[params_key] = params_value
-            case_logs_obj.logs[-1].append(formatter_log('success', '【用例变量-><{}>变量值为：{}】'.format(params_key,
-                                                                                                params_value)))
-    else:
-        case_logs_obj.logs[-1].append(formatter_log('info', '【该用例未添加用例全局变量】'))
 
 
 def single_replace_data(params_class: object, case_logs_obj, original_data, pattern=r'\${.*?}'):

@@ -1,4 +1,5 @@
 import time
+import json
 import traceback
 from functools import partial
 from typing import List, Callable
@@ -109,15 +110,14 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     if get_env_params_by_env_id(env_id):
         for env_params_obj in get_env_params_by_env_id(env_id):
             case_params.params[env_params_obj.name] = env_params_obj.value
-            case_logs_obj.logs[-1].append(formatter_log('success',
-                                                        '【环境变量<{}>_值为：{}】'.format(env_params_obj.name,
-                                                                                  env_params_obj.value)))
-    else:
-        case_logs_obj.logs[-1].append(formatter_log('info', '【未添加环境变量】'))
+    env_params = json.dumps(case_params.params, indent=4, ensure_ascii=False)
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置环境变量'), 'value': env_params})
 
     # 设置用例全局变量
     case_logs_obj.logs.append([])
     set_user_params(case_params.params, case_logs_obj, case.params, faker_function_map)
+    case_params = json.dumps(case_params.params, indent=4, ensure_ascii=False)
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置用例变量'), 'value': case_params})
 
     # 根据用例ID获取用例步骤
     case_data = CaseSerializer(case).data

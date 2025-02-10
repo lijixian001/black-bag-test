@@ -101,11 +101,14 @@ def extract_response_set_params(json_data, extract_dict_data: dict, params_class
 
 
 def push_api_request_logs(case_logs_obj, api_mode: ApiModel):
+    headers = json.dumps(api_mode.headers, indent=4, ensure_ascii=False)
+    params = json.dumps(api_mode.params, indent=4, ensure_ascii=False)
+    body = json.dumps(api_mode.json if api_mode.json else api_mode.data, indent=4, ensure_ascii=False)
     case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求网址'), 'value': api_mode.host + api_mode.url})
     case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求方法'), 'value': api_mode.method})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求头'), 'value': json.dumps(api_mode.headers, indent=4, ensure_ascii=False)})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求参数'), 'value': json.dumps(api_mode.params, indent=4, ensure_ascii=False)})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求体'), 'value': f'{api_mode.json if api_mode.json else api_mode.data}'})
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求头'), 'value': headers})
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求参数'), 'value': params})
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求体'), 'value': body})
 
 
 def push_api_response_logs(case_logs_obj, status, response_body):
