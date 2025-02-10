@@ -74,9 +74,9 @@ def extract_by_jsonpath(input_data, json_path):
     return False, f'表达式：{json_path} 未匹配到结果'
 
 
-def formatter_log(log_type, log_content):
+def formatter_log(log_type, log_title):
     local_time = time.strftime('%Y-%m-%d %H:%M:%S')
-    return '【{}】【{}】{}'.format(local_time, log_type, log_content)
+    return '【{}】【{}】【{}】'.format(local_time, log_type, log_title)
 
 
 def list_to_dict(list_obj: list, json_data):

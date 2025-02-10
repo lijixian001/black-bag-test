@@ -133,8 +133,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     except Exception as e:
         _e = traceback.format_exc()
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs.append(formatter_log('error', e))
-        case_logs_obj.logs += [formatter_log('error', _) for _ in _e.split('\n')]
+        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e), 'value': _e})
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         raise e

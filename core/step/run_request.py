@@ -1,3 +1,4 @@
+import json
 from functools import partial
 
 import requests.exceptions
@@ -68,15 +69,15 @@ def run_step_request(manager_obj, env_id, step, params_class, case_logs_obj):
                                                                        headers=api_model.headers,
                                                                        verify=False
                                                                        )
-    setattr(params_class, 'status_code_' + str(step_index + 1), api_response.status_code)
-    case_logs_obj.logs.append(formatter_log('info', f'【接口响应状态码: {api_response.status_code}】'))
+    # setattr(params_class, 'status_code_' + str(step_index + 1), api_response.status_code)
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口响应状态码'), 'value': f'{api_response.status_code}'})
 
     try:
         json_data = api_response.json()
-        case_logs_obj.logs.append(formatter_log('info', f'【接口响应体: {json_data}】'))
+        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口响应体'), 'value': json.dumps(json_data, indent=4, ensure_ascii=False)})
     except requests.exceptions.JSONDecodeError:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs.append(formatter_log('error', api_response.text))
+        case_logs_obj.logs[-1].append(formatter_log('error', api_response.text))
         return None
 
     # 提取接口的响应参数
@@ -100,15 +101,15 @@ def extract_response_set_params(json_data, extract_dict_data: dict, params_class
 
 
 def push_api_request_logs(case_logs_obj, api_mode: ApiModel):
-    case_logs_obj.logs.append(formatter_log('info', f'【接口请求网址: {api_mode.host + api_mode.url}】'))
-    case_logs_obj.logs.append(formatter_log('info', f'【接口请求方法: {api_mode.method}】'))
-    case_logs_obj.logs.append(formatter_log('info', f'【接口请求头: {api_mode.headers}】'))
-    case_logs_obj.logs.append(formatter_log('info', f'【接口请求参数: {api_mode.params}】'))
-    case_logs_obj.logs.append(formatter_log('info', f'【接口请求体: {api_mode.json if api_mode.json else api_mode.data}】'))
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求网址'), 'value': api_mode.host + api_mode.url})
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求方法'), 'value': api_mode.method})
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求头'), 'value': json.dumps(api_mode.headers, indent=4, ensure_ascii=False)})
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求参数'), 'value': json.dumps(api_mode.params, indent=4, ensure_ascii=False)})
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口请求体'), 'value': f'{api_mode.json if api_mode.json else api_mode.data}'})
 
 
 def push_api_response_logs(case_logs_obj, status, response_body):
-    case_logs_obj.logs.append(formatter_log('info', f'【接口响应状态码: {status}】'))
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '接口响应状态码'), 'value': status})
 
 
 
