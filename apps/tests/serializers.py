@@ -97,6 +97,9 @@ class CaseSerializer(BaseSerializer):
                     step = Step.objects.get(id=step_id, is_delete=False)
                     case_step.delete()
                     step.delete()
+                else:
+                    case_step = CaseSteps.objects.get(step_id=step_id, case_id=instance, is_delete=False)
+                    case_step.delete()
         return instance
 
 
