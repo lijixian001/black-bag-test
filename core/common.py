@@ -85,13 +85,22 @@ def list_to_dict(list_obj: list, json_data):
     """
     for obj in list_obj:
         name, value, obj_type, children = obj['name'], obj['value'], obj['type'], obj.get('children', [])
-        print(name, value, 'test')
-        if obj_type == 'object' or obj_type == 'array':
+        if obj_type == 'object':
             if isinstance(json_data, dict):
-                json_data[name] = {}
+                json_data[name] = dict()
+                list_to_dict(children, json_data=json_data[name])
             else:
-                json_data[name] = []
-            list_to_dict(children, json_data=json_data[name])
+                json_data.append(dict())
+                list_to_dict(children, json_data=json_data[-1])
+            continue
+        elif obj_type == 'array':
+            if isinstance(json_data, dict):
+                json_data[name] = list()
+                list_to_dict(children, json_data=json_data[name])
+            else:
+                json_data.append(list())
+                list_to_dict(children, json_data=json_data[-1])
+            continue
         elif obj_type == 'string':
             value = value
         elif obj_type == 'number':
@@ -103,14 +112,13 @@ def list_to_dict(list_obj: list, json_data):
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
-            value = value.lower() == 'true'
+            value = value
         else:
             value = None
         if isinstance(json_data, dict):
             json_data[name] = value
         else:
             json_data.append(value)
-
     return json_data
 
 

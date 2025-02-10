@@ -34,7 +34,13 @@ class ApiModel:
         self.json = replace_request_data(step['api_json'])
         self.json = replace_all_func_value(case_logs_obj, faker_function_map, self.json)
         self.json = list_to_dict(step['api_json_tree'], json_data={} if step['api_json_type'] == 'object' else [])
-        print(self.json, 'json_data')
+        import json
+        json_file_path = 'data.json'
+
+        # 使用json.dumps()将字典转换成JSON格式的字符串
+        # 然后使用文件操作将其写入到指定的文件中
+        with open(json_file_path, 'w', encoding='utf-8') as json_file:
+            json.dump(self.json, json_file, ensure_ascii=False, indent=4)
         self.data = replace_request_data(step['api_data'])
         self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data)
         self.data = list_to_dict(step['api_data_tree'], json_data={} if step['api_data_type'] == 'object' else [])
