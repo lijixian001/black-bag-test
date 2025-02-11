@@ -2,19 +2,23 @@ from pydantic import BaseModel
 from typing import List, Any, Union
 
 
-class ApiResponse(BaseModel):
-	headers: Any
-	params: Any
-	json: Any
-	data: Any
-	response: Any
+class StepResponse(BaseModel):
+	apiUrl: Any
+	apiMethod: Any
+	apiRequestHeaders: Any
+	apiRequestParams: Any
+	apiRequestBody: Any
+	apiStatusCode: Any
+	apiResponseHeaders: Any
+	apiResponseCookies: Any
+	apiResponseBody: Any
 
 
 class CaseParams(BaseModel):
 	# 用例执行过程中用来存储环境变量,用例变量,构造函数的过程
-	params: dict
+	caseParams: dict
 	# 用来存续步骤执行过程中步骤的结果值
-	apiResponse: List[ApiResponse]
+	stepResponse: List[StepResponse]
 
 
 class SuiteCondition(BaseModel):

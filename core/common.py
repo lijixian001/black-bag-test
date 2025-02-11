@@ -10,6 +10,7 @@ from core.com.enum_obj import ParamsType, ParamsTypeMap
 from apps.scripts.models import PythonScript
 from apps.tests.models import CaseRunLog
 from apps.envs.models import EnvGlobalParams
+from core.step_model import CaseParams
 
 
 def get_function_params(function_name):
@@ -187,8 +188,6 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs):
     match_func_params = str_to_number_and_bool(case_logs_obj, match_split[1:])
     # 函数执行匹配到内部函数
     if inner_funcs.get(match_func_name):
-        print(inner_funcs, 'inner_funcs')
-        print(match_func_params, type(match_func_params), 'match_func_params')
         params_value = inner_funcs[match_func_name](*match_func_params)
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name):
@@ -213,7 +212,7 @@ def replace_all_func_value(case_logs_obj, inner_funcs, params_value, f_pattern=r
         return ast.literal_eval(re.sub(f_pattern, inner_replace, str(params_value)))
 
 
-def set_user_params(params_class: object, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*?}'):
+def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*?}'):
     """
     设置用户全局变量
     """
@@ -221,10 +220,10 @@ def set_user_params(params_class: object, case_logs_obj, params: list, inner_fun
         for params_obj in params:
             params_key = params_obj['name']
             params_value = params_obj['value']
-            params_value = single_replace_data(params_class, case_logs_obj, params_value)
+            params_value = single_replace_data(case_params, case_logs_obj, params_value)
             # 返回的非字符串类型,不用在进行函数执行匹配
             if not isinstance(params_value, str):
-                params_class[params_key] = params_value
+                case_params.caseParams[params_key] = params_value
                 continue
 
             match_all = re.findall(f_pattern, params_value)
@@ -237,37 +236,35 @@ def set_user_params(params_class: object, case_logs_obj, params: list, inner_fun
             # 用户参数为固定值
             else:
                 params_value = params_value
-            params_class[params_key] = params_value
+            case_params.caseParams[params_key] = params_value
 
 
-def single_replace_data(params_class: object, case_logs_obj, original_data, pattern=r'\${.*?}'):
+def single_replace_data(case_params: CaseParams, case_logs_obj, original_data, pattern=r'\${.*?}'):
     match_all = re.findall(pattern, original_data)
     if match_all and len(match_all) == 1 and len(original_data) == len(match_all[0]):
-        return get_attr(params_class, case_logs_obj, match_all[0][2: -1])
+        return get_attr(case_params, case_logs_obj, match_all[0][2: -1])
     else:
-        return replace_params_class_data(params_class, case_logs_obj, original_data)
+        return replace_params_class_data(case_params, case_logs_obj, original_data)
 
 
-def get_attr(params_class: object, case_logs_obj, attr_name):
+def get_attr(case_params: CaseParams, case_logs_obj, attr_name):
     try:
-        attr_value = params_class[attr_name]
-        case_logs_obj.logs[-1].append(formatter_log('success', '【${' + attr_name + '}' + f' 替换值为：{attr_value}】'))
+        attr_value = case_params.caseParams[attr_name]
     except AttributeError as e:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1].append(formatter_log('error', '【${' + attr_name + '}' + f'替换失败, 请参考已存在变量{params_class}】'))
         raise e
 
     return attr_value
 
 
-def replace_params_class_data(params_class: object, case_logs_obj, original_data, pattern=r'\${.*?}'):
+def replace_params_class_data(case_params: object, case_logs_obj, original_data, pattern=r'\${.*?}'):
     """
     替换用例中URL， Method， Headers， Data， Params，Json， 断言中的数据，通过正则， 默认的替换规规是${}
     """
     def inner_replace(match):
         match_group = match.group(0)
         params_class_attr = match_group[2: -1]
-        attr_value = get_attr(params_class, case_logs_obj, params_class_attr)
+        attr_value = get_attr(case_params, case_logs_obj, params_class_attr)
         return str(attr_value)
 
     if isinstance(original_data, str):
