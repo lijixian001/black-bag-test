@@ -188,7 +188,7 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs):
     # 函数执行匹配到内部函数
     if inner_funcs.get(match_func_name):
         print(inner_funcs, 'inner_funcs')
-        print(match_func_params, 'match_func_params')
+        print(match_func_params, type(match_func_params), 'match_func_params')
         params_value = inner_funcs[match_func_name](*match_func_params)
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name):
