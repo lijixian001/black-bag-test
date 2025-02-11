@@ -1,38 +1,48 @@
 import re
+from functools import partial
 from typing import List, Union
 from apps.tests.models import CaseRunLog
+from core.system_function.faker import faker_function_map
 from core.common import formatter_log, get_module_functions, single_replace_data
+from core.common import formatter_log, single_replace_data, replace_params_class_data,\
+    replace_all_func_value, list_to_dict
 from core.step_model import CheckModel, RunModel
 
 
-def check_equal(check_type, check_exp_value, check_act_value, case_params, case_logs_obj, is_check=True):
-    check_info = f'预期结果->\n{check_exp_value}\n实际结果->\n{check_act_value}\n断言结果->'
+def check_equal(index, run_params, check_exp_value, check_act_value, case_logs_obj, is_check=True):
+    raw_exp_value = run_params[index]['exp_value']
+    raw_act_value = run_params[index]['act_value']
+    check_info = f'预期结果: {raw_exp_value} -> {check_exp_value}\n实际结果: {raw_act_value} -> {check_act_value}\n断言结果:'
     if check_exp_value == check_act_value:
         case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '断言相等'), 'value':  check_info + 'PASS'})
         return True
     else:
-        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', '断言相等'), 'value': check_info + 'FAILED'})
+        log_level = 'INFO'
         if is_check:
+            log_level = 'ERROR'
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+        case_logs_obj.logs[-1].append({'title': formatter_log(log_level, '断言相等'), 'value': check_info + 'FAILED'})
+
         return False
 
 
 CHECK_FUNC_MAP = get_module_functions('core.com.check')
 
 
-def loop_assert_by_check_list(check_list, case_params, case_logs_obj, is_check=True, result=True):
+def loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=True, result=True):
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+    check_list = replace_request_data(run_params)
+    check_list = replace_all_func_value(case_logs_obj, faker_function_map, check_list)
 
     for index, check_obj in enumerate(check_list):
-        check_type = check_obj['type']
         check_act_value = check_obj['act_value']
         check_exp_value = check_obj['exp_value']
-        check_result = CHECK_FUNC_MAP[check_obj['method']](check_type, check_exp_value, check_act_value, case_params,
+        check_result = CHECK_FUNC_MAP[check_obj['method']](index, run_params, check_exp_value, check_act_value,
                                                            case_logs_obj, is_check=is_check)
 
         if not is_check:
             if index == 0:
                 result = check_result
             else:
-                result = result and check_result if check_list[index - 1].andOr == 'And'\
-                    else result or check_result
+                result = result and check_result if check_list[index - 1]['andOr'] == 'And' else result or check_result
     return result

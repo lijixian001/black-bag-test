@@ -72,8 +72,7 @@ def extract_by_jsonpath(input_data, json_path, case_logs_obj):
     extract_data = jsonpath.jsonpath(input_data, json_path)
     if extract_data:
         return True, extract_data[0]
-    case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', 'jsonpath error'), 'value': f'请检查变量引用->{json_path}'})
-    return False, f'请检查变量引用->{json_path}'
+    raise ValueError(f'请检查变量引用->{json_path}')
 
 
 def formatter_log(log_type, log_title):
@@ -271,7 +270,6 @@ def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_d
     if isinstance(original_data, str):
         return re.sub(pattern, inner_replace, original_data)
     else:
-        # print(original_data, 'original_data')
         return ast.literal_eval(re.sub(pattern, inner_replace, str(original_data)))
 
 
