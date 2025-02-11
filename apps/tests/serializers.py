@@ -1,3 +1,4 @@
+import copy
 from utils.base import BaseSerializer
 from rest_framework.validators import ValidationError
 from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
@@ -69,11 +70,12 @@ class CaseSerializer(BaseSerializer):
     def update(self, instance, validated_data):
         # 获取更新之前的步骤ID列表
         step_ids = CaseSteps.objects.filter(case_id=instance.id).values_list('step_id', flat=True)
+        step_ids = copy.copy(step_ids)
         validated_data['update_by'] = self.context['user']
         steps_data = validated_data.pop('step')  # 假设前端传递了更新后的步骤信息
         instance = super().update(instance, validated_data)  # 调用父类的update方法来更新Case实例
 
-        # 更新CaseSteps和Step实例（此处仅为示例，具体实现需根据业务逻辑调整）
+        # 更新CaseSteps和Step实例
         update_step_ids = []
         for index, step_data in enumerate(steps_data):
             step_id = step_data['id']

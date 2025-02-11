@@ -1,18 +1,23 @@
-from typing import List
-from core.step_model import StepModel, RunModel
-from core.common import formatter_log, single_replace_data
+from functools import partial
+from core.system_function.faker import faker_function_map
+from core.common import formatter_log, single_replace_data, replace_params_class_data,\
+    replace_all_func_value, list_to_dict
 from core.com.check import loop_assert_by_check_list
 
 
-def is_run_step(run_data: List[RunModel], case_params, case_logs_obj, result=True) -> bool:
+def is_run_step(run_params, case_params, case_logs_obj, result=True) -> bool:
     """
     判断是否执行该测试步骤，True执行步骤，False不执行该步骤
     """
-    if not run_data:
+    if not run_params:
         return result
 
-    result = loop_assert_by_check_list(run_data, case_params, case_logs_obj, is_check=False)
-    case_logs_obj.logs[-1].append(formatter_log('info', "【IF 表达式的结果为： {}】".format(result)))
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+    run_params = replace_request_data(run_params)
+    run_params = replace_all_func_value(case_logs_obj, faker_function_map, run_params)
+    result = loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=False)
+    value = '执行该步骤' if result else '跳过该步骤'
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'IF表达式的结果为： {result}'), 'value':  value})
     return result
 
 

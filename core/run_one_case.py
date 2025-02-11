@@ -60,7 +60,8 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
                                       case_logs_obj)
     # 判断是否执行该步骤
     if not step['is_run']:
-        case_logs_obj.logs[-1].append(formatter_log('info', '【该步骤不执行】'))
+        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'step.is_run=False'), 'value': '该步骤已跳过'})
+        return None
     # IF表达式返回True才执行步骤
     if is_run_step(step['run_params'], case_params, case_logs_obj):
         # 循环执行
@@ -106,18 +107,12 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     case_params = CaseParams(caseParams={}, stepResponse=[])
 
     # 为用例变量添加环境全局变量
-    case_logs_obj.logs.append([])
     if get_env_params_by_env_id(env_id):
         for env_params_obj in get_env_params_by_env_id(env_id):
             case_params.caseParams[env_params_obj.name] = env_params_obj.value
-    env_params = json.dumps(case_params.caseParams, indent=4, ensure_ascii=False)
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置环境变量'), 'value': env_params})
 
     # 设置用例全局变量
-    case_logs_obj.logs.append([])
     set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
-    case_params = json.dumps(case_params.caseParams, indent=4, ensure_ascii=False)
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置用例变量'), 'value': case_params})
 
     # 根据用例ID获取用例步骤
     case_data = CaseSerializer(case).data
@@ -129,6 +124,8 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     try:
         for step in case_data['step']:
             case_logs_obj.logs.append([])
+            global_case_params = json.dumps(case_params.__dict__, indent=4, ensure_ascii=False)
+            case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '全局变量'), 'value': global_case_params})
             run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
     except Exception as e:
         _e = traceback.format_exc()
@@ -136,7 +133,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
         case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e), 'value': _e})
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
-        # raise e
+        raise e
         return case, case_logs_obj
 
     save_test_log(run_start_time, case_logs_obj)

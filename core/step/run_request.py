@@ -30,21 +30,13 @@ class ApiModel:
         self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers)
         self.params = replace_request_data(list_to_dict(step['api_params'], json_data={}))
         self.params = replace_all_func_value(case_logs_obj, faker_function_map, self.params)
-        # self.extract = list_to_dict(step[]'.extract)
         self.check = step['check']
-        self.json = replace_request_data(step['api_json'])
+        self.json = replace_request_data(step['api_json_tree'])
         self.json = replace_all_func_value(case_logs_obj, faker_function_map, self.json)
-        self.json = list_to_dict(step['api_json_tree'], json_data={} if step['api_json_type'] == 'object' else [])
-        import json
-        json_file_path = 'data.json'
-
-        # 使用json.dumps()将字典转换成JSON格式的字符串
-        # 然后使用文件操作将其写入到指定的文件中
-        with open(json_file_path, 'w', encoding='utf-8') as json_file:
-            json.dump(self.json, json_file, ensure_ascii=False, indent=4)
-        self.data = replace_request_data(step['api_data'])
+        self.json = list_to_dict(self.json, json_data={} if step['api_json_type'] == 'object' else [])
+        self.data = replace_request_data(step['api_data_tree'])
         self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data)
-        self.data = list_to_dict(step['api_data_tree'], json_data={} if step['api_data_type'] == 'object' else [])
+        self.data = list_to_dict(self.data, json_data={} if step['api_data_type'] == 'object' else [])
 
 
 def get_api_data(env_id, step, case_params, case_logs_obj):
@@ -92,8 +84,7 @@ def extract_response_set_params(api_request: ApiModel, api_response: Response, c
                                  apiResponseHeaders=dict(api_response.headers),
                                  apiResponseCookies=dict(api_response.cookies),
                                  apiResponseBody=response_body)
-
-    case_params.stepResponse.append(step_response)
+    case_params.stepResponse.append(step_response.__dict__)
 
 
 def push_api_request_logs(case_logs_obj, api_response: Response, api_request: ApiModel):

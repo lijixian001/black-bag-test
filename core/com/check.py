@@ -5,23 +5,14 @@ from core.common import formatter_log, get_module_functions, single_replace_data
 from core.step_model import CheckModel, RunModel
 
 
-def _check_text(check_type, exp, act):
-    return '【{}】 【预期值类型：{}】 【实际值值类型：{}】 【预期值：{}】  【实际值：{}】'.format(check_type, type(exp), type(act),
-                                                                   exp, act)
-
-
-def check_equal(exp_type, exp, act, params_class, case_logs_obj, is_check=True):
-    act = single_replace_data(params_class, case_logs_obj, act)
-    if exp_type == "Dynamic":
-        exp = single_replace_data(params_class, case_logs_obj, exp)
-
-    if exp == act:
-        if is_check:
-            case_logs_obj.logs.append(formatter_log('success', _check_text('断言相等', exp, act)))
+def check_equal(check_type, check_exp_value, check_act_value, case_params, case_logs_obj, is_check=True):
+    check_info = f'预期结果->\n{check_exp_value}\n实际结果->\n{check_act_value}\n断言结果->'
+    if check_exp_value == check_act_value:
+        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '断言相等'), 'value':  check_info + 'PASS'})
         return True
     else:
+        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', '断言相等'), 'value': check_info + 'FAILED'})
         if is_check:
-            case_logs_obj.logs.append(formatter_log('failed', _check_text('断言相等', exp, act)))
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
         return False
 
@@ -29,12 +20,14 @@ def check_equal(exp_type, exp, act, params_class, case_logs_obj, is_check=True):
 CHECK_FUNC_MAP = get_module_functions('core.com.check')
 
 
-def loop_assert_by_check_list(check_list: Union[List[CheckModel], List[RunModel]],
-                              params_class, case_logs_obj, is_check=True, result=True):
+def loop_assert_by_check_list(check_list, case_params, case_logs_obj, is_check=True, result=True):
 
     for index, check_obj in enumerate(check_list):
-        check_result = CHECK_FUNC_MAP[check_obj.method](check_obj.type, check_obj.exp, check_obj.act, params_class,
-                                                        case_logs_obj, is_check=is_check)
+        check_type = check_obj['type']
+        check_act_value = check_obj['act_value']
+        check_exp_value = check_obj['exp_value']
+        check_result = CHECK_FUNC_MAP[check_obj['method']](check_type, check_exp_value, check_act_value, case_params,
+                                                           case_logs_obj, is_check=is_check)
 
         if not is_check:
             if index == 0:

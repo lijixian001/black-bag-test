@@ -68,11 +68,12 @@ def loop_for_iterator(item):
             break
 
 
-def extract_by_jsonpath(input_data, json_path):
+def extract_by_jsonpath(input_data, json_path, case_logs_obj):
     extract_data = jsonpath.jsonpath(input_data, json_path)
     if extract_data:
         return True, extract_data[0]
-    return False, f'表达式：{json_path} 未匹配到结果'
+    case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', 'jsonpath error'), 'value': f'请检查变量引用->{json_path}'})
+    return False, f'请检查变量引用->{json_path}'
 
 
 def formatter_log(log_type, log_title):
@@ -196,7 +197,7 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs):
     # 没有配置到函数,用户脚本错误
     else:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs.append(formatter_log('error', '【函数不存在：{}】'.format(match_func_name)))
+        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', '函数不存在'), 'value': f'请检查函数名称->{match_func_name}'})
         raise KeyError
     return params_value
 
@@ -257,19 +258,20 @@ def get_attr(case_params: CaseParams, case_logs_obj, attr_name):
     return attr_value
 
 
-def replace_params_class_data(case_params: object, case_logs_obj, original_data, pattern=r'\${.*?}'):
+def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_data, pattern=r'\${.*?}'):
     """
     替换用例中URL， Method， Headers， Data， Params，Json， 断言中的数据，通过正则， 默认的替换规规是${}
     """
     def inner_replace(match):
         match_group = match.group(0)
-        params_class_attr = match_group[2: -1]
-        attr_value = get_attr(case_params, case_logs_obj, params_class_attr)
-        return str(attr_value)
-
+        match_value = match_group[2: -1]
+        extra_json_path = '$.' + match_value
+        extra_result, extra_data = extract_by_jsonpath(case_params.__dict__, extra_json_path, case_logs_obj)
+        return str(extra_data)
     if isinstance(original_data, str):
         return re.sub(pattern, inner_replace, original_data)
     else:
+        # print(original_data, 'original_data')
         return ast.literal_eval(re.sub(pattern, inner_replace, str(original_data)))
 
 
