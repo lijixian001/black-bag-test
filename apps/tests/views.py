@@ -30,7 +30,9 @@ class CaseViewSet(BaseModelViewSet):
         response = super().retrieve(request, *args, **kwargs)
         for step in response.data['step']:
             case_id = response.data['id']
-            step['step_index'] = CaseSteps.objects.get(step_id=step['id'], case_id=case_id).step_index
+            case_steps_obj = CaseSteps.objects.get(step_id=step['id'], case_id=case_id)
+            step['step_index'] = case_steps_obj.step_index
+            step['step_params'] = case_steps_obj.step_params
         response.data['step'].sort(key=lambda x: x['step_index'])
         return response
 

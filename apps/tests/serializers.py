@@ -23,21 +23,18 @@ class TagNameSerializer(BaseSerializer):
 
 class StepSerializer(BaseSerializer):
     id = serializers.IntegerField(required=False)
-    module_name = serializers.CharField(source='module.name', read_only=True)
-    plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     service_name = serializers.CharField(source='service.name', read_only=True)
-    # step_index = serializers.SerializerMethodField()
+    step_params = serializers.JSONField(required=False)
 
     class Meta:
         model = Step
-        fields = '__all__'
-
-        # fields = ['id', 'create_time', 'update_time', 'desc', 'project', 'step_active_tab', 'is_run',
-        #           'fail_is_rerun', 'type', 'keyword', 'api_service', 'api_method', 'api_uri', 'api_headers',
-        #           'api_json', 'step_index',
-        #           'api_data', 'api_response', 'api_params', 'step_after', 'extract', 'check', 'step_params',
-        #           'run_params', 'loop', 'until', 'func_params', 'module_name', 'plant_name', 'service_name',
-        #           'update_by_name', 'create_by_name']
+        fields = ['id', 'create_time', 'update_time', 'desc', 'project', 'step_active_tab', 'is_run',
+                  'fail_is_rerun', 'type', 'keyword', 'api_service', 'api_method', 'api_uri', 'api_headers',
+                  'api_json', 'case_num', 'api_json_tree', 'api_data_tree', 'api_response_tree', 'api_response_type',
+                  'api_json_type', 'api_data_type',
+                  'api_data', 'api_response', 'api_params', 'check', 'step_params',
+                  'run_params', 'loop', 'until', 'func_params', 'service_name',
+                  'update_by_name', 'create_by_name']
 
 
 class CaseSerializer(BaseSerializer):
@@ -63,8 +60,11 @@ class CaseSerializer(BaseSerializer):
         case.tag.set(tags_data)
         for index, step_data in enumerate(steps_data):
             del step_data['id']
+            step_params = step_data.pop('step_params')
+            step_data['create_by'] = self.context['user']
+            step_data['update_by'] = self.context['user']
             step_instance = Step.objects.create(**step_data)
-            CaseSteps.objects.create(case=case, step=step_instance, step_index=index)
+            CaseSteps.objects.create(case=case, step=step_instance, step_index=index, step_params=step_params)
         return case
 
     def update(self, instance, validated_data):
@@ -79,14 +79,18 @@ class CaseSerializer(BaseSerializer):
         update_step_ids = []
         for index, step_data in enumerate(steps_data):
             step_id = step_data['id']
+            step_params = step_data.pop('step_params')
+            step_data['update_by'] = self.context['user']
             if step_id == 0:
                 del step_data['id']
+                step_data['create_by'] = self.context['user']
                 step_instance = Step.objects.create(**step_data)
-                CaseSteps.objects.create(case=instance, step=step_instance, step_index=index)
+                CaseSteps.objects.create(case=instance, step=step_instance, step_index=index, step_params=step_params)
             else:
                 update_step_ids.append(step_id)
                 Step.objects.filter(id=step_id, is_delete=False).update(**step_data)
-                CaseSteps.objects.filter(case=instance, step=step_id, is_delete=False).update(step_index=index)
+                CaseSteps.objects.filter(case=instance, step=step_id, is_delete=False).update(step_index=index,
+                                                                                              step_params=step_params)
 
         # 删除没有被用例引用的测试步骤
         for step_id in step_ids:

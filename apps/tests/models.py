@@ -28,6 +28,7 @@ class CaseSteps(BaseModel):
     case = models.ForeignKey(Case, on_delete=models.CASCADE)
     step = models.ForeignKey('Step', on_delete=models.DO_NOTHING, related_name='case_steps')
     step_index = models.IntegerField(verbose_name='所属用例的第几步')
+    step_params = models.JSONField(verbose_name='步骤变量参数')
 
     class Meta:
         db_table = 'tb_case_steps'
@@ -59,11 +60,13 @@ class Step(BaseModel):
     api_response_type = models.CharField(verbose_name='response请求的根模式', max_length=20, default='object')
     api_params = models.JSONField(verbose_name='API的查询参数')
     check = models.JSONField(verbose_name='断言参数')
-    step_params = models.JSONField(verbose_name='步骤变量参数')
     run_params = models.JSONField(verbose_name='执行条件参数')
     loop = models.JSONField(verbose_name='循环执行参数')
     until = models.JSONField(verbose_name='跳出循环参数')
     func_params = models.JSONField(verbose_name='函数入参')
+
+    def case_num(self):
+        return CaseSteps.objects.filter(step_id=self.id, is_delete=False).count()
 
     class Meta:
         ordering = ['-create_time']
