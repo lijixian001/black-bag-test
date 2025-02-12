@@ -62,16 +62,17 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
     push_api_request_logs(case_logs_obj, api_response, api_request)
 
     # 提取接口的响应参数
-    extract_response_set_params(api_request, api_response, case_params, case_logs_obj)
+    extract_response_set_params(api_request, api_response, case_params, step)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
     loop_assert_by_check_list(api_request.check, case_params, case_logs_obj)
 
 
-def extract_response_set_params(api_request: ApiModel, api_response: Response, case_params: CaseParams, case_logs_obj):
+def extract_response_set_params(api_request: ApiModel, api_response: Response, case_params: CaseParams, step):
     """
     根据json响应体提取值并设置变量
     """
+    step_index = step['step_index']
     try:
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:
@@ -84,7 +85,7 @@ def extract_response_set_params(api_request: ApiModel, api_response: Response, c
                                  apiResponseHeaders=dict(api_response.headers),
                                  apiResponseCookies=dict(api_response.cookies),
                                  apiResponseBody=response_body)
-    case_params.stepResponse.append(step_response.__dict__)
+    case_params.stepResponse[step_index] = step_response.__dict__
 
 
 def push_api_request_logs(case_logs_obj, api_response: Response, api_request: ApiModel):

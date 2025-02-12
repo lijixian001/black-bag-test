@@ -5,7 +5,7 @@ from core.common import formatter_log, single_replace_data, replace_params_class
 from core.com.check import loop_assert_by_check_list
 
 
-def is_run_step(run_params, case_params, case_logs_obj, result=True) -> bool:
+def is_run_step(run_params, case_params, case_logs_obj, result=True, is_if=True) -> bool:
     """
     判断是否执行该测试步骤，True执行步骤，False不执行该步骤
     """
@@ -13,8 +13,12 @@ def is_run_step(run_params, case_params, case_logs_obj, result=True) -> bool:
         return result
 
     result = loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=False)
-    value = '执行该步骤' if result else '跳过该步骤'
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'IF表达式的结果为： {result}'), 'value':  value})
+    if is_if:
+        value = '执行该步骤' if result else '跳过该步骤'
+        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'条件表达式的结果为： {result}'), 'value':  value})
+    else:
+        value = '退出一直循环' if result else '条件不满足继续循环执行'
+        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'条件表达式的结果为： {result}'), 'value': value})
     return result
 
 

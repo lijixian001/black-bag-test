@@ -58,8 +58,6 @@ class Step(BaseModel):
     api_response_tree = models.JSONField(verbose_name='API响应体结构树')
     api_response_type = models.CharField(verbose_name='response请求的根模式', max_length=20, default='object')
     api_params = models.JSONField(verbose_name='API的查询参数')
-    step_after = models.JSONField(verbose_name='API的查询参数')
-    extract = models.JSONField(verbose_name='数据提取参数')
     check = models.JSONField(verbose_name='断言参数')
     step_params = models.JSONField(verbose_name='步骤变量参数')
     run_params = models.JSONField(verbose_name='执行条件参数')

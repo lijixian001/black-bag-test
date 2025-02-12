@@ -70,16 +70,18 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
             [step_run_func() for _ in range(is_for_run)]
         # while 执行
         elif step['until']:
+            max_loop_times = step['until'][0]['max_loop_times']
+            case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '开始一直循环执行'),
+                                           'value': f'最大循环次数->{max_loop_times}'})
             while True:
-                if not step['step_after']:
-                    if is_run_step(step['until'], case_params, case_logs_obj):
-                        case_logs_obj.logs[-1].append(formatter_log('info', '【退出While循环】'))
-                        break
                 step_run_func()
-                if step['step_after']:
-                    if is_run_step(step['until'], case_params, case_logs_obj):
-                        case_logs_obj.logs[-1].append(formatter_log('info', '【退出While循环】'))
-                        break
+                max_loop_times = max_loop_times - 1
+                if max_loop_times == 0:
+                    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '超过最大循环次数'})
+                    break
+                if is_run_step(step['until'], case_params, case_logs_obj, is_if=False):
+                    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '满足退出一直循环条件'})
+                    break
         else:
             step_run_func()
 
@@ -118,6 +120,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     case_data = CaseSerializer(case).data
     for step in case_data['step']:
         step['step_index'] = CaseSteps.objects.get(step_id=step['id'], case_id=case_data['id']).step_index
+        case_params.stepResponse.append({})
     case_data['step'].sort(key=lambda x: x['step_index'])
     run_start_time = time.time()
 
