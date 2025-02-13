@@ -44,6 +44,7 @@ class Step(BaseModel):
     fail_is_rerun = models.BooleanField(default=False, help_text='步骤执行失败是否重复执行',
                                         verbose_name='步骤执行失败是否重复执行')
     type = models.IntegerField(verbose_name='步骤类型')
+    com_step_type = models.IntegerField(verbose_name='共用步骤类型', default=5)
     keyword = models.CharField(verbose_name='步骤关键字', max_length=25)
     api_service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT)
     api_method = models.CharField(max_length=10, verbose_name='请求方法', help_text='请求方法')
