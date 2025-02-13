@@ -22,12 +22,11 @@ class TagFilter(rest_framework.FilterSet):
 
 
 class StepFilter(rest_framework.FilterSet):
-    name = rest_framework.CharFilter(lookup_expr='contains')
-    module = rest_framework.BaseInFilter(lookup_expr='in')
+    desc = rest_framework.CharFilter(lookup_expr='contains')
 
     class Meta:
         model = Step
-        fields = ['name', 'module', 'project']
+        fields = ['desc', 'type']
 
 
 class CaseRunLogsFilter(rest_framework.FilterSet):

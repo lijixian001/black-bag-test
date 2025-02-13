@@ -21,20 +21,34 @@ class TagNameSerializer(BaseSerializer):
         fields = ['name']
 
 
+class CaseNameSerializer(BaseSerializer):
+
+    class Meta:
+        model = Case
+        fields = ['name', 'id']
+
+
 class StepSerializer(BaseSerializer):
     id = serializers.IntegerField(required=False)
     service_name = serializers.CharField(source='service.name', read_only=True)
     step_params = serializers.JSONField(required=False)
+    case_info = serializers.SerializerMethodField()
 
     class Meta:
         model = Step
         fields = ['id', 'create_time', 'update_time', 'desc', 'project', 'step_active_tab', 'is_run',
                   'fail_is_rerun', 'type', 'keyword', 'api_service', 'api_method', 'api_uri', 'api_headers',
                   'api_json', 'case_num', 'api_json_tree', 'api_data_tree', 'api_response_tree', 'api_response_type',
-                  'api_json_type', 'api_data_type',
+                  'api_json_type', 'api_data_type', 'case_info',
                   'api_data', 'api_response', 'api_params', 'check', 'step_params',
                   'run_params', 'loop', 'until', 'func_params', 'service_name',
                   'update_by_name', 'create_by_name']
+
+    def get_case_info(self, obj):
+        case_step_obj_set = CaseSteps.objects.filter(step_id=obj.id, is_delete=False)
+        case_obj_set = Case.objects.filter(id__in=[case_step_obj.case_id for case_step_obj in case_step_obj_set])
+        case_serializer = CaseNameSerializer(case_obj_set, many=True)
+        return case_serializer.data
 
 
 class CaseSerializer(BaseSerializer):

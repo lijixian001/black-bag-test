@@ -235,6 +235,8 @@ def create_role(permissions_ids):
 def create_super_user():
     permissions_ids = create_permissions()
     role_obj = create_role(permissions_ids)
-    User.objects.create_superuser(role_id=role_obj.id, username='admin_001', password='admin_001',
-                                  email='admin_001@qq.com')
-
+    user_obj = User.objects.create_superuser(role_id=role_obj.id, username='admin_001', password='admin_001',
+                                             email='admin_001@qq.com')
+    Permission.objects.update(create_by=user_obj.id, updated_by=user_obj.id)
+    Role.objects.update(create_by=user_obj.id, updated_by=user_obj.id)
+    User.objects.update(create_by=user_obj.id, updated_by=user_obj.id)
