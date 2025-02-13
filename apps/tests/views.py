@@ -26,15 +26,15 @@ class CaseViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = CaseFilter
 
-    def retrieve(self, request, *args, **kwargs):
-        response = super().retrieve(request, *args, **kwargs)
-        for step in response.data['step']:
-            case_id = response.data['id']
-            case_steps_obj = CaseSteps.objects.get(step_id=step['id'], case_id=case_id)
-            step['step_index'] = case_steps_obj.step_index
-            step['step_params'] = case_steps_obj.step_params
-        response.data['step'].sort(key=lambda x: x['step_index'])
-        return response
+    # def retrieve(self, request, *args, **kwargs):
+    #     response = super().retrieve(request, *args, **kwargs)
+    #     for step in response.data['step']:
+    #         case_id = response.data['id']
+    #         case_steps_obj = CaseSteps.objects.get(step_id=step['id'], case_id=case_id)
+    #         step['step_index'] = case_steps_obj.step_index
+    #         step['step_params'] = case_steps_obj.step_params
+    #     response.data['step'].sort(key=lambda x: x['step_index'])
+    #     return response
 
 
 class TagViewSet(BaseModelViewSet):

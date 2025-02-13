@@ -15,7 +15,7 @@ class Case(BaseModel):
     is_data_factory = models.BooleanField(default=False, help_text='是否可作为数据工厂', verbose_name='是否可作为数据工厂')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
-    params = models.JSONField(verbose_name='用例全局变量设置')
+    params = models.JSONField(verbose_name='用例全局变量设置', default=[])
     step = models.ManyToManyField('Step', help_text='步骤信息', through='CaseSteps')
 
     class Meta:

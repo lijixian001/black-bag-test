@@ -202,10 +202,18 @@ permissions = [
     {
         'name': '数据工厂',
         'level': 1,
-        'path': '/factory',
+        'path': 'factory',
         'icon': 'TrendCharts',
         'parent': 0,
-        'children': []
+        'children': [
+            {
+                'name': '造数列表',
+                'level': 2,
+                'path': '/factory/list',
+                'icon': 'Printer',
+                'parent': 1
+             },
+        ]
     },
 ]
 
