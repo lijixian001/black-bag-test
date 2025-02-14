@@ -28,6 +28,15 @@ class CaseNameSerializer(BaseSerializer):
         fields = ['name', 'id']
 
 
+class CaseStepSerializer(BaseSerializer):
+    id = serializers.IntegerField(required=False)
+
+    class Meta:
+        model = Step
+        fields = ['id', 'create_time', 'update_time', 'desc', 'is_run', 'fail_is_rerun', 'type', 'keyword',
+                  'update_by_name', 'create_by_name']
+
+
 class StepSerializer(BaseSerializer):
     id = serializers.IntegerField(required=False)
     service_name = serializers.CharField(source='service.name', read_only=True)
@@ -60,7 +69,7 @@ class CaseSerializer(BaseSerializer):
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     type_name = serializers.CharField(source='get_type_display', read_only=True)
     tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
-    step = serializers.ListSerializer(child=StepSerializer(), required=False, read_only=True)
+    step = serializers.ListSerializer(child=CaseStepSerializer(), required=False, read_only=True)
 
     class Meta:
         model = Case

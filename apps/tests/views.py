@@ -26,15 +26,21 @@ class CaseViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = CaseFilter
 
-    # def retrieve(self, request, *args, **kwargs):
-    #     response = super().retrieve(request, *args, **kwargs)
-    #     for step in response.data['step']:
-    #         case_id = response.data['id']
-    #         case_steps_obj = CaseSteps.objects.get(step_id=step['id'], case_id=case_id)
-    #         step['step_index'] = case_steps_obj.step_index
-    #         step['step_params'] = case_steps_obj.step_params
-    #     response.data['step'].sort(key=lambda x: x['step_index'])
-    #     return response
+    def retrieve(self, request, *args, **kwargs):
+        response = super().retrieve(request, *args, **kwargs)
+        for step in response.data['step']:
+            case_id = response.data['id']
+            case_steps_obj = CaseSteps.objects.get(step_id=step['id'], case_id=case_id, is_delete=False)
+            step['step_index'] = case_steps_obj.step_index
+            step['step_params'] = case_steps_obj.step_params
+        response.data['step'].sort(key=lambda x: x['step_index'])
+        return response
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        for case_obj in response.data['results']:
+            del case_obj['step']
+        return response
 
 
 class TagViewSet(BaseModelViewSet):
@@ -51,6 +57,15 @@ class StepViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = StepFilter
+
+    def destroy(self, request, *args, **kwargs):
+        print(self.kwargs.get('pk'), 'request')
+        print(self.kwargs, 'request')
+
+        response = super().destroy(request, *args, **kwargs)
+        for case_obj in response.data['results']:
+            del case_obj['step']
+        return response
 
 
 class CaseRunLogsViewSet(BaseModelViewSet):
