@@ -34,7 +34,7 @@ class CaseStepSerializer(BaseSerializer):
     class Meta:
         model = Step
         fields = ['id', 'create_time', 'update_time', 'desc', 'is_run', 'fail_is_rerun', 'type', 'keyword',
-                  'update_by_name', 'create_by_name']
+                  'update_by_name', 'create_by_name', 'is_delete']
 
 
 class StepSerializer(BaseSerializer):
@@ -48,7 +48,7 @@ class StepSerializer(BaseSerializer):
         fields = ['id', 'create_time', 'update_time', 'desc', 'project', 'step_active_tab', 'is_run',
                   'fail_is_rerun', 'type', 'keyword', 'api_service', 'api_method', 'api_uri', 'api_headers',
                   'api_json', 'case_num', 'api_json_tree', 'api_data_tree', 'api_response_tree', 'api_response_type',
-                  'api_json_type', 'api_data_type', 'case_info', 'com_step_type',
+                  'api_json_type', 'api_data_type', 'case_info', 'com_step_type', 'is_delete',
                   'api_data', 'api_response', 'api_params', 'check', 'step_params',
                   'run_params', 'loop', 'until', 'func_params', 'service_name',
                   'update_by_name', 'create_by_name']
@@ -70,6 +70,22 @@ class CaseSerializer(BaseSerializer):
     type_name = serializers.CharField(source='get_type_display', read_only=True)
     tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
     step = serializers.ListSerializer(child=CaseStepSerializer(), required=False, read_only=True)
+
+    class Meta:
+        model = Case
+        fields = '__all__'
+
+
+class RunCaseSerializer(BaseSerializer):
+    name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
+    params = serializers.JSONField(required=False)
+    # tag = serializers.CharField(many=True, read_only=True, source='tag')
+    type = serializers.IntegerField(error_messages={'invalid': '用例类型不能为空'})
+    module_name = serializers.CharField(source='module.name', read_only=True)
+    plant_name = serializers.CharField(source='module.plant.name', read_only=True)
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
+    tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
+    step = serializers.ListSerializer(child=StepSerializer(), required=False, read_only=True)
 
     class Meta:
         model = Case

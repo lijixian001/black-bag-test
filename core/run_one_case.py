@@ -8,7 +8,7 @@ from pydantic import TypeAdapter
 from core.step_model import StepModel
 from apps.envs.models import Env
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
-from apps.tests.serializers import CaseSerializer
+from apps.tests.serializers import RunCaseSerializer
 from core.system_function.faker import faker_function_map
 from core.common import formatter_log, loop_for_iterator, set_user_params, get_env_params_by_env_id
 from core.step.run_request import run_step_request
@@ -117,9 +117,14 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
 
     # 根据用例ID获取用例步骤
-    case_data = CaseSerializer(case).data
-    for step in case_data['step']:
-        step['step_index'] = CaseSteps.objects.get(step_id=step['id'], case_id=case_data['id']).step_index
+    case_data = RunCaseSerializer(case).data
+    for index in range(len(case_data['step']) - 1, -1, -1):
+        if case_data['step'][index]['is_delete']:
+            del case_data['step'][index]
+            continue
+        step_id = case_data['step'][index]['id']
+        case_data['step'][index]['step_index'] = CaseSteps.objects.get(step_id=step_id,
+                                                                       case_id=case_data['id']).step_index
         case_params.stepResponse.append({})
     case_data['step'].sort(key=lambda x: x['step_index'])
     run_start_time = time.time()

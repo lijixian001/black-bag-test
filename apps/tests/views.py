@@ -28,11 +28,15 @@ class CaseViewSet(BaseModelViewSet):
 
     def retrieve(self, request, *args, **kwargs):
         response = super().retrieve(request, *args, **kwargs)
-        for step in response.data['step']:
+        for index in range(len(response.data['step']) - 1, -1, -1):
+            if response.data['step'][index]['is_delete']:
+                del response.data['step'][index]
+                continue
             case_id = response.data['id']
-            case_steps_obj = CaseSteps.objects.get(step_id=step['id'], case_id=case_id, is_delete=False)
-            step['step_index'] = case_steps_obj.step_index
-            step['step_params'] = case_steps_obj.step_params
+            step_id = response.data['step'][index]['id']
+            case_steps_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False)
+            response.data['step'][index]['step_index'] = case_steps_obj.step_index
+            response.data['step'][index]['step_params'] = case_steps_obj.step_params
         response.data['step'].sort(key=lambda x: x['step_index'])
         return response
 
@@ -59,13 +63,30 @@ class StepViewSet(BaseModelViewSet):
     filterset_class = StepFilter
 
     def destroy(self, request, *args, **kwargs):
-        print(self.kwargs.get('pk'), 'request')
-        print(self.kwargs, 'request')
+        user = self.request.user
+        case_step_id = self.kwargs.get('pk')
+        case_id = case_step_id.split('_')[0]
+        step_id = case_step_id.split('_')[1]
+        case_ids = CaseSteps.objects.filter(step_id=step_id, is_delete=False).values_list('case_id', flat=True)
+        case_ids = list(set(case_ids))
+        # case_ids 长度=1说明该步骤只有这个测试用例引用了可以删除了
+        case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False)
+        case_step_obj.is_delete = True
+        case_step_obj.update_by_id = user
+        case_step_obj.save()
+        if len(case_ids) == 1:
+            step_obj = Step.objects.get(id=step_id, is_delete=False)
+            step_obj.is_delete = True
+            step_obj.is_update_by_id = user
+            step_obj.save()
 
-        response = super().destroy(request, *args, **kwargs)
-        for case_obj in response.data['results']:
-            del case_obj['step']
-        return response
+        # 更新该用例其他步骤的步骤索引关系
+        case_step_query = CaseSteps.objects.filter(case=case_id, is_delete=False)
+        for index, case_step_obj in enumerate(case_step_query):
+            case_step_obj.step_index = index
+            case_step_obj.save()
+
+        return Response(data='成功', status=200)
 
 
 class CaseRunLogsViewSet(BaseModelViewSet):
@@ -141,6 +162,16 @@ def case_run(request: Request):
     #case_name = run_one_case.delay(env_id, case_id, request.user.id)
     case_name = run_one_case(env_id, case_id, request.user.id)
     return Response(data=f'【{case_name}】 执行中', status=200)
+
+
+@api_view(['POST'])
+def update_step_is_run(request: Request):
+    step_id = request.data.get('id')
+    is_run = request.data.get('is_run')
+    step_obj = Step.objects.get(id=step_id, is_delete=False)
+    step_obj.is_run = is_run
+    step_obj.save()
+    return Response(data='成功', status=200)
 
 
 @api_view(['GET'])
