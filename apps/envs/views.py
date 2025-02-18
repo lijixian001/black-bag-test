@@ -15,6 +15,7 @@ from apps.envs.models import (
     Page,
     Headers
 )
+from apps.tests.models import Case
 from apps.elements.models import Element
 from apps.envs.serializers import (
     EnvSerializers,
@@ -153,6 +154,31 @@ def get_all_plant_module_two(request):
             if not module['parent_id']:
                 module['parent_id'] = -plant['id']
             all_plant.append(module)
+        plant['parent_id'] = 0
+        plant['id'] = -plant['id']
+        all_plant.append(plant)
+    return Response(all_plant)
+
+
+@api_view(['GET'])
+def get_all_plant_module_case(request):
+    """
+    获取平级结构模块用例列表
+    """
+    project_id = request.query_params.get('project')
+    all_plant = []
+    plants = Plant.objects.all().filter(is_delete=False, project=project_id).values()
+    for plant in plants:
+        modules = Module.objects.all().filter(is_delete=False, plant=plant['id']).values()
+        for module in modules:
+            if not module['parent_id']:
+                module['parent_id'] = -plant['id']
+            all_plant.append(module)
+            cases = Case.objects.all().filter(is_delete=False, is_data_factory=True, module=module['id']).values()
+            for case in cases:
+                case['parent_id'] = module['id']
+                case['id'] = f'{module["id"]}_{case["id"]}'
+                all_plant.append(case)
         plant['parent_id'] = 0
         plant['id'] = -plant['id']
         all_plant.append(plant)

@@ -10,7 +10,7 @@ class CaseFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Case
-        fields = ['name', 'module', 'type', 'tag', 'project']
+        fields = ['name', 'module', 'type', 'tag', 'project', 'is_data_factory']
 
 
 class TagFilter(rest_framework.FilterSet):
