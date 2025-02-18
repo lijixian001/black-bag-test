@@ -8,7 +8,7 @@ from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
 from apps.scripts.models import PythonScript
 from apps.projects.models import Project
 from apps.interfaces.models import Api
-from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer
+from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer, CaseStepsSerializer
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
@@ -38,6 +38,7 @@ class CaseViewSet(BaseModelViewSet):
             case_steps_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False)
             response.data['step'][index]['step_index'] = case_steps_obj.step_index
             response.data['step'][index]['step_params'] = case_steps_obj.step_params
+            response.data['step'][index]['case_step_id'] = case_steps_obj.id
         response.data['step'].sort(key=lambda x: x['step_index'])
         return response
 
@@ -54,6 +55,13 @@ class TagViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = TagFilter
+
+
+class CaseStepsViewSet(BaseModelViewSet):
+    serializer_class = CaseStepsSerializer
+    queryset = CaseSteps.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
 
 
 class StepViewSet(BaseModelViewSet):
@@ -215,6 +223,35 @@ def update_step_is_run(request: Request):
     step_obj = Step.objects.get(id=step_id, is_delete=False)
     step_obj.is_run = is_run
     step_obj.save()
+    return Response(data='成功', status=200)
+
+
+@api_view(['POST'])
+def change_step_index(request: Request):
+    case_id = request.data.get('case_id')
+    old_step_id = request.data.get('old_step_id')
+    new_step_id = request.data.get('new_step_id')
+    old_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=old_step_id, is_delete=False)
+    old_step_index = old_step_obj.step_index
+    new_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=new_step_id, is_delete=False)
+    new_step_index = new_step_obj.step_index
+    case_step_query = CaseSteps.objects.filter(case_id=case_id, is_delete=False)
+    print(old_step_index, new_step_index, ' query')
+    print(case_step_query, ' query')
+    if old_step_index < new_step_index:
+        for case_step_obj in case_step_query[old_step_index + 1: new_step_index + 1]:
+            print(case_step_obj.step_index, '0000')
+            case_step_obj.step_index = case_step_obj.step_index - 1
+            case_step_obj.save()
+        old_step_obj.step_index = new_step_index
+        old_step_obj.save()
+    else:
+        for case_step_obj in case_step_query[new_step_index: old_step_index]:
+            print(case_step_obj.step_index, '0000')
+            case_step_obj.step_index = case_step_obj.step_index + 1
+            case_step_obj.save()
+        old_step_obj.step_index = new_step_index
+        old_step_obj.save()
     return Response(data='成功', status=200)
 
 

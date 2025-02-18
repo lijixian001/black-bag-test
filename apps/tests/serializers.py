@@ -92,66 +92,8 @@ class RunCaseSerializer(BaseSerializer):
         model = Case
         fields = '__all__'
 
-    # def create(self, validated_data):
-    #     validated_data['create_by'] = self.context['user']
-    #     validated_data['update_by'] = self.context['user']
-    #     steps_data = validated_data.pop('step')
-    #     tags_data = validated_data.pop('tag')
-    #     case = Case.objects.create(**validated_data)
-    #     case.tag.set(tags_data)
-    #     for index, step_data in enumerate(steps_data):
-    #         del step_data['id']
-    #         step_params = step_data.pop('step_params')
-    #         step_data['create_by'] = self.context['user']
-    #         step_data['update_by'] = self.context['user']
-    #         step_instance = Step.objects.create(**step_data)
-    #         CaseSteps.objects.create(case=case, step=step_instance, step_index=index, step_params=step_params)
-    #     return case
-
-    # def update(self, instance, validated_data):
-    #     # 获取更新之前的步骤ID列表
-    #     step_ids = CaseSteps.objects.filter(case_id=instance.id).values_list('step_id', flat=True)
-    #     step_ids = copy.copy(step_ids)
-    #     validated_data['update_by'] = self.context['user']
-    #     steps_data = validated_data.pop('step')  # 假设前端传递了更新后的步骤信息
-    #     instance = super().update(instance, validated_data)  # 调用父类的update方法来更新Case实例
-    #
-    #     # 更新CaseSteps和Step实例
-    #     update_step_ids = []
-    #     for index, step_data in enumerate(steps_data):
-    #         step_id = step_data['id']
-    #         step_params = step_data.pop('step_params')
-    #         step_data['update_by'] = self.context['user']
-    #         if step_id == 0:
-    #             del step_data['id']
-    #             step_data['create_by'] = self.context['user']
-    #             step_instance = Step.objects.create(**step_data)
-    #             CaseSteps.objects.create(case=instance, step=step_instance, step_index=index, step_params=step_params)
-    #         else:
-    #             update_step_ids.append(step_id)
-    #             Step.objects.filter(id=step_id, is_delete=False).update(**step_data)
-    #             CaseSteps.objects.filter(case=instance, step=step_id, is_delete=False).update(step_index=index,
-    #                                                                                           step_params=step_params)
-    #
-    #     # 删除没有被用例引用的测试步骤
-    #     for step_id in step_ids:
-    #         if step_id not in update_step_ids:
-    #             case_ids = CaseSteps.objects.filter(step_id=step_id, is_delete=False).values_list('case_id', flat=True)
-    #             case_ids = list(set(case_ids))
-    #             # case_ids 长度=1说明该步骤只有这个测试用例引用了可以删除了
-    #             if len(case_ids) == 1:
-    #                 case_step = CaseSteps.objects.get(step_id=step_id, is_delete=False)
-    #                 step = Step.objects.get(id=step_id, is_delete=False)
-    #                 case_step.delete()
-    #                 step.delete()
-    #             else:
-    #                 case_step = CaseSteps.objects.get(step_id=step_id, case_id=instance, is_delete=False)
-    #                 case_step.delete()
-    #     return instance
-
 
 class CaseStepsSerializer(BaseSerializer):
-
     class Meta:
         model = CaseSteps
         fields = '__all__'
