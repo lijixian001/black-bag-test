@@ -8,7 +8,8 @@ from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
 from apps.scripts.models import PythonScript
 from apps.projects.models import Project
 from apps.interfaces.models import Api
-from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer, CaseStepsSerializer
+from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
+    CaseStepsSerializer, CaseDetailSerializer
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_one_case import run_one_case, StepType
@@ -18,6 +19,30 @@ from core.step.run_selenium import selenium_actions, selenium_func_doc
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
 from core.common import get_function_params
 from core.step.run_system_function import run_debug_system_function
+
+
+# 造数平台测试用例使用,获取用例所有得测试步骤
+class CaseDetailViewSet(BaseModelViewSet):
+    serializer_class = CaseDetailSerializer
+    queryset = Case.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = CaseFilter
+
+    def retrieve(self, request, *args, **kwargs):
+        response = super().retrieve(request, *args, **kwargs)
+        for index in range(len(response.data['step']) - 1, -1, -1):
+            if response.data['step'][index]['is_delete']:
+                del response.data['step'][index]
+                continue
+            case_id = response.data['id']
+            step_id = response.data['step'][index]['id']
+            case_steps_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False)
+            response.data['step'][index]['step_index'] = case_steps_obj.step_index
+            response.data['step'][index]['step_params'] = case_steps_obj.step_params
+            response.data['step'][index]['case_step_id'] = case_steps_obj.id
+        response.data['step'].sort(key=lambda x: x['step_index'])
+        return response
 
 
 class CaseViewSet(BaseModelViewSet):

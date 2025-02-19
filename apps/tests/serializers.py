@@ -77,6 +77,22 @@ class CaseSerializer(BaseSerializer):
         fields = '__all__'
 
 
+class CaseDetailSerializer(BaseSerializer):
+    name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
+    params = serializers.JSONField(required=False)
+    # tag = serializers.CharField(many=True, read_only=True, source='tag')
+    type = serializers.IntegerField(error_messages={'invalid': '用例类型不能为空'})
+    module_name = serializers.CharField(source='module.name', read_only=True)
+    plant_name = serializers.CharField(source='module.plant.name', read_only=True)
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
+    tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
+    step = serializers.ListSerializer(child=StepSerializer(), required=False, read_only=True)
+
+    class Meta:
+        model = Case
+        fields = '__all__'
+
+
 class RunCaseSerializer(BaseSerializer):
     name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
     params = serializers.JSONField(required=False)
