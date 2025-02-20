@@ -40,7 +40,8 @@ def run_debug_user_function(function_name, params_info):
     """
     python_script_obj = PythonScript.objects.get(id=function_name, is_delete=False)
     script = python_script_obj.script
-    exec(script)
+    exec(python_script_obj.package)
+    exec(script, locals())
     params_list = [params['value'] for params in params_info]
     return_value = locals()[python_script_obj.name](*tuple(params_list))
     return {"result": return_value}

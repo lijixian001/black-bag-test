@@ -106,14 +106,21 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
                                time=0, create_by_id=user_id, update_by_id=user_id, report=report_id)
 
     # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
-    case_params = CaseParams(caseParams={}, stepResponse=[])
+    case_params = CaseParams(envParams={}, caseParams={}, stepResponse=[])
 
     # 为用例变量添加环境全局变量
-    if get_env_params_by_env_id(env_id):
-        for env_params_obj in get_env_params_by_env_id(env_id):
-            case_params.caseParams[env_params_obj.name] = env_params_obj.value
+    case_logs_obj.logs.append([])
+    env_query_set = get_env_params_by_env_id(env_id)
+    if env_query_set:
+        for env_params_obj in env_query_set:
+            case_params.envParams[env_params_obj.name] = env_params_obj.value
+        env_params = json.dumps(case_params.envParams, indent=4, ensure_ascii=False)
+        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': env_params})
+    else:
+        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': None})
 
     # 设置用例全局变量
+    case_logs_obj.logs.append([])
     set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
 
     # 根据用例ID获取用例步骤
@@ -138,10 +145,9 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     except Exception as e:
         _e = traceback.format_exc()
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e), 'value': _e})
+        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
-        raise e
         return case, case_logs_obj
 
     save_test_log(run_start_time, case_logs_obj)
