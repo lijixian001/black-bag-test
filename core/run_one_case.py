@@ -95,6 +95,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     user_id: 触发执行用例的用户
     report_id: 单个用例执行不会生成report_id=0
     """
+    run_start_time = time.time()
     case = Case.objects.all().get(id=case_id)
     manager_obj = SessionDriverManage()  # 管理不同微服务的接口Session和浏览器Driver对象
 
@@ -121,7 +122,15 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
 
     # 设置用例全局变量
     case_logs_obj.logs.append([])
-    set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
+    try:
+        set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
+    except Exception as e:
+        _e = traceback.format_exc()
+        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+        save_test_log(run_start_time, case_logs_obj)
+        manager_obj.close_all()
+        return case, case_logs_obj
 
     # 根据用例ID获取用例步骤
     case_data = RunCaseSerializer(case).data
@@ -134,7 +143,6 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
                                                                        case_id=case_data['id']).step_index
         case_params.stepResponse.append({})
     case_data['step'].sort(key=lambda x: x['step_index'])
-    run_start_time = time.time()
 
     try:
         for step in case_data['step']:

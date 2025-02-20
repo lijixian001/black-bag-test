@@ -41,10 +41,9 @@ def get_function_params(function_name):
     return params_list
 
 
-def exec_and_return(python_obj, case_logs_obj):
+def exec_and_return(python_obj, case_logs_obj, formatter_log, case_params):
     exec(python_obj.package)
     exec(python_obj.script, locals())
-    print(locals(), 'hehe')
     return locals()
 
 
@@ -184,7 +183,7 @@ def replace_func_value(params_class: object, case_logs_obj, value, inner_funcs, 
         replace_all_func_value(case_logs_obj, inner_funcs, params_value)
 
 
-def run_func_return_value(match_value, case_logs_obj, inner_funcs):
+def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params):
     match_split = match_value[2:-1].split(',')
     match_func_name = match_split[0]
     match_func_params = str_to_number_and_bool(case_logs_obj, match_split[1:])
@@ -194,13 +193,7 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs):
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name, is_delete=False):
         python_obj = PythonScript.objects.all().get(name=match_func_name)
-        try:
-            params_value = exec_and_return(python_obj, case_logs_obj)[match_func_name](*match_func_params)
-        except Exception as e:
-            _e = traceback.format_exc()
-            case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-            case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
-            return
+        params_value = exec_and_return(python_obj, case_logs_obj, formatter_log, case_params)[match_func_name](*match_func_params)
     # 没有配置到函数,用户脚本错误
     else:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
@@ -237,7 +230,7 @@ def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_
             match_all = re.findall(f_pattern, params_value)
             # 只匹配到了一个执行函数并且匹配函数的字符串长度和原字符串长度相等
             if match_all and len(match_all) == 1 and len(params_value) == len(match_all[0]):
-                params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs)
+                params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs, case_params)
             # 匹配到执行函数
             elif match_all:
                 params_value = replace_all_func_value(case_logs_obj, inner_funcs, params_value)
