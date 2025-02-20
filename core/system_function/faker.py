@@ -1,6 +1,7 @@
 import string
 import random
 import time
+import inspect
 from core.common import get_module_functions
 from faker import Faker
 
@@ -242,7 +243,7 @@ faker_function_map.pop('get_module_functions')
 faker_function_doc = {key: [new_str for new_str in value.__doc__.strip().split('\n')]
                       for key, value in faker_function_map.items()}
 
-faker_function_doc_two = {key: value.__doc__ for key, value in faker_function_map.items()}
+faker_function_doc_two = {key: inspect.getsource(value) for key, value in faker_function_map.items()}
 
 faker_function_list = [{"id": func_name, "name": func_name}
                        for func_name in faker_function_map.keys()]

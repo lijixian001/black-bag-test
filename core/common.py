@@ -27,6 +27,8 @@ def get_function_params(function_name):
         # 判断参数是否有默认值
         if param.default != param.empty:
             params_info['value'] = param.default
+        else:
+            params_info['value'] = None
         params_list.append(params_info)
         # # 判断参数是否是可变位置参数
         # if param.kind == inspect.Parameter.VAR_POSITIONAL:

@@ -1,3 +1,4 @@
+from apps.scripts.models import PythonScript
 from core.common import single_replace_data, formatter_log, set_func_extract
 from core.step_model import StepModel
 from core.com.check import loop_assert_by_check_list
@@ -27,16 +28,19 @@ def run_debug_system_function(function_name, params_info):
     """
     单独执行平台自带的系统中的函数
     """
-    # params_list = []
-    # for params in params_info:
-    #     if params['type'] == 'Str':
-    #         params_list.append(str(params['value']))
-    #     elif params['type'] == 'Int':
-    #         params_list.append(int(params['value']))
-    #     elif params['type'] == 'Float':
-    #         params_list.append(float(params['value']))
-    #     elif params['type'] == 'Float':
 
     params_list = [params['value'] for params in params_info]
     return_value = faker_function_map[function_name](*tuple(params_list))
+    return {"result": return_value}
+
+
+def run_debug_user_function(function_name, params_info):
+    """
+    单独执行用户自定义的函数
+    """
+    python_script_obj = PythonScript.objects.get(id=function_name, is_delete=False)
+    script = python_script_obj.script
+    exec(script)
+    params_list = [params['value'] for params in params_info]
+    return_value = locals()[python_script_obj.name](*tuple(params_list))
     return {"result": return_value}

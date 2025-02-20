@@ -18,7 +18,7 @@ from core.com.enum_obj import StepType
 from core.step.run_selenium import selenium_actions, selenium_func_doc
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
 from core.common import get_function_params
-from core.step.run_system_function import run_debug_system_function
+from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 
 
 # 造数平台测试用例使用,获取用例所有得测试步骤
@@ -261,18 +261,14 @@ def change_step_index(request: Request):
     new_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=new_step_id, is_delete=False)
     new_step_index = new_step_obj.step_index
     case_step_query = CaseSteps.objects.filter(case_id=case_id, is_delete=False)
-    print(old_step_index, new_step_index, ' query')
-    print(case_step_query, ' query')
     if old_step_index < new_step_index:
         for case_step_obj in case_step_query[old_step_index + 1: new_step_index + 1]:
-            print(case_step_obj.step_index, '0000')
             case_step_obj.step_index = case_step_obj.step_index - 1
             case_step_obj.save()
         old_step_obj.step_index = new_step_index
         old_step_obj.save()
     else:
         for case_step_obj in case_step_query[new_step_index: old_step_index]:
-            print(case_step_obj.step_index, '0000')
             case_step_obj.step_index = case_step_obj.step_index + 1
             case_step_obj.save()
         old_step_obj.step_index = new_step_index
@@ -309,6 +305,16 @@ def run_system_function(request: Request):
     function_name = request.data.get('function_name')
     params_info = request.data.get('params')
     return Response(data=run_debug_system_function(function_name, params_info), status=200)
+
+
+@api_view(['POST'])
+def run_user_function(request: Request):
+    """
+    执行用户自定义函数并返回函数执行结果
+    """
+    function_name = request.data.get('function_name')
+    params_info = request.data.get('params')
+    return Response(data=run_debug_user_function(function_name, params_info), status=200)
 
 
 @api_view(['GET'])
