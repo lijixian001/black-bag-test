@@ -129,7 +129,7 @@ class StepViewSet(BaseModelViewSet):
         step_params = request.data.pop('step_params')
         if step_type != StepType.ComStep:
             serializer = self.get_serializer(data=request.data)
-            serializer.is_valid()
+            serializer.is_valid(raise_exception=True)
             step_obj = serializer.save()
             keyword = step_obj.id
 

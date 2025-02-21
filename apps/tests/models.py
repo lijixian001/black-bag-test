@@ -45,10 +45,10 @@ class Step(BaseModel):
     fail_is_rerun = models.IntegerField(verbose_name='步骤执行失败重试次数', default=0)
     type = models.IntegerField(verbose_name='步骤类型')
     com_step_type = models.IntegerField(verbose_name='共用步骤类型', default=5)
-    keyword = models.CharField(verbose_name='步骤关键字', max_length=25)
-    api_service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT)
-    api_method = models.CharField(max_length=10, verbose_name='请求方法', help_text='请求方法')
-    api_uri = models.CharField(max_length=100, verbose_name='请求uri', help_text='请求uri')
+    keyword = models.CharField(verbose_name='步骤关键字', max_length=25, null=True, blank=True)
+    api_service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT, null=True, blank=True)
+    api_method = models.CharField(max_length=10, verbose_name='请求方法', help_text='请求方法', null=True, blank=True)
+    api_uri = models.CharField(max_length=100, verbose_name='请求uri', help_text='请求uri', null=True, blank=True)
     api_headers = models.JSONField(verbose_name='API的请求头')
     api_json_type = models.CharField(verbose_name='json请求的根模式', max_length=20, default='object')
     api_json = models.JSONField(verbose_name='API的Json请求体')
@@ -64,6 +64,7 @@ class Step(BaseModel):
     run_params = models.JSONField(verbose_name='执行条件参数')
     loop = models.JSONField(verbose_name='循环执行参数')
     until = models.JSONField(verbose_name='跳出循环参数')
+    script = models.TextField(verbose_name='python脚本')
     func_params = models.JSONField(verbose_name='函数入参')
 
     def case_num(self):
