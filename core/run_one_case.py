@@ -87,7 +87,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
 
 
 # @shared_task
-def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
+def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, report_id=0):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -104,7 +104,8 @@ def run_one_case(env_id: int, case_id: int, user_id: int, report_id=0):
     report_id = report_id if report_id else None
     case_log_info = []
     case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
-                               time=0, create_by_id=user_id, update_by_id=user_id, report=report_id)
+                               time=0, create_by_id=user_id, update_by_id=user_id, report=report_id,
+                               is_data_factory=True if is_data_factory else False)
 
     # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
     case_params = CaseParams(envParams={}, caseParams={}, stepResponse=[])

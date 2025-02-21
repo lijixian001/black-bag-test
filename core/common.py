@@ -41,7 +41,8 @@ def get_function_params(function_name):
     return params_list
 
 
-def exec_and_return(python_obj, case_logs_obj, formatter_log, case_params):
+def exec_and_return(python_obj, case, formatter_log, case_params):
+    case_log = case.logs[-1]
     exec(python_obj.package)
     exec(python_obj.script, locals())
     return locals()
