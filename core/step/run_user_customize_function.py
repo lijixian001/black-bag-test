@@ -1,26 +1,30 @@
-from core.common import single_replace_data, formatter_log, set_func_extract
+from core.common import single_replace_data, formatter_log, set_func_extract, exec_and_return
+from core.step_model import StepResponse
 from apps.scripts.models import PythonScript
 from core.step_model import StepModel
 from core.com.check import loop_assert_by_check_list
 
 
-def run_step_user_customize_function(manager_obj, steps, step_key, env_id, one_step_data: StepModel, params_class,
-                                     case_logs_obj):
+def run_step_user_customize_function(manager_obj, env_id, step, case_params, case_logs_obj):
     """
     解析并执行用户项目中自定义的用户函数
     """
     params_list = []
-    for params_obj in one_step_data.params:
-        if params_obj.type != 'Dynamic':
-            params_list.append(params_obj.value)
-        else:
-            params_obj.value = single_replace_data(params_class, case_logs_obj, params_obj.value)
-            params_list.append(params_obj.value)
+    for params_obj in step['func_params']:
+        # params_obj.value = single_replace_data(params_class, case_logs_obj, params_obj.value)
+        params_list.append(params_obj['value'])
 
-    script_obj = PythonScript.objects.all().get(id=step_key)
-    exec(script_obj.script)
-    return_value = locals()[script_obj.name](*params_list, params_class, case_logs_obj)
-    case_logs_obj.logs.append(formatter_log('success', '【{} 函数返回值为: {}】'.format(script_obj.name, return_value)))
-    set_func_extract(return_value, one_step_data.extract, case_logs_obj, params_class)
+    python_obj = PythonScript.objects.all().get(id=step['keyword'], is_delete=False)
+    function_name = python_obj.name
+    step_index = step['step_index']
+    return_value = exec_and_return(python_obj, case_logs_obj, formatter_log, case_params)[function_name](*tuple(params_list))
+    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'{function_name} 函数执行成功'),
+                                   'value': f'返回值 -> {return_value}'})
+
+    step_response = StepResponse(apiUrl=None, apiMethod=None, apiRequestHeaders=None, apiRequestParams=None,
+                                 apiRequestBody=None, apiStatusCode=None, apiResponseHeaders=None,
+                                 apiResponseCookies=None, apiResponseBody=None, funcReturn=return_value)
+    case_params.stepResponse[step_index] = step_response.__dict__
+
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
-    loop_assert_by_check_list(one_step_data.check, params_class, case_logs_obj)
+    loop_assert_by_check_list(step['check'], case_params, case_logs_obj)

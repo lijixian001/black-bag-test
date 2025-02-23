@@ -64,7 +64,7 @@ class Step(BaseModel):
     run_params = models.JSONField(verbose_name='执行条件参数')
     loop = models.JSONField(verbose_name='循环执行参数')
     until = models.JSONField(verbose_name='跳出循环参数')
-    script = models.TextField(verbose_name='python脚本')
+    script = models.TextField(verbose_name='python脚本', null=True, blank=True)
     func_params = models.JSONField(verbose_name='函数入参')
 
     def case_num(self):

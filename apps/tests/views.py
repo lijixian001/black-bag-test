@@ -313,9 +313,8 @@ def run_user_function(request: Request):
     """
     执行用户自定义函数并返回函数执行结果
     """
-    function_name = request.data.get('function_name')
-    params_info = request.data.get('params')
-    return Response(data=run_debug_user_function(function_name, params_info), status=200)
+    python_func_obj = request.data.get('python_func_obj')
+    return Response(data=run_debug_user_function(python_func_obj), status=200)
 
 
 @api_view(['GET'])
@@ -349,6 +348,29 @@ def function_keys(request: Request):
         #     "children": []
         # }
     ]
+    return Response(data=data, status=200)
+
+
+@api_view(['GET'])
+def get_selenium_keys(request: Request):
+    page = int(request.query_params.get('page'))
+    size = int(request.query_params.get('size'))
+    name = request.query_params.get('name')
+    start = (page - 1) * size
+    if name:
+        old_data = [obj for obj in selenium_actions if name in obj['name']]
+    else:
+        old_data = selenium_actions
+
+    if start + size < len(old_data):
+        keys = old_data[start: start + size]
+    else:
+        keys = old_data[start:]
+
+    data = {
+        'count': len(old_data),
+        'results': keys
+    }
     return Response(data=data, status=200)
 
 

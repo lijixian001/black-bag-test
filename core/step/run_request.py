@@ -84,7 +84,7 @@ def extract_response_set_params(api_request: ApiModel, api_response: Response, c
                                  apiStatusCode=api_response.status_code,
                                  apiResponseHeaders=dict(api_response.headers),
                                  apiResponseCookies=dict(api_response.cookies),
-                                 apiResponseBody=response_body)
+                                 apiResponseBody=response_body, funcReturn=None)
     case_params.stepResponse[step_index] = step_response.__dict__
 
 

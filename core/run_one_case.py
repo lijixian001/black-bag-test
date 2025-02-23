@@ -16,6 +16,7 @@ from core.step.run_user_customize_function import run_step_user_customize_functi
 from core.step.run_system_function import run_step_system_function
 from core.step.run_selenium import run_step_selenium
 from core.step_model import CaseParams
+from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
 
 
@@ -29,10 +30,10 @@ class StepType:
 
 
 step_type_function = {
-    StepType.PlatformSystemFunction: run_step_system_function,
     StepType.Request: run_step_request,
     StepType.UserCustomizeFunction: run_step_user_customize_function,
     StepType.Selenium: run_step_selenium,
+    StepType.UserCustomizeScript: run_python_script
 }
 
 

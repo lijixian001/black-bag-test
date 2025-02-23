@@ -35,17 +35,16 @@ def run_debug_system_function(function_name, params_info):
     return {"result": return_value}
 
 
-def run_debug_user_function(function_name, params_info):
+def run_debug_user_function(python_func_obj):
     """
     单独执行用户自定义的函数
     """
-    python_script_obj = PythonScript.objects.get(id=function_name, is_delete=False)
-    script = python_script_obj.script
     try:
-        exec(python_script_obj.package)
-        exec(script, locals())
+        params_info = python_func_obj['params']
+        exec(python_func_obj['package'])
+        exec(python_func_obj['script'], locals())
         params_list = [params['value'] for params in params_info]
-        return_value = locals()[python_script_obj.name](*tuple(params_list))
+        return_value = locals()[python_func_obj['name']](*tuple(params_list))
     except Exception as e:
         return_value = '执行报错请检查函数！！！ -> ' + e.__doc__
 

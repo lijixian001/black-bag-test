@@ -94,22 +94,29 @@ permissions = [
     {
         'name': '公共资源',
         'level': 1,
-        'path': 'element',
+        'path': 'common',
         'icon': 'Reading',
         'parent': 0,
         'children': [
             {
                 'name': '元素列表',
                 'level': 2,
-                'path': '/element/list',
+                'path': '/common/element',
                 'icon': 'Grape',
                 'parent': 1,
             },
             {
                 'name': '自定义函数',
                 'level': 2,
-                'path': '/python/edit',
+                'path': '/common/python',
                 'icon': 'EditPen',
+                'parent': 1,
+            },
+{
+                'name': 'selenium关键字',
+                'level': 2,
+                'path': '/common/selenium',
+                'icon': 'Key',
                 'parent': 1,
             },
         ]

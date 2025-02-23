@@ -12,6 +12,7 @@ class StepResponse(BaseModel):
 	apiResponseHeaders: Any
 	apiResponseCookies: Any
 	apiResponseBody: Any
+	funcReturn: Any
 
 
 class CaseParams(BaseModel):

@@ -150,9 +150,9 @@ def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]
             if bool_match or list_match or dict_match:
                 params_list[index] = ast.literal_eval(bool_match[0][5:-1])
         except Exception as e:
+            _e = traceback.format_exc()
             case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-            case_logs_obj.logs.append(
-                formatter_log('error', '【类型转换错误：{}】'.format(e)))
+            case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
             raise e
 
     return tuple(params_list)

@@ -16,6 +16,7 @@ route.register('casesteps', views.CaseStepsViewSet)
 urlpatterns = [
     path('test/', include(route.urls), name='test'),
     path('test/actions/', views.action_keys),
+    path('test/selenium/', views.get_selenium_keys),
     path('test/funcs/', views.function_keys),
     path('test/run/', views.case_run),
     path('test/update_is_run/', views.update_step_is_run),

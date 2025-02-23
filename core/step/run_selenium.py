@@ -440,7 +440,7 @@ class SeleniumBaseAction:
         self.case_logs_obj.logs.append(formatter_log('info', f'【取消所有选中项】' + self.__text(obj)))
 
 
-selenium_actions = [{'id': key, 'name': key}
+selenium_actions = [{'id': key, 'name': key, 'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')]}
                     for key, value in SeleniumBaseAction.__dict__.items()
                     if not key.startswith('_')]
 
