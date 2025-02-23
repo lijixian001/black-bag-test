@@ -1,8 +1,13 @@
+from apps.elements.serializers import ElementSerializers
+
+
 class ParamsType:
     STRING = "Str"
     INT = 'Int'
     FLOAT = 'Float'
     BOOL = 'Bool'
+    DICT = 'Dict'
+    EleObject = 'EleObject'
 
 
 class StepType:
@@ -18,5 +23,8 @@ ParamsTypeMap = {
     int: ParamsType.INT,
     float: ParamsType.FLOAT,
     str: ParamsType.STRING,
-    bool: ParamsType.BOOL
+    bool: ParamsType.BOOL,
+    dict: ParamsType.DICT,
+    ElementSerializers:  ParamsType.EleObject
+
 }

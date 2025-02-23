@@ -22,9 +22,12 @@ def get_function_params(function_name):
     a = inspect.signature(function_name).parameters
     params_list = []
     for name, param in a.items():
+        if name == 'self':
+            continue
         params_info = dict()
         params_info['function_name'] = function_name.__name__
         params_info['params_name'] = name
+        print(param.annotation, name,  'hehe')
         params_info['type'] = ParamsTypeMap[param.annotation]
         # 判断参数是否有默认值
         if param.default != param.empty:

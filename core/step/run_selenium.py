@@ -1,4 +1,5 @@
 import os
+import inspect
 from selenium import webdriver
 from selenium.webdriver.support.select import Select
 from selenium.webdriver.chrome.service import Service as ChromeService
@@ -9,9 +10,9 @@ from webdriver_manager.chrome import ChromeDriverManager
 from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant
 from apps.elements.models import Element
-from core.common import formatter_log
+from core.common import formatter_log, get_function_params
 from core.step_model import StepModel
-from core.common import single_replace_data, set_func_extract
+from core.common import single_replace_data, set_func_extract, get_function_params
 from core.com.check import loop_assert_by_check_list
 
 
@@ -36,7 +37,7 @@ class SeleniumBaseAction:
     def __text(obj):
         return '【{}_{}_{}_{}】'.format(obj['plant_name'], obj['module_name'], obj['page_name'], obj['name'])
 
-    def wait_element_located(self, obj: ElementSerializers, timeout=5):
+    def wait_element_located(self, obj: ElementSerializers, timeout: int = 5):
         """
         等待元素被加载到Dom树中，并且可见
         obj: 元素对象, 必填
@@ -48,7 +49,7 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(
             expected_conditions.visibility_of_element_located((loc_method, loc_value)))
 
-    def find_element(self, obj: ElementSerializers, timeout=5):
+    def find_element(self, obj: ElementSerializers, timeout: int = 5):
         """
         查找元素
         obj: 元素对象, 必填
@@ -70,7 +71,7 @@ class SeleniumBaseAction:
         self.driver.get(url)
         self.case_logs_obj.logs.append(formatter_log('info', f'【访问网址：{url}】'))
 
-    def click(self, obj: ElementSerializers, timeout=5):
+    def click(self, obj: ElementSerializers, timeout: int = 5):
         """
         点击元素
         obj: 元素对象, 必填
@@ -80,7 +81,7 @@ class SeleniumBaseAction:
         self.find_element(obj, timeout).click()
         self.case_logs_obj.logs.append(formatter_log('info', '【点击元素】' + self.__text(obj)))
 
-    def submit(self, obj: ElementSerializers, timeout=5):
+    def submit(self, obj: ElementSerializers, timeout: int = 5):
         """
         提交表单
         obj: 元素对象, 必填
@@ -90,7 +91,7 @@ class SeleniumBaseAction:
         self.find_element(obj, timeout).submit()
         self.case_logs_obj.logs.append(formatter_log('info', '【提交表单】' + self.__text(obj)))
 
-    def is_selected(self, obj: ElementSerializers, timeout=5):
+    def is_selected(self, obj: ElementSerializers, timeout: int = 5):
         """
         判断元素是否被选中
         obj: 元素对象, 必填
@@ -104,7 +105,7 @@ class SeleniumBaseAction:
             self.case_logs_obj.logs.append(formatter_log('info', '【元素属于非选中状态】' + self.__text(obj)))
         return result
 
-    def send_keys(self, obj: ElementSerializers, value, timeout=5):
+    def send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
         """
         输入内容
         obj: 元素对象, 必填
@@ -116,7 +117,7 @@ class SeleniumBaseAction:
         self.find_element(obj, timeout).send_keys(value)
         self.case_logs_obj.logs.append(formatter_log('info', f'【输入：{value}】' + self.__text(obj)))
 
-    def get_text(self, obj: ElementSerializers, timeout=5):
+    def get_text(self, obj: ElementSerializers, timeout: int = 5):
         """
         获取元素文本得值
         obj: 元素对象, 必填
@@ -127,7 +128,7 @@ class SeleniumBaseAction:
         self.case_logs_obj.logs.append(formatter_log('info', f'【获取到元素文本值为：{text}】' + self.__text(obj)))
         return text
 
-    def get_tag_name(self, obj: ElementSerializers, timeout=5):
+    def get_tag_name(self, obj: ElementSerializers, timeout: int = 5):
         """
         获取元素标签名
         obj: 元素对象, 必填
@@ -138,7 +139,7 @@ class SeleniumBaseAction:
         self.case_logs_obj.logs.append(formatter_log('info', f'【获取到元素标签名为：{tag_name}】' + self.__text(obj)))
         return tag_name
 
-    def get_attribute(self, obj: ElementSerializers, name, timeout=5):
+    def get_attribute(self, obj: ElementSerializers, name: str, timeout: int = 5):
         """
         获取元素的属性
         obj: 元素对象, 必填
@@ -150,7 +151,7 @@ class SeleniumBaseAction:
         self.case_logs_obj.logs.append(formatter_log('info', f'【获取到元素属性名为{name}的属性值为：{attr_value}】' + self.__text(obj)))
         return attr_value
 
-    def get_alert_text(self, obj: ElementSerializers, timeout=5):
+    def get_alert_text(self, obj: ElementSerializers, timeout: int = 5):
         """
         获取Alert警告弹框的文本内容
         obj: 元素对象, 必填
@@ -163,7 +164,7 @@ class SeleniumBaseAction:
         self.case_logs_obj.logs.append(formatter_log('info', f'【获取到alert文本值为：{text}】' + self.__text(obj)))
         return text
 
-    def alert_accept(self, obj: ElementSerializers, timeout=5):
+    def alert_accept(self, obj: ElementSerializers, timeout: int = 5):
         """
         点击Alert警告弹框的确认按钮
         obj: 元素对象, 必填
@@ -175,7 +176,7 @@ class SeleniumBaseAction:
         alter.accept()
         self.case_logs_obj.logs.append(formatter_log('info', f'【点击alert确认按钮】' + self.__text(obj)))
 
-    def alert_dismiss(self, obj: ElementSerializers, timeout=5):
+    def alert_dismiss(self, obj: ElementSerializers, timeout: int = 5):
         """
         点击Alert警告弹框的取消按钮
         obj: 元素对象, 必填
@@ -187,7 +188,7 @@ class SeleniumBaseAction:
         alter.dismiss()
         self.case_logs_obj.logs.append(formatter_log('info', f'【点击alert取消按钮】' + self.__text(obj)))
 
-    def alert_send_keys(self, obj: ElementSerializers, value, timeout=5):
+    def alert_send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
         """
         在弹框中输入内容
         obj: 元素对象, 必填
@@ -231,7 +232,7 @@ class SeleniumBaseAction:
         self.case_logs_obj.logs.append(formatter_log('info', f'【获取cookies为：{cookies}】' + self.__text(obj)))
         return cookies
 
-    def delete_cookie(self, obj: ElementSerializers, cookie_name):
+    def delete_cookie(self, obj: ElementSerializers, cookie_name: str):
         """
         删除cookie
         obj: 元素对象, 必填
@@ -297,7 +298,7 @@ class SeleniumBaseAction:
         self.driver.refresh()
         self.case_logs_obj.logs.append(formatter_log('info', f'【刷新】' + self.__text(obj)))
 
-    def clear(self, obj: ElementSerializers, timeout=5):
+    def clear(self, obj: ElementSerializers, timeout: int = 5):
         """
         清楚元素的文本内容
         obj: 元素对象, 必填
@@ -307,7 +308,7 @@ class SeleniumBaseAction:
         self.find_element(obj, timeout).clear()
         self.case_logs_obj.logs.append(formatter_log('info', f'【清除元素内容】' + self.__text(obj)))
 
-    def move_to_element(self, obj: ElementSerializers, timeout=5):
+    def move_to_element(self, obj: ElementSerializers, timeout: int = 5):
         """
         鼠标悬停在某元素上
         obj: 元素对象, 必填
@@ -317,7 +318,7 @@ class SeleniumBaseAction:
         ActionChains(self.driver).move_to_element(self.find_element(obj, timeout)).perform()
         self.case_logs_obj.logs.append(formatter_log('info', f'【鼠标悬停' + self.__text(obj)))
 
-    def double_click(self, obj: ElementSerializers, timeout=5):
+    def double_click(self, obj: ElementSerializers, timeout: int = 5):
         """
         鼠标双击在某元素上
         obj: 元素对象, 必填
@@ -327,7 +328,7 @@ class SeleniumBaseAction:
         ActionChains(self.driver).double_click(self.find_element(obj, timeout)).perform()
         self.case_logs_obj.logs.append(formatter_log('info', f'【鼠标双击】' + self.__text(obj)))
 
-    def context_click(self, obj: ElementSerializers, timeout=5):
+    def context_click(self, obj: ElementSerializers, timeout: int = 5):
         """
         在某元素上点击鼠标右键
         obj: 元素对象, 必填
@@ -337,7 +338,7 @@ class SeleniumBaseAction:
         ActionChains(self.driver).context_click(self.find_element(obj, timeout)).perform()
         self.case_logs_obj.logs.append(formatter_log('info', f'【鼠标右键】' + self.__text(obj)))
 
-    def drag_and_drop(self, obj1: ElementSerializers, obj2: ElementSerializers, timeout=5):
+    def drag_and_drop(self, obj1: ElementSerializers, obj2: ElementSerializers, timeout: int = 5):
         """
         拖到元素1到元素2
         obj1: 元素对象, 必填
@@ -349,7 +350,7 @@ class SeleniumBaseAction:
         ActionChains(self.driver).drag_and_drop(ele1, ele2).perform()
         self.case_logs_obj.logs.append(formatter_log('info', f'【拖到元素】' + self.__text(obj1)) + self.__text(obj2))
 
-    def switch_frame(self, obj: ElementSerializers, timeout=5):
+    def switch_frame(self, obj: ElementSerializers, timeout: int = 5):
         """
         进入frame
         obj: 元素对象, 必填
@@ -360,7 +361,7 @@ class SeleniumBaseAction:
         self.driver.switch_to.frame(frame)
         self.case_logs_obj.logs.append(formatter_log('info', f'【进入frame】' + self.__text(obj)))
 
-    def exit_frame(self, obj: ElementSerializers, timeout=5):
+    def exit_frame(self, obj: ElementSerializers, timeout: int = 5):
         """
         退出frame
         obj: 元素对象, 必填
@@ -371,7 +372,7 @@ class SeleniumBaseAction:
         self.driver.switch_to.default_content(frame)
         self.case_logs_obj.logs.append(formatter_log('info', f'【退出frame】' + self.__text(obj)))
 
-    def scroll_into_view(self, obj: ElementSerializers, timeout=5):
+    def scroll_into_view(self, obj: ElementSerializers, timeout: int = 5):
         """
         将元素移动到屏幕可见区域
         obj: 元素对象, 必填
@@ -381,7 +382,7 @@ class SeleniumBaseAction:
         self.driver.execute_script("arguments[0].scrollIntoView();", self.find_element(obj, timeout))
         self.case_logs_obj.logs.append(formatter_log('info', f'【移动元素到可见区域】' + self.__text(obj)))
 
-    def select_by_label(self, obj: ElementSerializers, label_text, select=True, timeout=5):
+    def select_by_label(self, obj: ElementSerializers, label_text: str, select: bool = True, timeout: int = 5):
         """
         通过下拉列表的文本选中某选项
         obj: 元素对象, 必填
@@ -397,7 +398,7 @@ class SeleniumBaseAction:
             Select(self.find_element(obj, timeout)).deselect_by_visible_text(label_text)
             self.case_logs_obj.logs.append(formatter_log('info', f'【取消选中下拉列表的文本值为{label_text}的选项】' + self.__text(obj)))
 
-    def select_by_value(self, obj: ElementSerializers, value, select=True, timeout=5):
+    def select_by_value(self, obj: ElementSerializers, value: str, select: bool = True, timeout: int = 5):
         """
         通过下拉列表的值选中某选项
         obj: 元素对象, 必填
@@ -413,7 +414,7 @@ class SeleniumBaseAction:
             Select(self.find_element(obj, timeout)).deselect_by_value(value)
             self.case_logs_obj.logs.append(formatter_log('info', f'【取消选中下拉列表的值为{value}的选项】' + self.__text(obj)))
 
-    def select_by_index(self, obj: ElementSerializers, index, select=True, timeout=5):
+    def select_by_index(self, obj: ElementSerializers, index: int, select: bool = True, timeout: int = 5):
         """
         通过下拉列表的索引选中某选项
         obj: 元素对象, 必填
@@ -429,7 +430,7 @@ class SeleniumBaseAction:
             Select(self.find_element(obj, timeout)).deselect_by_index(index)
             self.case_logs_obj.logs.append(formatter_log('info', f'【取消选中下拉列表的索引为{index}的选项】' + self.__text(obj)))
 
-    def deselect_all(self, obj: ElementSerializers, timeout=5):
+    def deselect_all(self, obj: ElementSerializers, timeout: int = 5):
         """
         取消所有选中项
         obj: 元素对象, 必填
@@ -440,7 +441,8 @@ class SeleniumBaseAction:
         self.case_logs_obj.logs.append(formatter_log('info', f'【取消所有选中项】' + self.__text(obj)))
 
 
-selenium_actions = [{'id': key, 'name': key, 'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')]}
+selenium_actions = [{'id': key, 'name': key, 'script': inspect.getsource(value), 'params': get_function_params(value),
+                     'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')]}
                     for key, value in SeleniumBaseAction.__dict__.items()
                     if not key.startswith('_')]
 
