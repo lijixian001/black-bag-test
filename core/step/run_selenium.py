@@ -1,5 +1,7 @@
 import os
 import inspect
+import time
+
 from selenium import webdriver
 from selenium.webdriver.support.select import Select
 from selenium.webdriver.chrome.service import Service as ChromeService
@@ -23,7 +25,7 @@ class SeleniumBaseAction:
 
         # if os.name == 'nt1':
         # service = ChromeService(ChromeDriverManager().install())
-        self.driver = webdriver.Remote("http://172.28.104.158:4444/wd/hub")
+        self.driver = webdriver.Chrome()
         # else:
         #     chrome_options = webdriver.ChromeOptions()
         #     chrome_options.add_argument('--no-sandbox')
@@ -37,6 +39,16 @@ class SeleniumBaseAction:
     @staticmethod
     def __text(obj):
         return '【{}_{}_{}_{}】'.format(obj['plant_name'], obj['module_name'], obj['page_name'], obj['name'])
+
+    def sleep(self, obj: ElementSerializers, sleep_time: int = 5):
+        """
+        休眠等待时间
+        sleep_time: 休眠时间, int, 非必填，默认5s
+        return None
+        """
+        time.sleep(sleep_time)
+        self.case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Selenium关键字【sleep】执行成功'),
+                                            'value': f'休眠：{sleep_time}秒'})
 
     def wait_element_located(self, obj: ElementSerializers, timeout: int = 5):
         """
@@ -476,7 +488,7 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
         else:
             params_list.append(params_obj['value'])
 
-    if host not in manager_obj.driver_manager:
+    if host not in manager_obj.driver_manager and host is not None:
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host)
 
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
