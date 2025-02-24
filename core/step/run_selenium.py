@@ -11,25 +11,26 @@ from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant
 from apps.elements.models import Element
 from core.common import formatter_log, get_function_params
-from core.step_model import StepModel
+from core.step_model import StepModel, StepResponse
 from core.common import single_replace_data, set_func_extract, get_function_params
 from core.com.check import loop_assert_by_check_list
 
 
 class SeleniumBaseAction:
 
-    def __init__(self, params_class: object, case_logs_obj: object, host):
+    def __init__(self, case_params: object, case_logs_obj: object, host):
         # windows系统
-        if os.name == 'nt1':
-            service = ChromeService(ChromeDriverManager().install())
-            self.driver = webdriver.Chrome(service=service)
-        else:
-            chrome_options = webdriver.ChromeOptions()
-            chrome_options.add_argument('--no-sandbox')
-            chrome_options.add_argument('--headless')
-            self.driver = webdriver.Remote("http://39.101.141.162:4444/wd/hub", options=chrome_options)
+
+        # if os.name == 'nt1':
+        # service = ChromeService(ChromeDriverManager().install())
+        self.driver = webdriver.Remote("http://172.28.104.158:4444/wd/hub")
+        # else:
+        #     chrome_options = webdriver.ChromeOptions()
+        #     chrome_options.add_argument('--no-sandbox')
+        #     chrome_options.add_argument('--headless')
+        #     self.driver = webdriver.Remote("http://172.28.104.158:4444/wd/hub", options=chrome_options)
         self.driver.maximize_window()
-        self.params_class = params_class
+        self.case_params = case_params
         self.case_logs_obj = case_logs_obj
         self.host = host
 
@@ -69,7 +70,8 @@ class SeleniumBaseAction:
         """
         url = self.host + obj['page_url']
         self.driver.get(url)
-        self.case_logs_obj.logs.append(formatter_log('info', f'【访问网址：{url}】'))
+        self.case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Selenium关键字【get】执行成功'),
+                                            'value': f'访问网址：{url}'})
 
     def click(self, obj: ElementSerializers, timeout: int = 5):
         """
@@ -79,7 +81,8 @@ class SeleniumBaseAction:
         return: None
         """
         self.find_element(obj, timeout).click()
-        self.case_logs_obj.logs.append(formatter_log('info', '【点击元素】' + self.__text(obj)))
+        self.case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Selenium关键字【click】执行成功'),
+                                            'value': f'鼠标点击{self.__text(obj)}'})
 
     def submit(self, obj: ElementSerializers, timeout: int = 5):
         """
@@ -89,7 +92,8 @@ class SeleniumBaseAction:
         return: None
         """
         self.find_element(obj, timeout).submit()
-        self.case_logs_obj.logs.append(formatter_log('info', '【提交表单】' + self.__text(obj)))
+        self.case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Selenium关键字【submit】执行成功'),
+                                            'value': f'鼠标点击{self.__text(obj)}'})
 
     def is_selected(self, obj: ElementSerializers, timeout: int = 5):
         """
@@ -115,7 +119,8 @@ class SeleniumBaseAction:
         return: None
         """
         self.find_element(obj, timeout).send_keys(value)
-        self.case_logs_obj.logs.append(formatter_log('info', f'【输入：{value}】' + self.__text(obj)))
+        self.case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Selenium关键字【send_keys】执行成功'),
+                                            'value': f'在{self.__text(obj)}中输入{value}'})
 
     def get_text(self, obj: ElementSerializers, timeout: int = 5):
         """
@@ -455,29 +460,34 @@ selenium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().
 
 
 def get_obj_params_value(element_id, env_id):
-    data = ElementSerializers(Element.objects.all().get(id=element_id)).data
+    data = ElementSerializers(Element.objects.all().get(id=element_id, is_delete=False)).data
     env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=data.get('plant_id'), is_delete=False)
     return env_plant_obj.host, data
 
 
-def run_step_selenium(manager_obj, steps: list, step_key, env_id, one_step_data: StepModel, params_class, case_logs_obj):
+def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
+    keyword = step['keyword']
+    step_index = step['step_index']
     params_list, host = list(), None
-    for params_obj in one_step_data.params:
-        if params_obj.type == 'Obj':
-            host, obj = get_obj_params_value(params_obj.value, env_id)
+    for params_obj in step['func_params']:
+        if params_obj['type'] == 'EleObject':
+            host, obj = get_obj_params_value(params_obj['value'], env_id)
             params_list.append(obj)
-        elif params_obj.type == 'Dynamic':
-            params_list.append(single_replace_data(params_class, case_logs_obj, params_obj.value))
         else:
-            params_list.append(params_obj.value)
+            params_list.append(params_obj['value'])
 
     if host not in manager_obj.driver_manager:
-        manager_obj.driver_manager[host] = SeleniumBaseAction(params_class, case_logs_obj, host)
+        manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host)
 
-    return_value = selenium_func_map[step_key](manager_obj.driver_manager[host], *params_list)
-    set_func_extract(return_value, one_step_data.extract, case_logs_obj, params_class)
+    return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
+
+    step_response = StepResponse(apiUrl=None, apiMethod=None, apiRequestHeaders=None, apiRequestParams=None,
+                                 apiRequestBody=None, apiStatusCode=None, apiResponseHeaders=None,
+                                 apiResponseCookies=None, apiResponseBody=None, funcReturn=return_value)
+    case_params.stepResponse[step_index] = step_response.__dict__
+
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
-    loop_assert_by_check_list(one_step_data.check, params_class, case_logs_obj)
+    loop_assert_by_check_list(step['check'], case_params, case_logs_obj)
 
 
 

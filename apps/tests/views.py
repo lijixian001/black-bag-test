@@ -355,10 +355,14 @@ def function_keys(request: Request):
 def get_selenium_keys(request: Request):
     page = int(request.query_params.get('page'))
     size = int(request.query_params.get('size'))
+    find_equal = request.query_params.get('find_equal')
     name = request.query_params.get('name')
     start = (page - 1) * size
     if name:
-        old_data = [obj for obj in selenium_actions if name in obj['name']]
+        if find_equal == 'true':
+            old_data = [obj for obj in selenium_actions if name == obj['name']]
+        else:
+            old_data = [obj for obj in selenium_actions if name in obj['name']]
     else:
         old_data = selenium_actions
 
