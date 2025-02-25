@@ -1,4 +1,6 @@
 from django.contrib import admin
+from black_bag.settings import MEDIA_URL, MEDIA_ROOT
+from django.conf.urls.static import static
 from django.urls import path, include
 
 urlpatterns = [
@@ -14,3 +16,6 @@ urlpatterns = [
     path('', include('apps.reports.urls')),
     path('restframework/', include('rest_framework.urls')),
 ]
+
+
+urlpatterns += static(MEDIA_URL, document_root=MEDIA_ROOT)

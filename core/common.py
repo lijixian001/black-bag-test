@@ -27,7 +27,6 @@ def get_function_params(function_name):
         params_info = dict()
         params_info['function_name'] = function_name.__name__
         params_info['params_name'] = name
-        print(param.annotation, name,  'hehe')
         params_info['type'] = ParamsTypeMap[param.annotation]
         # 判断参数是否有默认值
         if param.default != param.empty:
@@ -258,12 +257,12 @@ def single_replace_data(case_params: CaseParams, case_logs_obj, original_data, p
 
 def get_attr(case_params: CaseParams, case_logs_obj, attr_name):
     try:
-        attr_value = case_params.caseParams[attr_name]
+        extra_json_path = '$.' + attr_name
+        extra_result, extra_data = extract_by_jsonpath(case_params.__dict__, extra_json_path, case_logs_obj)
+        return extra_data
     except AttributeError as e:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
         raise e
-
-    return attr_value
 
 
 def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_data, pattern=r'\${.*?}'):
