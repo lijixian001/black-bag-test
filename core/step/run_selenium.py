@@ -580,7 +580,8 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
 
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
 
-    step_response = StepResponse(apiUrl=None, apiMethod=None, apiRequestHeaders=None, apiRequestParams=None,
+    step_response = StepResponse(stepParams=[], apiUrl=None, apiMethod=None, apiRequestHeaders=None,
+                                 apiRequestParams=None,
                                  apiRequestBody=None, apiStatusCode=None, apiResponseHeaders=None,
                                  apiResponseCookies=None, apiResponseBody=None, funcReturn=return_value)
     case_params.stepResponse[step_index] = step_response.__dict__

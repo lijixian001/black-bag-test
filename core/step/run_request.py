@@ -77,7 +77,7 @@ def extract_response_set_params(api_request: ApiModel, api_response: Response, c
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:
         response_body = api_response.text
-    step_response = StepResponse(apiUrl=api_response.url, apiMethod=api_request.method,
+    step_response = StepResponse(apiUrl=api_response.url, apiMethod=api_request.method, stepParams=[],
                                  apiRequestHeaders=dict(api_response.request.headers),
                                  apiRequestParams=api_request.params,
                                  apiRequestBody=api_request.json if api_request.json else api_request.data,
