@@ -3,7 +3,7 @@ from functools import partial
 import requests.exceptions
 from requests import Response, PreparedRequest
 from apps.interfaces.models import Api
-from apps.envs.models import EnvService
+from apps.envs.models import EnvService, Headers
 from core.common import (
     formatter_log,
     extract_by_jsonpath,
@@ -20,13 +20,13 @@ from core.system_function.faker import faker_function_map
 
 class ApiModel:
 
-    def __init__(self, host, url, method, step, case_params, case_logs_obj):
+    def __init__(self, host, url, method, step, case_params, case_logs_obj, env_headers):
         replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
 
         self.host = host
         self.url = replace_request_data(url)
-        self.method = method
-        self.headers = replace_request_data(list_to_dict(step['api_headers'], json_data={}))
+        self.headers = step['api_headers'] + env_headers
+        self.headers = replace_request_data(list_to_dict(self.headers, json_data={}))
         self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers)
         self.params = replace_request_data(list_to_dict(step['api_params'], json_data={}))
         self.params = replace_all_func_value(case_logs_obj, faker_function_map, self.params)
@@ -41,9 +41,10 @@ class ApiModel:
 
 def get_api_data(env_id, step, case_params, case_logs_obj):
     env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'])
+    env_headers = Headers.objects.get(service=env_service.service, is_delete=False)
 
     return ApiModel(host=env_service.host, url=step['api_uri'], method=step['api_method'], step=step,
-                    case_params=case_params, case_logs_obj=case_logs_obj)
+                    case_params=case_params, case_logs_obj=case_logs_obj, env_headers=env_headers.value)
 
 
 def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
