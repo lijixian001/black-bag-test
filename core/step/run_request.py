@@ -25,6 +25,7 @@ class ApiModel:
 
         self.host = host
         self.url = replace_request_data(url)
+        self.method = method
         self.headers = step['api_headers'] + env_headers
         self.headers = replace_request_data(list_to_dict(self.headers, json_data={}))
         self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers)
