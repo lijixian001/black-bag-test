@@ -118,6 +118,7 @@ class StepViewSet(BaseModelViewSet):
         case_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=step_id, is_delete=False)
         response = super().retrieve(request, *args, **kwargs)
         response.data['step_params'] = case_step_obj.step_params
+        response.data['step_index'] = case_step_obj.step_index
         return response
 
     def create(self, request, *args, **kwargs):
