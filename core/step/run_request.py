@@ -1,4 +1,5 @@
 import json
+import jsonpath
 from functools import partial
 import requests.exceptions
 from requests import Response, PreparedRequest
@@ -26,7 +27,10 @@ class ApiModel:
         self.host = host
         self.url = replace_request_data(url)
         self.method = method
-        self.headers = step['api_headers'] + env_headers
+        if env_headers is not None:
+            self.headers = step['api_headers'] + env_headers.value
+        else:
+            self.headers = step['api_headers']
         self.headers = replace_request_data(list_to_dict(self.headers, json_data={}))
         self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers)
         self.params = replace_request_data(list_to_dict(step['api_params'], json_data={}))
@@ -42,10 +46,11 @@ class ApiModel:
 
 def get_api_data(env_id, step, case_params, case_logs_obj):
     env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'])
-    env_headers = Headers.objects.get(service=env_service.service, is_delete=False)
+    env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False)
+    env_headers_obj = env_headers_query[0] if env_headers_query else None
 
     return ApiModel(host=env_service.host, url=step['api_uri'], method=step['api_method'], step=step,
-                    case_params=case_params, case_logs_obj=case_logs_obj, env_headers=env_headers.value)
+                    case_params=case_params, case_logs_obj=case_logs_obj, env_headers=env_headers_obj)
 
 
 def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
@@ -64,10 +69,70 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
     push_api_request_logs(case_logs_obj, api_response, api_request)
 
     # 提取接口的响应参数
-    extract_response_set_params(api_request, api_response, case_params, step)
+    response_body = extract_response_set_params(api_request, api_response, case_params, step)
+
+    # 检查Response中的参数类型和预期结果
+    if not isinstance(response_body, str):
+        replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+        request_response = replace_request_data(step['api_response_tree'])
+        request_response = replace_all_func_value(case_logs_obj, faker_function_map, request_response)
+        json_data = {} if step['api_response_type'] == 'object' else []
+        request_response, check_required_list, check_type_list,\
+            check_value_list = response_list_to_dict(request_response, json_data, [], [], [])
+        check_value(request_response, response_body, check_value_list, case_logs_obj)
+        check_type(request_response, response_body, check_type_list, case_logs_obj)
+        check_required(request_response, response_body, check_required_list, case_logs_obj)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
     loop_assert_by_check_list(api_request.check, case_params, case_logs_obj)
+
+
+def check_required(exp_data, act_data, check_list, case_logs_obj):
+    for json_path in check_list:
+        act_result, act_value = extract_by_jsonpath(act_data, json_path, case_logs_obj, is_contains=True)
+        if not act_result:
+            case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+            case_logs_obj.logs[-1].append(
+                {'title': formatter_log('ERROR', 'Response Body 校验必含失败'), f'value': f'实际值不存在 -> {json_path}'})
+            raise AssertionError
+
+
+def check_type(exp_data, act_data, check_list, case_logs_obj):
+    for json_path in check_list:
+        exp_result, exp_value = extract_by_jsonpath(exp_data, json_path, case_logs_obj, is_contains=True)
+        act_result, act_value = extract_by_jsonpath(act_data, json_path, case_logs_obj, is_contains=True)
+        if act_result:
+            exp_type = type(exp_value)
+            act_type = type(act_value)
+            if exp_type != act_type:
+                case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+                case_logs_obj.logs[-1].append(
+                    {'title': formatter_log('ERROR', 'Response Body 校验类型失败'),
+                     f'value': f'校验字段 -> {json_path}\n预期类型 -> {exp_type}\n实际类型 -> {act_type}'})
+                raise AssertionError
+        else:
+            case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+            case_logs_obj.logs[-1].append(
+                {'title': formatter_log('ERROR', 'Response Body 校验类型失败'), f'value': f'实际值不存在 -> {json_path}'})
+            raise AssertionError
+
+
+def check_value(exp_data, act_data, check_list, case_logs_obj):
+    for json_path in check_list:
+        exp_result, exp_value = extract_by_jsonpath(exp_data, json_path, case_logs_obj, is_contains=True)
+        act_result, act_value = extract_by_jsonpath(act_data, json_path, case_logs_obj, is_contains=True)
+        if act_result:
+            if act_value != exp_value:
+                case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+                case_logs_obj.logs[-1].append(
+                    {'title': formatter_log('ERROR', 'Response Body 校验相等失败'),
+                     f'value': f'校验字段 -> {json_path}\n预期值 -> {exp_value}\n实际值 -> {act_value}'})
+                raise AssertionError
+        else:
+            case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+            case_logs_obj.logs[-1].append(
+                {'title': formatter_log('ERROR', 'Response Body 校验相等失败'), f'value': f'实际值不存在 -> {json_path}'})
+            raise AssertionError
 
 
 def extract_response_set_params(api_request: ApiModel, api_response: Response, case_params: CaseParams, step):
@@ -88,6 +153,58 @@ def extract_response_set_params(api_request: ApiModel, api_response: Response, c
                                  apiResponseCookies=dict(api_response.cookies),
                                  apiResponseBody=response_body, funcReturn=None)
     case_params.stepResponse[step_index] = step_response.__dict__
+    return response_body
+
+
+def response_list_to_dict(list_obj: list, json_data, check_required_list, check_type_list, check_value_list,
+                          json_path='$'):
+    """
+    将列表嵌套字典转换成dict
+    """
+    for obj in list_obj:
+        name, value, obj_type, children = obj['name'], obj['value'], obj['type'], obj.get('children', [])
+        is_required, check_value_type, check_method = obj['is_required'], obj['check_type'], obj['check_method']
+        if check_method == 'check_equal':
+            check_value_list.append(json_path + f'.{name}')
+        elif check_value_type:
+            check_type_list.append(json_path + f'.{name}')
+        elif is_required:
+            check_required_list.append(json_path + f'.{name}')
+        if obj_type == 'object':
+            if isinstance(json_data, dict):
+                json_data[name] = dict()
+                response_list_to_dict(children, json_data[name], check_required_list, check_type_list, check_value_list, json_path + f'.{name}')
+            else:
+                json_data.append(dict())
+                response_list_to_dict(children, json_data[-1], check_required_list, check_type_list, check_value_list, json_path + f'.{name}')
+            continue
+        elif obj_type == 'array':
+            if isinstance(json_data, dict):
+                json_data[name] = list()
+                response_list_to_dict(children, json_data[name], check_required_list, check_type_list, check_value_list, json_path + f'.{name}')
+            else:
+                json_data.append(list())
+                response_list_to_dict(children, json_data[-1], check_required_list, check_type_list, check_value_list, json_path + f'.{name}')
+            continue
+        elif obj_type == 'string':
+            value = value
+        elif obj_type == 'number':
+            try:
+                value = int(value)
+            except ValueError:
+                try:
+                    value = float(value)
+                except ValueError:
+                    value = value
+        elif obj_type == 'boolean':
+            value = value
+        else:
+            value = None
+        if isinstance(json_data, dict):
+            json_data[name] = value
+        else:
+            json_data.append(value)
+    return json_data, check_required_list, check_type_list, check_value_list
 
 
 def push_api_request_logs(case_logs_obj, api_response: Response, api_request: ApiModel):

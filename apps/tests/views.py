@@ -128,6 +128,7 @@ class StepViewSet(BaseModelViewSet):
         step_type = request.data['type']
         keyword = request.data['keyword']
         step_params = request.data.pop('step_params')
+        request.data.pop('step_index')
         if step_type != StepType.ComStep:
             serializer = self.get_serializer(data=request.data)
             serializer.is_valid(raise_exception=True)

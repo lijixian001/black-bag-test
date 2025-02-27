@@ -72,11 +72,17 @@ def loop_for_iterator(item):
             break
 
 
-def extract_by_jsonpath(input_data, json_path, case_logs_obj):
+def extract_by_jsonpath(input_data, json_path, case_logs_obj, is_contains=False):
     extract_data = jsonpath.jsonpath(input_data, json_path)
     if extract_data:
         return True, extract_data[0]
-    raise ValueError(f'请检查变量引用->{json_path}')
+
+    if is_contains:
+        return False, None
+    else:
+        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', '变量引用失败'), 'value': f'请检查变量引用->{json_path}'})
+        raise ValueError(f'请检查变量引用->{json_path}')
 
 
 def formatter_log(log_type, log_title):
