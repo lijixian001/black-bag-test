@@ -1,16 +1,26 @@
 import time
 import json
+import re
 import traceback
 from functools import partial
 from typing import List, Callable
 from requests.sessions import Session
 from pydantic import TypeAdapter
-from core.step_model import StepModel
+from core.step_model import StepModel, StepResponse
 from apps.envs.models import Env
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
 from apps.tests.serializers import RunCaseSerializer
 from core.system_function.faker import faker_function_map
-from core.common import formatter_log, loop_for_iterator, set_user_params, get_env_params_by_env_id
+from core.common import (
+    formatter_log,
+    set_user_params,
+    get_env_params_by_env_id,
+    replace_params_class_data,
+    replace_all_func_value,
+    list_to_dict,
+    single_replace_data,
+    run_func_return_value
+)
 from core.step.run_request import run_step_request
 from core.step.run_user_customize_function import run_step_user_customize_function
 from core.step.run_system_function import run_step_system_function
@@ -29,12 +39,20 @@ class StepType:
     UserCustomizeScript = 4      # 用户定义一次性脚本
 
 
-step_type_function = {
+step_type_map = {
     StepType.Request: run_step_request,
     StepType.UserCustomizeFunction: run_step_user_customize_function,
     StepType.Selenium: run_step_selenium,
-    StepType.UserCustomizeScript: run_python_script
+    StepType.UserCustomizeScript: run_python_script,
+    StepType.ComStep: False
 }
+
+
+def step_type_function(step_type, com_step_type):
+    if step_type == StepType.ComStep:
+        return step_type_map.get(com_step_type)
+    else:
+        return step_type_map.get(step_type)
 
 
 class SessionDriverManage:
@@ -57,11 +75,11 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
     执行一个测试步骤
     """
     # 获取步骤类型
-    step_run_func: Callable = partial(step_type_function.get(step['type']), manager_obj, env_id, step, case_params,
-                                      case_logs_obj)
+    step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), manager_obj, env_id,
+                                      step, case_params, case_logs_obj)
     # 判断是否执行该步骤
     if not step['is_run']:
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'step.is_run=False'), 'value': '该步骤已跳过'})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'step.is_run=False'), 'value': '该步骤已跳过'})
         return None
     # IF表达式返回True才执行步骤
     if is_run_step(step['run_params'], case_params, case_logs_obj):
@@ -72,16 +90,16 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
         # while 执行
         elif step['until']:
             max_loop_times = step['until'][0]['max_loop_times']
-            case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '开始一直循环执行'),
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '开始一直循环执行'),
                                            'value': f'最大循环次数->{max_loop_times}'})
             while True:
                 step_run_func()
                 max_loop_times = max_loop_times - 1
                 if max_loop_times == 0:
-                    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '超过最大循环次数'})
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '超过最大循环次数'})
                     break
                 if is_run_step(step['until'], case_params, case_logs_obj, is_if=False):
-                    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '满足退出一直循环条件'})
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '满足退出一直循环条件'})
                     break
         else:
             step_run_func()
@@ -113,24 +131,24 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, repor
     case_params = CaseParams(envParams={}, caseParams={}, stepResponse=[])
 
     # 为用例变量添加环境全局变量
-    case_logs_obj.logs.append([])
+    case_logs_obj.logs.append({'step_desc': 'setup -> 设置环境变量', 'logs': []})
     env_query_set = get_env_params_by_env_id(env_id)
     if env_query_set:
         for env_params_obj in env_query_set:
             case_params.envParams[env_params_obj.name] = env_params_obj.value
         env_params = json.dumps(case_params.envParams, indent=4, ensure_ascii=False)
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': env_params})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': env_params})
     else:
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': None})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': None})
 
     # 设置用例全局变量
-    case_logs_obj.logs.append([])
+    case_logs_obj.logs.append({'step_desc': 'setup -> 设置用例变量', 'logs': []})
     try:
         set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
     except Exception as e:
         _e = traceback.format_exc()
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         return case, case_logs_obj
@@ -142,21 +160,28 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, repor
             del case_data['step'][index]
             continue
         step_id = case_data['step'][index]['id']
-        case_data['step'][index]['step_index'] = CaseSteps.objects.get(step_id=step_id,
-                                                                       case_id=case_data['id']).step_index
-        case_params.stepResponse.append({})
+        case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_data['id'])
+        case_data['step'][index]['step_index'] = case_step_obj.step_index
+        case_data['step'][index]['step_params'] = case_step_obj.step_params
+
+        step_response = StepResponse(apiUrl=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
+                                     apiRequestParams={}, apiRequestBody={}, apiStatusCode=None, apiResponseHeaders={},
+                                     apiResponseCookies={}, apiResponseBody={}, funcReturn=None)
+        case_params.stepResponse.append(step_response)
     case_data['step'].sort(key=lambda x: x['step_index'])
 
     try:
         for step in case_data['step']:
-            case_logs_obj.logs.append([])
-            global_case_params = json.dumps(case_params.__dict__, indent=4, ensure_ascii=False)
-            case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '全局变量'), 'value': global_case_params})
+            case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
+            set_step_params(case_params, case_logs_obj, step, faker_function_map)
             run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
     except Exception as e:
         _e = traceback.format_exc()
-        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+        if type(e) == AssertionError:
+            case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+        else:
+            case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         return case, case_logs_obj
@@ -176,3 +201,34 @@ def save_test_log(run_start_time, case_logs_obj):
     case_logs_obj.save()
 
 
+def set_step_params(case_params: CaseParams, case_logs_obj, step, inner_funcs, f_pattern=r'f{.*?}'):
+    """
+    设置步骤变量
+    """
+    step_index = step['step_index']
+    if step['step_params']:
+        for params_obj in step['step_params']:
+            params_key = params_obj['name']
+            params_value = params_obj['value']
+            params_value = single_replace_data(case_params, case_logs_obj, params_value)
+            # 返回的非字符串类型,不用在进行函数执行匹配
+            if not isinstance(params_value, str):
+                case_params.stepResponse[step['step_index']].stepParams[params_key] = params_value
+                continue
+
+            match_all = re.findall(f_pattern, params_value)
+            # 只匹配到了一个执行函数并且匹配函数的字符串长度和原字符串长度相等
+            if match_all and len(match_all) == 1 and len(params_value) == len(match_all[0]):
+                params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs, case_params)
+            # 匹配到执行函数
+            elif match_all:
+                params_value = replace_all_func_value(case_logs_obj, inner_funcs, params_value)
+            # 用户参数为固定值
+            else:
+                params_value = params_value
+            case_params.stepResponse[step_index].stepParams[params_key] = params_value
+        case_params.stepResponse[step_index] = case_params.stepResponse[step_index].__dict__
+        step_params = json.dumps(case_params.stepResponse[step_index]['stepParams'], indent=4, ensure_ascii=False)
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置步骤变量'), 'value': step_params})
+    else:
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置步骤变量'), 'value': None})

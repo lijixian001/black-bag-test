@@ -92,7 +92,7 @@ def check_required(exp_data, act_data, check_list, case_logs_obj):
         act_result, act_value = extract_by_jsonpath(act_data, json_path, case_logs_obj, is_contains=True)
         if not act_result:
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-            case_logs_obj.logs[-1].append(
+            case_logs_obj.logs[-1]['logs'].append(
                 {'title': formatter_log('ERROR', 'Response Body 校验必含失败'), f'value': f'实际值不存在 -> {json_path}'})
             raise AssertionError
 
@@ -106,13 +106,13 @@ def check_type(exp_data, act_data, check_list, case_logs_obj):
             act_type = type(act_value)
             if exp_type != act_type:
                 case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-                case_logs_obj.logs[-1].append(
+                case_logs_obj.logs[-1]['logs'].append(
                     {'title': formatter_log('ERROR', 'Response Body 校验类型失败'),
                      f'value': f'校验字段 -> {json_path}\n预期类型 -> {exp_type}\n实际类型 -> {act_type}'})
                 raise AssertionError
         else:
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-            case_logs_obj.logs[-1].append(
+            case_logs_obj.logs[-1]['logs'].append(
                 {'title': formatter_log('ERROR', 'Response Body 校验类型失败'), f'value': f'实际值不存在 -> {json_path}'})
             raise AssertionError
 
@@ -124,13 +124,13 @@ def check_value(exp_data, act_data, check_list, case_logs_obj):
         if act_result:
             if act_value != exp_value:
                 case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-                case_logs_obj.logs[-1].append(
+                case_logs_obj.logs[-1]['logs'].append(
                     {'title': formatter_log('ERROR', 'Response Body 校验相等失败'),
                      f'value': f'校验字段 -> {json_path}\n预期值 -> {exp_value}\n实际值 -> {act_value}'})
                 raise AssertionError
         else:
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-            case_logs_obj.logs[-1].append(
+            case_logs_obj.logs[-1]['logs'].append(
                 {'title': formatter_log('ERROR', 'Response Body 校验相等失败'), f'value': f'实际值不存在 -> {json_path}'})
             raise AssertionError
 
@@ -144,15 +144,17 @@ def extract_response_set_params(api_request: ApiModel, api_response: Response, c
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:
         response_body = api_response.text
-    step_response = StepResponse(apiUrl=api_response.url, apiMethod=api_request.method, stepParams=[],
-                                 apiRequestHeaders=dict(api_response.request.headers),
-                                 apiRequestParams=api_request.params,
-                                 apiRequestBody=api_request.json if api_request.json else api_request.data,
-                                 apiStatusCode=api_response.status_code,
-                                 apiResponseHeaders=dict(api_response.headers),
-                                 apiResponseCookies=dict(api_response.cookies),
-                                 apiResponseBody=response_body, funcReturn=None)
-    case_params.stepResponse[step_index] = step_response.__dict__
+
+    case_params.stepResponse[step_index]['apiUrl'] = api_response.url
+    case_params.stepResponse[step_index]['apiMethod'] = api_request.method
+    case_params.stepResponse[step_index]['apiRequestHeaders'] = dict(api_response.request.headers)
+    case_params.stepResponse[step_index]['apiRequestParams'] = api_request.params
+    case_params.stepResponse[step_index]['apiRequestBody'] = api_request.json if api_request.json else api_request.data
+    case_params.stepResponse[step_index]['apiStatusCode'] = api_response.status_code
+    case_params.stepResponse[step_index]['apiResponseHeaders'] = dict(api_response.headers)
+    case_params.stepResponse[step_index]['apiResponseCookies'] = dict(api_response.cookies)
+    case_params.stepResponse[step_index]['apiResponseBody'] = response_body
+
     return response_body
 
 
@@ -220,15 +222,15 @@ def push_api_request_logs(case_logs_obj, api_response: Response, api_request: Ap
     except requests.exceptions.JSONDecodeError:
         response_body = api_response.text
 
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Request Url'), 'value': api_response.url})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Request Method'), 'value': api_request.method})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Request Headers'), 'value': request_headers})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Request Params'), 'value': request_params})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Request Body'), 'value': request_body})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Response Status Code'), 'value': status_code})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Response Headers'), 'value': response_headers})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Response Cookies'), 'value': response_cookies})
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', 'Response Body'), 'value': response_body})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Url'), 'value': api_response.url})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Method'), 'value': api_request.method})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Headers'), 'value': request_headers})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Params'), 'value': request_params})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Body'), 'value': request_body})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Status Code'), 'value': status_code})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Headers'), 'value': response_headers})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Cookies'), 'value': response_cookies})
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Body'), 'value': response_body})
 
 
 

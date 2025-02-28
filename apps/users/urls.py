@@ -7,7 +7,8 @@ from apps.users.views import (
     RoleViewSet,
     RolePermissionViewSet,
     UserViewSet,
-    UserRegister
+    UserRegister,
+    modify_pwd
 )
 
 
@@ -20,6 +21,7 @@ router.register('register', UserRegister)
 
 urlpatterns = [
     path('user/login/', LoginView.as_view(), name='login'),
+    path('user/modify_pwd/', modify_pwd, name='modify_pwd'),
     path('token/refresh/', MyTokenRefreshView.as_view(), name='token_refresh'),
     path('user/', include(router.urls), name='user')
 ]

@@ -15,10 +15,10 @@ def is_run_step(run_params, case_params, case_logs_obj, result=True, is_if=True)
     result = loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=False)
     if is_if:
         value = '执行该步骤' if result else '跳过该步骤'
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'条件表达式的结果为： {result}'), 'value':  value})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'条件表达式的结果为： {result}'), 'value':  value})
     else:
         value = '退出一直循环' if result else '条件不满足继续循环执行'
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'条件表达式的结果为： {result}'), 'value': value})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'条件表达式的结果为： {result}'), 'value': value})
     return result
 
 
@@ -35,10 +35,10 @@ def get_loop_number(step, case_params, case_logs_obj) -> int:
     loop_times = replace_all_func_value(case_logs_obj, faker_function_map, loop_times)
     try:
         loop_times = int(loop_times)
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f"循环执行次数为： {loop_times}"),
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f"循环执行次数为： {loop_times}"),
                                        'value': f'{row_loop_times} -> {loop_times}'})
     except ValueError as e:
-        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', f"循环执行次数非正整数"),
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', f"循环执行次数非正整数"),
                                        'value': f'{row_loop_times} -> {loop_times}'})
         raise e
 

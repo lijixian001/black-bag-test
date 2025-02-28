@@ -44,7 +44,7 @@ def get_function_params(function_name):
 
 
 def exec_and_return(python_obj, case, formatter_log, case_params):
-    case_log = case.logs[-1]
+    case_log = case.logs[-1]['logs']
     exec(python_obj.package)
     exec(python_obj.script, locals())
     return locals()
@@ -81,7 +81,7 @@ def extract_by_jsonpath(input_data, json_path, case_logs_obj, is_contains=False)
         return False, None
     else:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', '变量引用失败'), 'value': f'请检查变量引用->{json_path}'})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', '变量引用失败'), 'value': f'请检查变量引用->{json_path}'})
         raise ValueError(f'请检查变量引用->{json_path}')
 
 
@@ -160,7 +160,7 @@ def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]
         except Exception as e:
             _e = traceback.format_exc()
             case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-            case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
             raise e
 
     return tuple(params_list)
@@ -206,7 +206,7 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params):
     # 没有配置到函数,用户脚本错误
     else:
         case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1].append({'title': formatter_log('ERROR', '函数不存在'), 'value': f'请检查函数名称->{match_func_name}'})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', '函数不存在'), 'value': f'请检查函数名称->{match_func_name}'})
         raise KeyError
     return params_value
 
@@ -248,9 +248,9 @@ def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_
                 params_value = params_value
             case_params.caseParams[params_key] = params_value
         case_params = json.dumps(case_params.caseParams, indent=4, ensure_ascii=False)
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置全局用例变量'), 'value': case_params})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局用例变量'), 'value': case_params})
     else:
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '设置全局用例变量'), 'value': None})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局用例变量'), 'value': None})
 
 
 def single_replace_data(case_params: CaseParams, case_logs_obj, original_data, pattern=r'\${.*?}'):

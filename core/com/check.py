@@ -16,7 +16,7 @@ def check_equal(index, check_params, check_exp_value, check_act_value, case_logs
     and_or_info = '' if and_or is None else f'\n与或非: {and_or}'
     check_info = f'预期结果: {raw_exp_value} -> {check_exp_value}\n实际结果: {raw_act_value} -> {check_act_value}\n断言结果: '
     if check_exp_value == check_act_value:
-        case_logs_obj.logs[-1].append({'title': formatter_log('INFO', '断言相等'),
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '断言相等'),
                                        'value':  check_info + 'PASS' + and_or_info})
         return True
     else:
@@ -24,7 +24,7 @@ def check_equal(index, check_params, check_exp_value, check_act_value, case_logs
         if is_check:
             log_level = 'ERROR'
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-        case_logs_obj.logs[-1].append({'title': formatter_log(log_level, '断言相等'),
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log(log_level, '断言相等'),
                                        'value': check_info + 'FAILED' + and_or_info})
 
         return False

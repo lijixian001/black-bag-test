@@ -1,5 +1,8 @@
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework.validators import ValidationError
+from rest_framework.response import Response
+from rest_framework.decorators import api_view
+from rest_framework.request import Request
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.utils.serializer_helpers import ReturnList
 from rest_framework.viewsets import ModelViewSet
@@ -189,6 +192,22 @@ class PermissionView(BaseModelViewSet):
         return response
 
 
+@api_view(['POST'])
+def modify_pwd(request: Request):
+    user_id = request.data.get('id')
+    password = request.data.get('password')
+    password_confirm = request.data.get('password_confirm')
+
+    if password and password_confirm != password:
+        return Response(data={'password': ['密码和确认密码不一致']}, status=400)
+
+    user_obj = User.objects.get(id=user_id)
+
+    user_obj.set_password(password)
+
+    user_obj.save()
+
+    return Response(data='成功', status=200)
 
 
 

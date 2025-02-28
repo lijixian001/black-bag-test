@@ -97,18 +97,28 @@ class StepViewSet(BaseModelViewSet):
     filterset_class = StepFilter
 
     def update(self, request, *args, **kwargs):
+        step_type = request.data['type']
+        com_step_type = request.data['com_step_type']
         step_params = request.data.pop('step_params')
         user = self.request.user
         case_step_id = self.kwargs.get('pk')
         case_id = case_step_id.split('_')[0]
         step_id = case_step_id.split('_')[1]
         self.kwargs['pk'] = step_id
-        case_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=step_id, is_delete=False)
-        case_step_obj.step_params = step_params
-        case_step_obj.update_by_id = user.id
-        case_step_obj.save()
-        response = super().update(request, *args, **kwargs)
-        return response
+        if step_type != StepType.ComStep:
+            case_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=step_id, is_delete=False)
+            case_step_obj.step_params = step_params
+            case_step_obj.update_by_id = user.id
+            case_step_obj.save()
+            response = super().update(request, *args, **kwargs)
+            return response
+        else:
+            response = super().update(request, *args, **kwargs)
+            step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
+            CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index, step_params=step_params,
+                                     create_by_id=user.id, update_by_id=user.id)
+
+            return response
 
     def retrieve(self, request, *args, **kwargs):
         case_step_id = self.kwargs.get('pk')
@@ -125,18 +135,15 @@ class StepViewSet(BaseModelViewSet):
         user = self.request.user
         request.data.pop('id')
         case_id = request.data.pop('case_id')
-        step_type = request.data['type']
-        keyword = request.data['keyword']
         step_params = request.data.pop('step_params')
         request.data.pop('step_index')
-        if step_type != StepType.ComStep:
-            serializer = self.get_serializer(data=request.data)
-            serializer.is_valid(raise_exception=True)
-            step_obj = serializer.save()
-            keyword = step_obj.id
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        step_obj = serializer.save()
+        step_id = step_obj.id
 
         step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
-        CaseSteps.objects.create(case_id=case_id, step_id=keyword, step_index=step_index, step_params=step_params,
+        CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index, step_params=step_params,
                                  create_by_id=user.id, update_by_id=user.id)
 
         return Response(data='成功', status=201)

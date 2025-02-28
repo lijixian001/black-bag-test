@@ -3,7 +3,7 @@ from typing import List, Any, Union
 
 
 class StepResponse(BaseModel):
-	stepParams: List
+	stepParams: Any
 	apiUrl: Any
 	apiMethod: Any
 	apiRequestHeaders: Any

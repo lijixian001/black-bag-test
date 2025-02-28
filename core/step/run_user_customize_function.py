@@ -18,7 +18,7 @@ def run_step_user_customize_function(manager_obj, env_id, step, case_params, cas
     function_name = python_obj.name
     step_index = step['step_index']
     return_value = exec_and_return(python_obj, case_logs_obj, formatter_log, case_params)[function_name](*tuple(params_list))
-    case_logs_obj.logs[-1].append({'title': formatter_log('INFO', f'{function_name} 函数执行成功'),
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'{function_name} 函数执行成功'),
                                    'value': f'返回值 -> {return_value}'})
 
     step_response = StepResponse(apiUrl=None, apiMethod=None, apiRequestHeaders=None, apiRequestParams=None,
