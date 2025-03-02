@@ -246,8 +246,9 @@ def case_run(request: Request):
     env_id = request.data.get('env_id')
     case_id = request.data.get('case_id')
     is_data_factory = request.data.get('is_data_factory')
+    executor_id = request.data.get('executor_id')
     #case_name = run_one_case.delay(env_id, case_id, request.user.id)
-    case_name = run_one_case(env_id, case_id, request.user.id, is_data_factory)
+    case_name = run_one_case(env_id, case_id, request.user.id, is_data_factory, executor_id)
     return Response(data=f'【{case_name}】 执行中', status=200)
 
 
@@ -312,7 +313,7 @@ def run_system_function(request: Request):
     """
     执行平台系统函数并返回函数执行结果
     """
-    function_name = request.data.get('function_name')
+    function_name = request.data.get('name')
     params_info = request.data.get('params')
     return Response(data=run_debug_system_function(function_name, params_info), status=200)
 

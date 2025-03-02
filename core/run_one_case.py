@@ -70,13 +70,13 @@ class SessionDriverManage:
         [selenium_action.driver.quit() for selenium_action in self.driver_manager.values()]
 
 
-def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
+def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor_id):
     """
     执行一个测试步骤
     """
     # 获取步骤类型
     step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), manager_obj, env_id,
-                                      step, case_params, case_logs_obj)
+                                      step, case_params, case_logs_obj, executor_id)
     # 判断是否执行该步骤
     if not step['is_run']:
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'step.is_run=False'), 'value': '该步骤已跳过'})
@@ -91,22 +91,24 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
         elif step['until']:
             max_loop_times = step['until'][0]['max_loop_times']
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '开始一直循环执行'),
-                                           'value': f'最大循环次数->{max_loop_times}'})
+                                                   'value': f'最大循环次数->{max_loop_times}'})
             while True:
                 step_run_func()
                 max_loop_times = max_loop_times - 1
                 if max_loop_times == 0:
-                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '超过最大循环次数'})
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'),
+                                                           'value': '超过最大循环次数'})
                     break
                 if is_run_step(step['until'], case_params, case_logs_obj, is_if=False):
-                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'), 'value': '满足退出一直循环条件'})
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'),
+                                                           'value': '满足退出一直循环条件'})
                     break
         else:
             step_run_func()
 
 
 # @shared_task
-def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, report_id=0):
+def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, executor_id, report_id=0):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -128,7 +130,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, repor
     save_test_log(run_start_time, case_logs_obj)
 
     # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
-    case_params = CaseParams(envParams={}, caseParams={}, stepResponse=[])
+    case_params = CaseParams(envParams={}, caseParams={}, stepResponse={})
 
     # 为用例变量添加环境全局变量
     case_logs_obj.logs.append({'step_desc': 'setup -> 设置环境变量', 'logs': []})
@@ -163,18 +165,18 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, repor
         case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_data['id'])
         case_data['step'][index]['step_index'] = case_step_obj.step_index
         case_data['step'][index]['step_params'] = case_step_obj.step_params
-
-        step_response = StepResponse(apiUrl=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
-                                     apiRequestParams={}, apiRequestBody={}, apiStatusCode=None, apiResponseHeaders={},
-                                     apiResponseCookies={}, apiResponseBody={}, funcReturn=None)
-        case_params.stepResponse.append(step_response)
     case_data['step'].sort(key=lambda x: x['step_index'])
 
     try:
         for step in case_data['step']:
+            step_response = StepResponse(apiUrl=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
+                                         apiRequestParams={}, apiRequestBody={}, apiStatusCode=None,
+                                         apiResponseHeaders={},
+                                         apiResponseCookies={}, apiResponseBody={}, funcReturn=None)
+            case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
             case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
             set_step_params(case_params, case_logs_obj, step, faker_function_map)
-            run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+            run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor_id)
     except Exception as e:
         _e = traceback.format_exc()
         if type(e) == AssertionError:
@@ -213,7 +215,7 @@ def set_step_params(case_params: CaseParams, case_logs_obj, step, inner_funcs, f
             params_value = single_replace_data(case_params, case_logs_obj, params_value)
             # 返回的非字符串类型,不用在进行函数执行匹配
             if not isinstance(params_value, str):
-                case_params.stepResponse[step['step_index']].stepParams[params_key] = params_value
+                case_params.stepResponse[f'{step["id"]}']["stepParams"][params_key] = params_value
                 continue
 
             match_all = re.findall(f_pattern, params_value)
@@ -226,9 +228,15 @@ def set_step_params(case_params: CaseParams, case_logs_obj, step, inner_funcs, f
             # 用户参数为固定值
             else:
                 params_value = params_value
-            case_params.stepResponse[step_index].stepParams[params_key] = params_value
-        case_params.stepResponse[step_index] = case_params.stepResponse[step_index].__dict__
-        step_params = json.dumps(case_params.stepResponse[step_index]['stepParams'], indent=4, ensure_ascii=False)
+            case_params.stepResponse[f'{step["id"]}']["stepParams"][params_key] = params_value
+        step_params = json.dumps(case_params.stepResponse[f'{step["id"]}']["stepParams"], indent=4, ensure_ascii=False)
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置步骤变量'), 'value': step_params})
     else:
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置步骤变量'), 'value': None})
+
+    # 替换步骤描述
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+    desc = replace_request_data(step['desc'])
+    step['desc'] = replace_all_func_value(case_logs_obj, faker_function_map, desc)
+    case_logs_obj.logs[-1]['step_desc'] = f'step{step["step_index"] + 1} -> {step["desc"]}'
+

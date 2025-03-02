@@ -1,6 +1,17 @@
 from django_filters import rest_framework
 
-from apps.envs.models import Env, Service, EnvService, Plant, EnvPlant, Module, Page, Headers, EnvGlobalParams
+from apps.envs.models import (
+    Env,
+    Service,
+    EnvService,
+    Plant,
+    EnvPlant,
+    Module,
+    Page,
+    Headers,
+    EnvGlobalParams,
+    EnvWebExecutor
+)
 
 
 class EnvFilter(rest_framework.FilterSet):
@@ -8,6 +19,14 @@ class EnvFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Env
+        fields = '__all__'
+
+
+class EnvWebExecutorFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = EnvWebExecutor
         fields = '__all__'
 
 

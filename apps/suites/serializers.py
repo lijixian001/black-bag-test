@@ -11,6 +11,7 @@ from rest_framework import serializers
 
 
 class SuiteSerializer(BaseSerializer):
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
 
     class Meta:
         model = Suite

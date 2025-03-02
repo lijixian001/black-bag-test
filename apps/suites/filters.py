@@ -8,7 +8,7 @@ class SuiteFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Suite
-        fields = ['name', 'project']
+        fields = ['name', 'project', 'type']
 
 
 class CrontabTaskFilter(rest_framework.FilterSet):

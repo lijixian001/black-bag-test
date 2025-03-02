@@ -10,6 +10,7 @@ from apps.envs.models import (
     Module,
     Page,
     Headers,
+    EnvWebExecutor
 )
 
 from rest_framework import serializers
@@ -27,6 +28,13 @@ class EnvGlobalParamsSerializers(BaseSerializer):
 
     class Meta:
         model = EnvGlobalParams
+        fields = '__all__'
+
+
+class EnvWebExecutorSerializers(BaseSerializer):
+
+    class Meta:
+        model = EnvWebExecutor
         fields = '__all__'
 
 

@@ -53,7 +53,7 @@ def get_api_data(env_id, step, case_params, case_logs_obj):
                     case_params=case_params, case_logs_obj=case_logs_obj, env_headers=env_headers_obj)
 
 
-def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
+def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, executor_id):
 
     api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj)
 
@@ -139,21 +139,21 @@ def extract_response_set_params(api_request: ApiModel, api_response: Response, c
     """
     根据json响应体提取值并设置变量
     """
-    step_index = step['step_index']
+    step_id = step['id']
     try:
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:
         response_body = api_response.text
 
-    case_params.stepResponse[step_index]['apiUrl'] = api_response.url
-    case_params.stepResponse[step_index]['apiMethod'] = api_request.method
-    case_params.stepResponse[step_index]['apiRequestHeaders'] = dict(api_response.request.headers)
-    case_params.stepResponse[step_index]['apiRequestParams'] = api_request.params
-    case_params.stepResponse[step_index]['apiRequestBody'] = api_request.json if api_request.json else api_request.data
-    case_params.stepResponse[step_index]['apiStatusCode'] = api_response.status_code
-    case_params.stepResponse[step_index]['apiResponseHeaders'] = dict(api_response.headers)
-    case_params.stepResponse[step_index]['apiResponseCookies'] = dict(api_response.cookies)
-    case_params.stepResponse[step_index]['apiResponseBody'] = response_body
+    case_params.stepResponse[f'{step_id}']['apiUrl'] = api_response.url
+    case_params.stepResponse[f'{step_id}']['apiMethod'] = api_request.method
+    case_params.stepResponse[f'{step_id}']['apiRequestHeaders'] = dict(api_response.request.headers)
+    case_params.stepResponse[f'{step_id}']['apiRequestParams'] = api_request.params
+    case_params.stepResponse[f'{step_id}']['apiRequestBody'] = api_request.json if api_request.json else api_request.data
+    case_params.stepResponse[f'{step_id}']['apiStatusCode'] = api_response.status_code
+    case_params.stepResponse[f'{step_id}']['apiResponseHeaders'] = dict(api_response.headers)
+    case_params.stepResponse[f'{step_id}']['apiResponseCookies'] = dict(api_response.cookies)
+    case_params.stepResponse[f'{step_id}']['apiResponseBody'] = response_body
 
     return response_body
 

@@ -29,6 +29,25 @@ class EnvGlobalParams(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class EnvWebExecutor(BaseModel):
+
+    class ExecutorType(models.IntegerChoices):
+        StandAlone = 1, 'StandAlone'
+        Hub = 2, 'Hub'
+        Node = 3, 'Node'
+
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    name = models.CharField(verbose_name='执行机名称', max_length=50)
+    url = models.URLField(verbose_name='执行机地址')
+    vnc_url = models.URLField(verbose_name='vnc地址')
+    type = models.IntegerField(verbose_name='执行机类型', default=ExecutorType.StandAlone, choices=ExecutorType.choices)
+
+    class Meta:
+        db_table = 'tb_env_web_executor'
+        verbose_name = 'selenium执行机'
+        verbose_name_plural = verbose_name
+
+
 class EnvService(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
     service = models.ForeignKey('Service', on_delete=models.SET_NULL, verbose_name='所属后端服务', null=True)
