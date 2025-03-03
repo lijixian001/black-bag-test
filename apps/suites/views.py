@@ -38,6 +38,6 @@ class CrontabTaskView(BaseModelViewSet):
 def run_suite_case(request: Request):
     env_id = request.data.get('env_id')
     suite_id = request.data.get('suite_id')
-    # run_suite.delay(env_id, suite_id, request.user.id)
-    run_suite(env_id, suite_id, request.user.id)
+    run_suite.delay(env_id, suite_id, request.user.id)
+    # run_suite(env_id, suite_id, request.user.id)
     return Response(data='执行完成', status=200)

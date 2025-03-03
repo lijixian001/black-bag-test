@@ -19,6 +19,7 @@ urlpatterns = [
     path('test/selenium/', views.get_selenium_keys),
     path('test/funcs/', views.function_keys),
     path('test/run/', views.case_run),
+    path('test/copyCase/', views.copy_case),
     path('test/update_is_run/', views.update_step_is_run),
     path('test/change_step_index/', views.change_step_index),
     path('test/check/', views.get_check_list),

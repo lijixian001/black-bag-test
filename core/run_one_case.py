@@ -4,6 +4,7 @@ import re
 import traceback
 from functools import partial
 from typing import List, Callable
+from celery import shared_task
 from requests.sessions import Session
 from pydantic import TypeAdapter
 from core.step_model import StepModel, StepResponse
@@ -107,7 +108,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor
             step_run_func()
 
 
-# @shared_task
+@shared_task
 def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, executor_id, report_id=0):
     """
     执行一条测试用例

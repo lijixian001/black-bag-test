@@ -24,6 +24,7 @@ class EnvFilter(rest_framework.FilterSet):
 
 class EnvWebExecutorFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
+    type = rest_framework.BaseInFilter(lookup_expr='in')
 
     class Meta:
         model = EnvWebExecutor

@@ -1,3 +1,5 @@
+import copy
+
 from pydantic import TypeAdapter
 from celery import shared_task
 from functools import partial
@@ -61,12 +63,16 @@ def get_cases_by_module(project_id, value):
                                          module__in=value, is_delete=False).values_list('id', flat=True))
 
 
-def get_cases_by_tag(project_id, value):
+def get_cases_by_tag(project_id, value: list):
     """
     通过用例标签获取用例ID集合
     """
-    return set(Tag.objects.all().get(project=project_id,
-                                     id__in=value).case_set.all().filter(is_delete=False).values_list('id', flat=True))
+    case_dat = set()
+    for tag_value in value:
+        tmp_set = Tag.objects.all().get(
+            project=project_id, id=tag_value).case_set.all().filter(is_delete=False).values_list('id', flat=True)
+        case_dat = case_dat.union(tmp_set)
+    return case_dat
 
 
 GetCasesFilterMap = {
@@ -90,7 +96,7 @@ def get_suite_cases(suite_obj):
             if index == 0:
                 cases = cases.union(sub_cases)
             else:
-                cases = cases.intersection(sub_cases) if suite_conditions_obj[index - 1]['andOr'] == 'And' else cases.union(sub_cases)
+                cases = cases.intersection(sub_cases) if suite_condition_obj[index - 1]['andOr'] == 'And' else cases.union(sub_cases)
 
         return list(all_cases.intersection(cases))
 
@@ -114,7 +120,8 @@ def count_report_info(case_obj, report_obj: Report):
     case_plant_name = case_obj.module.plant.name
     case_module_name = case_obj.module.name
     module_id = case_obj.module.id
-    module_filter_obj = {'text': case_module_name, 'value': case_module_name}
+    plant_module = case_plant_name + '_' + case_module_name
+    module_filter_obj = {'text': plant_module, 'value': plant_module}
     plant_filter_obj = {'text': case_plant_name, 'value': case_plant_name}
     if module_filter_obj not in report_obj.detail['module_filter']:
         report_obj.detail['module_filter'].append(module_filter_obj)
@@ -150,7 +157,6 @@ def count_report_info(case_obj, report_obj: Report):
         report_obj.detail['tag'][tag_obj.id]['error_number'] = get_tag_case_number(report_obj, tag_obj.id,
                                                                                    **error_case_filter)
 
-    report_obj.all_case_number = get_case_number(report_obj)
     report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
     report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
     report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
@@ -166,14 +172,14 @@ def count_report_info(case_obj, report_obj: Report):
 
 def run_many_case(env_id, user_id, report_obj, executor_id, case_id):
 
-    case_obj, case_logs_obj = run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, is_data_factory=False,
-                                           executor_id=executor_id,
-                                           report_id=report_obj)
+    case_obj, case_logs_obj = run_one_case.delay(env_id=env_id, case_id=case_id, user_id=user_id, is_data_factory=False,
+                                                 executor_id=executor_id,
+                                                 report_id=report_obj)
     count_report_info(case_obj, report_obj)
     report_obj.save()
 
 
-# @shared_task
+@shared_task
 def run_suite(env_id, suite_id, user_id):
     env_name = Env.objects.all().get(id=env_id).name
     suite_obj = Suite.objects.all().get(id=suite_id)

@@ -1,3 +1,5 @@
+import copy
+
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -71,6 +73,27 @@ class CaseViewSet(BaseModelViewSet):
         response = super().list(request, *args, **kwargs)
         for case_obj in response.data['results']:
             del case_obj['step']
+        return response
+
+    def destroy(self, request, *args, **kwargs):
+        user = self.request.user
+        case_id = self.kwargs.get('pk')
+        step_ids = CaseSteps.objects.filter(case_id=case_id, is_delete=False).values_list('step_id', flat=True)
+        new_step_ids = copy.copy(step_ids)
+        CaseSteps.objects.filter(case_id=case_id, is_delete=False).update(is_delete=True, update_by=user)
+        for step_id in new_step_ids:
+            step_obj = Step.objects.get(id=step_id)
+            if step_obj.type != StepType.ComStep:
+                step_obj.is_delete = True
+                step_obj.update_by_id = user.id
+                step_obj.save()
+            else:
+                if not CaseSteps.objects.filter(step_id=case_id, is_delete=False):
+                    step_obj.is_delete = True
+                    step_obj.update_by_id = user.id
+                    step_obj.save()
+
+        response = super().destroy(request, *args, **kwargs)
         return response
 
 
@@ -247,9 +270,20 @@ def case_run(request: Request):
     case_id = request.data.get('case_id')
     is_data_factory = request.data.get('is_data_factory')
     executor_id = request.data.get('executor_id')
-    #case_name = run_one_case.delay(env_id, case_id, request.user.id)
-    case_name = run_one_case(env_id, case_id, request.user.id, is_data_factory, executor_id)
+    case_name = run_one_case.delay(env_id, case_id, request.user.id, is_data_factory, executor_id)
+    # case_name = run_one_case(env_id, case_id, request.user.id, is_data_factory, executor_id)
     return Response(data=f'【{case_name}】 执行中', status=200)
+
+
+@api_view(['POST'])
+def copy_case(request: Request):
+    user = request.user
+    case_id = request.data.get('case_id')
+    case_obj = Case.objects.get(id=case_id)
+    new_case_obj = Case.objects.create(name=case_obj.name + '副本', is_data_factory=case_obj.is_data_factory,
+                                       type=case_obj.type,  project=case_obj.project, module=case_obj.module,
+                                       params=case_obj.params, update_by=user, create_by=user)
+    return Response(data='复制成功', status=200)
 
 
 @api_view(['POST'])
