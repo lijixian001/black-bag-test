@@ -2,12 +2,14 @@ import time
 import json
 import re
 import traceback
+import copy
 from functools import partial
 from typing import List, Callable
 from celery import shared_task
 from requests.sessions import Session
 from pydantic import TypeAdapter
 from core.step_model import StepModel, StepResponse
+from apps.reports.models import Report
 from apps.envs.models import Env
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
 from apps.tests.serializers import RunCaseSerializer
@@ -29,6 +31,37 @@ from core.step.run_selenium import run_step_selenium
 from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
+from celery import shared_task, group
+from functools import partial
+from typing import List
+from django.db.models import Count, Sum
+from core.step_model import SuiteCondition
+from apps.suites.models import Suite
+from apps.tests.models import Case, Tag, CaseRunLog
+from apps.envs.models import Env
+from apps.reports.models import Report
+from core.common import loop_for_iterator, get_env_params_by_env_id
+
+
+class SuiteFilterMethod:
+    ByCaseType = 1  # 按用例类型执行
+    ByModule = 2  # 按用例所属模块执行
+    ByTag = 3   # 按用例所属标签执行
+
+
+class SessionDriverManage:
+
+    def __init__(self):
+        self.session_manager = {}
+        self.driver_manager = {}
+
+    def add_session_manager(self, host):
+        if host not in self.session_manager:
+            self.session_manager[host] = Session()
+
+    def close_all(self):
+        [session.close() for session in self.session_manager.values()]
+        [selenium_action.driver.quit() for selenium_action in self.driver_manager.values()]
 
 
 class StepType:
@@ -38,6 +71,110 @@ class StepType:
     Selenium = 2                 # selenium 类型的步骤
     ComStep = 3                  # 用户定义的公共步骤
     UserCustomizeScript = 4      # 用户定义一次性脚本
+
+
+success_case_filter = {
+    'result': CaseRunLog.CaseResult.SUCCESS
+}
+
+fail_case_filter = {
+    'result': CaseRunLog.CaseResult.FAIL
+}
+
+error_case_filter = {
+    'result': CaseRunLog.CaseResult.ERROR
+}
+
+api_case_filter = {
+    'case__type': Case.CaseType.API
+}
+web_ui_case_filter = {
+    'case__type': Case.CaseType.WEB_UI
+}
+
+
+api_success_case_filter = api_case_filter | success_case_filter
+api_fail_case_filter = api_case_filter | fail_case_filter
+api_error_case_filter = api_case_filter | error_case_filter
+ui_success_case_filter = web_ui_case_filter | success_case_filter
+ui_fail_case_filter = web_ui_case_filter | fail_case_filter
+ui_error_case_filter = web_ui_case_filter | error_case_filter
+
+
+def get_cases_by_type(project_id, value):
+    """
+    通过用例类型获取用例ID集合
+    """
+    return set(Case.objects.all().filter(project=project_id,
+                                         type=value, is_delete=False).values_list('id', flat=True))
+
+
+def get_cases_by_module(project_id, value):
+    """
+    通过用例所属模块获取用例ID集合
+    """
+    return set(Case.objects.all().filter(project=project_id,
+                                         module__in=value, is_delete=False).values_list('id', flat=True))
+
+
+def get_cases_by_tag(project_id, value: list):
+    """
+    通过用例标签获取用例ID集合
+    """
+    case_dat = set()
+    for tag_value in value:
+        tmp_set = Tag.objects.all().get(
+            project=project_id, id=tag_value).case_set.all().filter(is_delete=False).values_list('id', flat=True)
+        case_dat = case_dat.union(tmp_set)
+    return case_dat
+
+
+GetCasesFilterMap = {
+    SuiteFilterMethod.ByCaseType: get_cases_by_type,
+    SuiteFilterMethod.ByModule: get_cases_by_module,
+    SuiteFilterMethod.ByTag: get_cases_by_tag
+}
+
+
+def get_suite_cases(suite_obj):
+    """
+    获取套件下所有的用例ID
+    """
+    project_id = suite_obj.project
+    all_cases = GetCasesFilterMap.get(SuiteFilterMethod.ByCaseType)(project_id, suite_obj.type)
+    if suite_obj.conditions:
+        cases = set()
+        for index, suite_condition_obj in enumerate(suite_obj.conditions):
+            method, value = suite_condition_obj['method'], suite_condition_obj['value']
+            sub_cases = GetCasesFilterMap.get(method)(project_id, value)
+            if index == 0:
+                cases = cases.union(sub_cases)
+            else:
+                cases = cases.intersection(sub_cases) if suite_condition_obj[index - 1]['andOr'] == 'And' else cases.union(sub_cases)
+
+        return list(all_cases.intersection(cases))
+
+    else:
+        return list(all_cases)
+
+
+def get_case_number(report_obj, **kwargs):
+    return len(CaseRunLog.objects.filter(report=report_obj, **kwargs))
+
+
+def get_module_case_number(report_obj, module_id, **kwargs):
+    return len(CaseRunLog.objects.filter(report=report_obj, case__module=module_id, **kwargs))
+
+
+def get_tag_case_number(report_obj, tag_id, **kwargs):
+    return len(CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id, **kwargs))
+
+
+def run_many_case(env_id, user_id, report_obj, executor_id, cases):
+    task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id, is_data_factory=False,
+                               executor_id=executor_id, report_id=report_obj.id) for case_id in cases]
+
+    group(task_set).apply_async()
 
 
 step_type_map = {
@@ -54,21 +191,6 @@ def step_type_function(step_type, com_step_type):
         return step_type_map.get(com_step_type)
     else:
         return step_type_map.get(step_type)
-
-
-class SessionDriverManage:
-
-    def __init__(self):
-        self.session_manager = {}
-        self.driver_manager = {}
-
-    def add_session_manager(self, host):
-        if host not in self.session_manager:
-            self.session_manager[host] = Session()
-
-    def close_all(self):
-        [session.close() for session in self.session_manager.values()]
-        [selenium_action.driver.quit() for selenium_action in self.driver_manager.values()]
 
 
 def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor_id):
@@ -123,10 +245,10 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, execu
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS
-    report_id = report_id if report_id else None
+    report_obj = Report.objects.get(id=report_id) if report_id else None
     case_log_info = []
     case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
-                               time=0, create_by_id=user_id, update_by_id=user_id, report=report_id,
+                               time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
                                is_data_factory=True if is_data_factory else False)
     save_test_log(run_start_time, case_logs_obj)
 
@@ -188,9 +310,14 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, execu
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         return case, case_logs_obj
+    finally:
+        if report_id:
+            count_report_info(case, report_obj)
 
     save_test_log(run_start_time, case_logs_obj)
     manager_obj.close_all()
+    if report_id:
+        count_report_info(case, report_obj)
 
     return case, case_logs_obj
 
@@ -240,4 +367,71 @@ def set_step_params(case_params: CaseParams, case_logs_obj, step, inner_funcs, f
     desc = replace_request_data(step['desc'])
     step['desc'] = replace_all_func_value(case_logs_obj, faker_function_map, desc)
     case_logs_obj.logs[-1]['step_desc'] = f'step{step["step_index"] + 1} -> {step["desc"]}'
+
+
+def count_report_info(case_obj, report_obj: Report):
+    case_plant_name = case_obj.module.plant.name
+    case_module_name = case_obj.module.name
+    module_id = case_obj.module.id
+    plant_module = case_plant_name + '_' + case_module_name
+    module_filter_obj = {'text': plant_module, 'value': plant_module}
+    plant_filter_obj = {'text': case_plant_name, 'value': case_plant_name}
+    if module_filter_obj not in report_obj.detail['module_filter']:
+        report_obj.detail['module_filter'].append(module_filter_obj)
+
+    if plant_filter_obj not in report_obj.detail['plant_filter']:
+        report_obj.detail['plant_filter'].append(plant_filter_obj)
+
+    report_obj.detail['module'].setdefault(module_id, {})
+    report_obj.detail['module'][module_id]['plant_name'] = case_plant_name
+    report_obj.detail['module'][module_id]['module_name'] = case_module_name
+    report_obj.detail['module'][module_id]['all_case_number'] = get_module_case_number(report_obj, module_id)
+    report_obj.detail['module'][module_id]['success_number'] = get_module_case_number(report_obj, module_id,
+                                                                                      **success_case_filter)
+    report_obj.detail['module'][module_id]['fail_number'] = get_module_case_number(report_obj, module_id,
+                                                                                   **fail_case_filter)
+    report_obj.detail['module'][module_id]['error_number'] = get_module_case_number(report_obj, module_id,
+                                                                                    **error_case_filter)
+
+    case_tags = case_obj.tag.all()
+    for tag_obj in case_tags:
+        tag_filter_obj = {'text': tag_obj.name, 'value': tag_obj.name}
+        if tag_filter_obj not in report_obj.detail['tag_filter']:
+            report_obj.detail['tag_filter'].append(tag_filter_obj)
+
+        report_obj.detail['tag'].setdefault(tag_obj.id, {})
+
+        report_obj.detail['tag'][tag_obj.id]['name'] = tag_obj.name
+        report_obj.detail['tag'][tag_obj.id]['all_case_number'] = get_tag_case_number(report_obj, tag_obj.id)
+        report_obj.detail['tag'][tag_obj.id]['success_number'] = get_tag_case_number(report_obj, tag_obj.id,
+                                                                                     **success_case_filter)
+        report_obj.detail['tag'][tag_obj.id]['fail_number'] = get_tag_case_number(report_obj, tag_obj.id,
+                                                                                  **fail_case_filter)
+        report_obj.detail['tag'][tag_obj.id]['error_number'] = get_tag_case_number(report_obj, tag_obj.id,
+                                                                                   **error_case_filter)
+
+    report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
+    report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
+    report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
+    report_obj.save()
+    # report_obj.api_case_number = get_case_number(report_obj, **api_case_filter)
+    # report_obj.api_success_case_number = get_case_number(report_obj, **api_success_case_filter)
+    # report_obj.api_fail_case_number = get_case_number(report_obj, **api_fail_case_filter)
+    # report_obj.api_error_case_number = get_case_number(report_obj, **api_error_case_filter)
+    # report_obj.ui_case_number = get_case_number(report_obj, **ui_case_filter)
+    # report_obj.ui_success_case_number = get_case_number(report_obj, **ui_success_case_filter)
+    # report_obj.ui_fail_case_number = get_case_number(report_obj, **ui_fail_case_filter)
+    # report_obj.ui_error_case_number = get_case_number(report_obj, **ui_error_case_filter)
+
+
+@shared_task
+def run_suite(env_id, suite_id, user_id):
+    env_name = Env.objects.all().get(id=env_id).name
+    suite_obj = Suite.objects.all().get(id=suite_id)
+    cases = get_suite_cases(suite_obj)
+    report_obj = Report.objects.create(name=suite_obj.name, all_case_number=len(cases), project=suite_obj.project,
+                                       create_by_id=user_id, update_by_id=user_id, run_env_name=env_name,
+                                       detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
+                                               'module': {}, 'tag': {}})
+    run_many_case(env_id, user_id, report_obj, suite_obj.web_executor.id, cases)
 

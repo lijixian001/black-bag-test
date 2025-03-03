@@ -26,9 +26,9 @@ class SeleniumBaseAction:
 
         executor_obj = EnvWebExecutor.objects.get(id=executor_id)
         chrome_options = webdriver.ChromeOptions()
-        chrome_options.add_argument('--no-sandbox')
-        if executor_obj.type != EnvWebExecutor.ExecutorType.StandAlone:
-            chrome_options.add_argument('--headless')
+        # chrome_options.add_argument('--no-sandbox')
+        # if executor_obj.type != EnvWebExecutor.ExecutorType.StandAlone:
+        #     chrome_options.add_argument('--headless')
 
         self.driver = webdriver.Remote(command_executor=executor_obj.url, options=chrome_options)
         self.driver.maximize_window()

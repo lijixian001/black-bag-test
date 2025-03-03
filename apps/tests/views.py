@@ -14,7 +14,7 @@ from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSe
     CaseStepsSerializer, CaseDetailSerializer
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
-from core.run_one_case import run_one_case, StepType
+from core.run_case import run_one_case, StepType
 from core.com.check import CHECK_FUNC_MAP
 from core.com.enum_obj import StepType
 from core.step.run_selenium import selenium_actions, selenium_func_doc

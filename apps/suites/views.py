@@ -8,7 +8,7 @@ from apps.suites.filters import SuiteFilter, CrontabTaskFilter
 from apps.suites.models import Suite, CrontabTask
 from apps.suites.serializers import SuiteSerializer, CrontabTaskSerializer
 from utils.base_view import BaseModelViewSet
-from core.run_suite import run_suite
+from core.run_case import run_suite
 
 
 class SuiteViewSet(BaseModelViewSet):
