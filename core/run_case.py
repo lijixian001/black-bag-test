@@ -2,15 +2,9 @@ import time
 import json
 import re
 import traceback
-import copy
-from functools import partial
 from typing import List, Callable
-from celery import shared_task
 from requests.sessions import Session
-from pydantic import TypeAdapter
 from core.step_model import StepModel, StepResponse
-from apps.reports.models import Report
-from apps.envs.models import Env
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
 from apps.tests.serializers import RunCaseSerializer
 from core.system_function.faker import faker_function_map
@@ -33,9 +27,6 @@ from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
 from celery import shared_task, group
 from functools import partial
-from typing import List
-from django.db.models import Count, Sum
-from core.step_model import SuiteCondition
 from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog
 from apps.envs.models import Env
@@ -46,7 +37,7 @@ from core.common import loop_for_iterator, get_env_params_by_env_id
 class SuiteFilterMethod:
     ByCaseType = 1  # 按用例类型执行
     ByModule = 2  # 按用例所属模块执行
-    ByTag = 3   # 按用例所属标签执行
+    ByTag = 3  # 按用例所属标签执行
 
 
 class SessionDriverManage:
@@ -66,11 +57,11 @@ class SessionDriverManage:
 
 class StepType:
     PlatformSystemFunction = -1  # 平台自带的系统函数
-    UserCustomizeFunction = 1    # 用户自定义函数
-    Request = 5                  # request 类型的Api请求
-    Selenium = 2                 # selenium 类型的步骤
-    ComStep = 3                  # 用户定义的公共步骤
-    UserCustomizeScript = 4      # 用户定义一次性脚本
+    UserCustomizeFunction = 1  # 用户自定义函数
+    Request = 5  # request 类型的Api请求
+    Selenium = 2  # selenium 类型的步骤
+    ComStep = 3  # 用户定义的公共步骤
+    UserCustomizeScript = 4  # 用户定义一次性脚本
 
 
 success_case_filter = {
@@ -91,7 +82,6 @@ api_case_filter = {
 web_ui_case_filter = {
     'case__type': Case.CaseType.WEB_UI
 }
-
 
 api_success_case_filter = api_case_filter | success_case_filter
 api_fail_case_filter = api_case_filter | fail_case_filter
@@ -150,7 +140,8 @@ def get_suite_cases(suite_obj):
             if index == 0:
                 cases = cases.union(sub_cases)
             else:
-                cases = cases.intersection(sub_cases) if suite_condition_obj[index - 1]['andOr'] == 'And' else cases.union(sub_cases)
+                cases = cases.intersection(sub_cases) if suite_condition_obj[index - 1][
+                                                             'andOr'] == 'And' else cases.union(sub_cases)
 
         return list(all_cases.intersection(cases))
 
@@ -159,22 +150,17 @@ def get_suite_cases(suite_obj):
 
 
 def get_case_number(report_obj, **kwargs):
-    return len(CaseRunLog.objects.filter(report=report_obj, **kwargs))
+    return len(set(CaseRunLog.objects.filter(report=report_obj, **kwargs).values_list('case', flat=True)))
 
 
 def get_module_case_number(report_obj, module_id, **kwargs):
-    return len(CaseRunLog.objects.filter(report=report_obj, case__module=module_id, **kwargs))
+    return len(set(CaseRunLog.objects.filter(report=report_obj, case__module=module_id,
+                                             **kwargs).values_list('case', flat=True)))
 
 
 def get_tag_case_number(report_obj, tag_id, **kwargs):
-    return len(CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id, **kwargs))
-
-
-def run_many_case(env_id, user_id, report_obj, executor_id, cases):
-    task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id, is_data_factory=False,
-                               executor_id=executor_id, report_id=report_obj.id) for case_id in cases]
-
-    group(task_set).apply_async()
+    return len(set(CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id,
+                                             **kwargs).values_list('case', flat=True)))
 
 
 step_type_map = {
@@ -230,8 +216,8 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor
             step_run_func()
 
 
-@shared_task
-def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, executor_id, report_id=0):
+@shared_task(bind=True)
+def run_one_case(self, env_id: int, case_id: int, user_id: int, is_data_factory, executor_id, report_id=0, rerun_times=0):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -300,6 +286,14 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, execu
             case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
             set_step_params(case_params, case_logs_obj, step, faker_function_map)
             run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor_id)
+            # 判断步骤是否继续执行还是停止
+            if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
+                if step['fail_is_continue']:
+                    case_logs_obj.result = CaseRunLog.CaseResult.SUCCESS
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '重置测试结果'),
+                                                           'value': '步骤执行失败继续执行'})
+                else:
+                    break
     except Exception as e:
         _e = traceback.format_exc()
         if type(e) == AssertionError:
@@ -307,19 +301,20 @@ def run_one_case(env_id: int, case_id: int, user_id: int, is_data_factory, execu
         else:
             case_logs_obj.result = CaseRunLog.CaseResult.ERROR
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+    finally:
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
-        return case, case_logs_obj
-    finally:
         if report_id:
-            count_report_info(case, report_obj)
+            if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
+                self.retry(countdown=3, max_retries=rerun_times)
 
-    save_test_log(run_start_time, case_logs_obj)
-    manager_obj.close_all()
-    if report_id:
-        count_report_info(case, report_obj)
 
-    return case, case_logs_obj
+# 统计已执行完用例的情况
+def get_all_type_case_number(report_obj):
+    report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
+    report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
+    report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
+    report_obj.save()
 
 
 def save_test_log(run_start_time, case_logs_obj):
@@ -410,19 +405,6 @@ def count_report_info(case_obj, report_obj: Report):
         report_obj.detail['tag'][tag_obj.id]['error_number'] = get_tag_case_number(report_obj, tag_obj.id,
                                                                                    **error_case_filter)
 
-    report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
-    report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
-    report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
-    report_obj.save()
-    # report_obj.api_case_number = get_case_number(report_obj, **api_case_filter)
-    # report_obj.api_success_case_number = get_case_number(report_obj, **api_success_case_filter)
-    # report_obj.api_fail_case_number = get_case_number(report_obj, **api_fail_case_filter)
-    # report_obj.api_error_case_number = get_case_number(report_obj, **api_error_case_filter)
-    # report_obj.ui_case_number = get_case_number(report_obj, **ui_case_filter)
-    # report_obj.ui_success_case_number = get_case_number(report_obj, **ui_success_case_filter)
-    # report_obj.ui_fail_case_number = get_case_number(report_obj, **ui_fail_case_filter)
-    # report_obj.ui_error_case_number = get_case_number(report_obj, **ui_error_case_filter)
-
 
 @shared_task
 def run_suite(env_id, suite_id, user_id):
@@ -431,7 +413,28 @@ def run_suite(env_id, suite_id, user_id):
     cases = get_suite_cases(suite_obj)
     report_obj = Report.objects.create(name=suite_obj.name, all_case_number=len(cases), project=suite_obj.project,
                                        create_by_id=user_id, update_by_id=user_id, run_env_name=env_name,
+                                       suite=suite_obj,
                                        detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
                                                'module': {}, 'tag': {}})
-    run_many_case(env_id, user_id, report_obj, suite_obj.web_executor.id, cases)
+    run_many_case(env_id, user_id, report_obj, suite_obj, cases)
 
+
+def run_many_case(env_id, user_id, report_obj, suite_obj, cases):
+    task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id, is_data_factory=False,
+                               executor_id=suite_obj.web_executor.id, report_id=report_obj.id,
+                               rerun_times=suite_obj.rerun_times) for case_id in cases]
+
+    group_result = group(task_set).apply_async()
+
+    while not group_result.ready():
+        time.sleep(60)  # 每隔 5 秒检查一次
+        get_all_type_case_number(report_obj)
+
+    # 任务组完成
+    if group_result.successful():
+        get_all_type_case_number(report_obj)
+        for case_id in cases:
+            case_obj = Case.objects.get(id=case_id)
+            count_report_info(case_obj, report_obj)
+        else:
+            report_obj.save()

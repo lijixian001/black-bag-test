@@ -137,9 +137,10 @@ class StepViewSet(BaseModelViewSet):
             return response
         else:
             response = super().update(request, *args, **kwargs)
-            step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
-            CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index, step_params=step_params,
-                                     create_by_id=user.id, update_by_id=user.id)
+            if not CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False):
+                step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
+                CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
+                                         step_params=step_params, create_by_id=user.id, update_by_id=user.id)
 
             return response
 

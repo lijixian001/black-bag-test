@@ -4,7 +4,7 @@ from typing import List, Union
 from apps.tests.models import CaseRunLog
 from core.system_function.faker import faker_function_map
 from core.common import formatter_log, get_module_functions, single_replace_data
-from core.common import formatter_log, single_replace_data, replace_params_class_data,\
+from core.common import formatter_log, single_replace_data, replace_params_class_data, \
     replace_all_func_value, list_to_dict
 from core.step_model import CheckModel, RunModel
 
@@ -17,7 +17,7 @@ def check_equal(index, check_params, check_exp_value, check_act_value, case_logs
     check_info = f'预期结果: {raw_exp_value} -> {check_exp_value}\n实际结果: {raw_act_value} -> {check_act_value}\n断言结果: '
     if check_exp_value == check_act_value:
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '断言相等'),
-                                       'value':  check_info + 'PASS' + and_or_info})
+                                               'value': check_info + 'PASS' + and_or_info})
         return True
     else:
         log_level = 'INFO'
@@ -25,7 +25,7 @@ def check_equal(index, check_params, check_exp_value, check_act_value, case_logs
             log_level = 'ERROR'
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log(log_level, '断言相等'),
-                                       'value': check_info + 'FAILED' + and_or_info})
+                                               'value': check_info + 'FAILED' + and_or_info})
 
         return False
 
