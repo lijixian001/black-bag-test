@@ -17,6 +17,7 @@ urlpatterns = [
     path('test/', include(route.urls), name='test'),
     path('test/actions/', views.action_keys),
     path('test/selenium/', views.get_selenium_keys),
+    path('test/appium/', views.get_appium_keys),
     path('test/funcs/', views.function_keys),
     path('test/run/', views.case_run),
     path('test/copyCase/', views.copy_case),

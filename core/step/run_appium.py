@@ -25,14 +25,17 @@ class AppiumBaseAction:
 
     def __init__(self, case_params: object, case_logs_obj: object, package_name, activity_name, executor_id):
 
+        self.package_name = package_name
+        self.activity_name = activity_name
+
         app_obj = EnvWebExecutor.objects.get(id=executor_id)
         desired_caps = {
             "platformName": "Android",  # 或 "iOS"
             "appium:platformVersion": "12",  # 设备系统版本
             "appium:deviceName": "0f885183",  # 设备 ID（adb devices 获取）
             "appium:automationName": "uiautomator2",  # Android 驱动
-            "appium:appPackage": package_name,
-            "appium:appActivity": activity_name,
+            "appium:appPackage": self.package_name,
+            "appium:appActivity": self.activity_name,
             "appium:noReset": "true",
             "chromedriverExecutable": 'D:\PythonProject\AutoTest\chromedriver.exe'
         }
@@ -41,7 +44,6 @@ class AppiumBaseAction:
                                        options=UiAutomator2Options().load_capabilities(desired_caps))
         self.case_params = case_params
         self.case_logs_obj = case_logs_obj
-        self.package_name = package_name
 
     @staticmethod
     def __text(obj):
@@ -557,17 +559,17 @@ class AppiumBaseAction:
                                                     'uri': uri})
 
 
-selenium_actions = [{'id': key, 'name': key, 'script': inspect.getsource(value), 'params': get_function_params(value),
-                     'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')]}
-                    for key, value in AppiumBaseAction.__dict__.items()
-                    if not key.startswith('_')]
+appium_actions = [{'id': key, 'name': key, 'script': inspect.getsource(value), 'params': get_function_params(value),
+                   'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')]}
+                  for key, value in AppiumBaseAction.__dict__.items()
+                  if not key.startswith('_')]
 
-selenium_func_map = {key: value for key, value in AppiumBaseAction.__dict__.items()
-                     if not key.startswith('_')}
+appium_func_map = {key: value for key, value in AppiumBaseAction.__dict__.items()
+                   if not key.startswith('_')}
 
-selenium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().split('\n')]
-                     for key, value in AppiumBaseAction.__dict__.items()
-                     if not key.startswith('_')}
+appium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().split('\n')]
+                   for key, value in AppiumBaseAction.__dict__.items()
+                   if not key.startswith('_')}
 
 
 def get_obj_params_value(element_id, env_id):

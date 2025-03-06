@@ -7,8 +7,7 @@ class Case(BaseModel):
     class CaseType(models.IntegerChoices):
         API = 1, 'API'
         WEB_UI = 2, 'WEB UI'
-        ANDROID_UI = 3, 'ANDROID UI'
-        IOS_UI = 4, 'IOS UI'
+        ANDROID_UI = 3, 'APP UI'
     name = models.CharField(verbose_name='用例名称', max_length=20)
     type = models.IntegerField(verbose_name='用例类型', default=CaseType.API, choices=CaseType.choices)
     tag = models.ManyToManyField('Tag', help_text='标签')

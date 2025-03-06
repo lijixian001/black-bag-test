@@ -17,7 +17,8 @@ from apps.envs.models import Plant, Module
 from core.run_case import run_one_case, StepType
 from core.com.check import CHECK_FUNC_MAP
 from core.com.enum_obj import StepType
-from core.step.run_selenium import selenium_actions, selenium_func_doc
+from core.step.run_appium import appium_actions
+from core.step.run_selenium import selenium_actions
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
 from core.common import get_function_params
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
@@ -410,6 +411,33 @@ def get_selenium_keys(request: Request):
             old_data = [obj for obj in selenium_actions if name in obj['name']]
     else:
         old_data = selenium_actions
+
+    if start + size < len(old_data):
+        keys = old_data[start: start + size]
+    else:
+        keys = old_data[start:]
+
+    data = {
+        'count': len(old_data),
+        'results': keys
+    }
+    return Response(data=data, status=200)
+
+
+@api_view(['GET'])
+def get_appium_keys(request: Request):
+    page = int(request.query_params.get('page'))
+    size = int(request.query_params.get('size'))
+    find_equal = request.query_params.get('find_equal')
+    name = request.query_params.get('name')
+    start = (page - 1) * size
+    if name:
+        if find_equal == 'true':
+            old_data = [obj for obj in appium_actions if name == obj['name']]
+        else:
+            old_data = [obj for obj in appium_actions if name in obj['name']]
+    else:
+        old_data = appium_actions
 
     if start + size < len(old_data):
         keys = old_data[start: start + size]
