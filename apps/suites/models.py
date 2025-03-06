@@ -30,6 +30,7 @@ class CrontabTask(BaseModel):
     定时任务模型
     """
     project = models.ForeignKey('projects.Project', verbose_name='所属项目', on_delete=models.CASCADE)
+    desc = models.TextField(verbose_name='定时任务描述', null=True, blank=True)
     suite = models.ForeignKey(Suite, verbose_name='套件名称', on_delete=models.CASCADE)
     env = models.ForeignKey('envs.Env', verbose_name='环境名称', on_delete=models.PROTECT)
     crontab = models.CharField('定时策略', max_length=256)

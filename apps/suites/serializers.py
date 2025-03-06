@@ -73,7 +73,7 @@ class CrontabTaskSerializer(BaseSerializer):
         instance.periodic_task = PeriodicTask.objects.create(name=name,
                                                              crontab=self.get_crontab(validated_data['crontab']),
                                                              enabled=validated_data['enabled'],
-                                                             task='core.run_suite.run_suite',
+                                                             task='core.run_case.run_suite',
                                                              kwargs=json.dumps(self.get_kwargs(validated_data)))
         instance.save()
         return instance
