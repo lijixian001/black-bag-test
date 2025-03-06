@@ -62,7 +62,8 @@ class EnvService(BaseModel):
 class EnvPlant(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
     plant = models.ForeignKey('Plant', on_delete=models.SET_NULL, verbose_name='所属前端服务', null=True)
-    host = models.URLField(verbose_name='前端域名')
+    host = models.CharField(verbose_name='前端域名或app包名', max_length=100)
+    activity = models.CharField(verbose_name='app主页面入口名', max_length=100, null=True, blank=True)
 
     class Meta:
         db_table = 'tb_env_plant'
@@ -93,8 +94,7 @@ class Headers(BaseModel):
 
 
 class Plant(BaseModel):
-    project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True
-                                )
+    project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     name = models.CharField(verbose_name='平台名称', max_length=20)
 
     class Meta:
@@ -118,7 +118,7 @@ class Module(BaseModel):
 class Page(BaseModel):
     name = models.CharField(verbose_name='页面名称', max_length=20)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
-    url = models.CharField(verbose_name='页面地址', max_length=50)
+    url = models.CharField(verbose_name='页面地址或Activity', max_length=100)
     module = models.ForeignKey(Module, on_delete=models.PROTECT)
 
     class Meta:

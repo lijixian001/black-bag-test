@@ -9,4 +9,4 @@ class ElementFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Element
-        fields = ['name', 'by', 'project', 'page_id', 'id']
+        fields = ['name', 'by', 'project', 'page_id', 'id', 'type']

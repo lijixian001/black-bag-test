@@ -22,6 +22,7 @@ from core.step.run_request import run_step_request
 from core.step.run_user_customize_function import run_step_user_customize_function
 from core.step.run_system_function import run_step_system_function
 from core.step.run_selenium import run_step_selenium
+from core.step.run_appium import run_step_appium
 from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
@@ -60,6 +61,7 @@ class StepType:
     UserCustomizeFunction = 1  # 用户自定义函数
     Request = 5  # request 类型的Api请求
     Selenium = 2  # selenium 类型的步骤
+    Appium = 6  # Appium 类型的步骤
     ComStep = 3  # 用户定义的公共步骤
     UserCustomizeScript = 4  # 用户定义一次性脚本
 
@@ -167,6 +169,7 @@ step_type_map = {
     StepType.Request: run_step_request,
     StepType.UserCustomizeFunction: run_step_user_customize_function,
     StepType.Selenium: run_step_selenium,
+    StepType.Appium: run_step_appium,
     StepType.UserCustomizeScript: run_python_script,
     StepType.ComStep: False
 }

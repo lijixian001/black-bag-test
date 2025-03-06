@@ -84,7 +84,7 @@ class EnvPlantSerializers(BaseSerializer):
     class Meta:
         model = EnvPlant
         fields = ['env_name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'env', 'plant', 'host']
+                  'env', 'plant', 'host', 'activity']
 
 
 class ModuleSerializers(BaseSerializer):
