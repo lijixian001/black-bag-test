@@ -40,6 +40,9 @@ class SeleniumBaseAction:
     def __text(obj):
         return '【{}_{}_{}_{}】'.format(obj['plant_name'], obj['module_name'], obj['page_name'], obj['name'])
 
+    def _quit(self):
+        self.driver.quit()
+
     def sleep(self, obj: ElementSerializers, sleep_time: int = 5):
         """
         休眠等待时间

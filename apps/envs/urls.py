@@ -15,6 +15,7 @@ route.register('module', views.ModuleViewSet)
 route.register('page', views.PageViewSet)
 route.register('header', views.HeadersViewSet)
 route.register('web_executor', views.EnvWebExecutorViewSet)
+route.register('app_executor', views.EnvAppExecutorViewSet)
 
 
 urlpatterns = [

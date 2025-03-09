@@ -48,6 +48,25 @@ class EnvWebExecutor(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class EnvAppExecutor(BaseModel):
+
+    class DeviceType(models.IntegerChoices):
+        Android = 1, 'Android'
+        iOS = 2, 'iOS'
+
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    platform_name = models.IntegerField(default=DeviceType.Android, choices=DeviceType.choices)
+    platform_version = models.CharField(verbose_name='系统版本号', max_length=10)
+    device_name = models.CharField(verbose_name='设备名称', max_length=50, unique=True)
+    hub_url = models.URLField(verbose_name='hub执行地址')
+    node_url = models.URLField(verbose_name='node地址')
+
+    class Meta:
+        db_table = 'tb_env_app_executor'
+        verbose_name = 'app执行机'
+        verbose_name_plural = verbose_name
+
+
 class EnvService(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
     service = models.ForeignKey('Service', on_delete=models.SET_NULL, verbose_name='所属后端服务', null=True)

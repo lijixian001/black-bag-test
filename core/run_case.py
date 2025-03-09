@@ -53,7 +53,7 @@ class SessionDriverManage:
 
     def close_all(self):
         [session.close() for session in self.session_manager.values()]
-        [selenium_action.driver.quit() for selenium_action in self.driver_manager.values()]
+        [driver_obj._quit() for driver_obj in self.driver_manager.values()]
 
 
 class StepType:
@@ -430,14 +430,12 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases):
     group_result = group(task_set).apply_async()
 
     while not group_result.ready():
-        time.sleep(60)  # 每隔 5 秒检查一次
+        time.sleep(5)  # 每隔 5 秒检查一次
         get_all_type_case_number(report_obj)
 
-    # 任务组完成
-    if group_result.successful():
-        get_all_type_case_number(report_obj)
-        for case_id in cases:
-            case_obj = Case.objects.get(id=case_id)
-            count_report_info(case_obj, report_obj)
-        else:
-            report_obj.save()
+    get_all_type_case_number(report_obj)
+    for case_id in cases:
+        case_obj = Case.objects.get(id=case_id)
+        count_report_info(case_obj, report_obj)
+    else:
+        report_obj.save()

@@ -14,7 +14,8 @@ from apps.envs.models import (
     Module,
     Page,
     Headers,
-    EnvWebExecutor
+    EnvWebExecutor,
+    EnvAppExecutor
 )
 from apps.tests.models import Case
 from apps.elements.models import Element
@@ -28,7 +29,8 @@ from apps.envs.serializers import (
     EnvPlantSerializers,
     ModuleSerializers,
     PageSerializers,
-    EnvWebExecutorSerializers
+    EnvWebExecutorSerializers,
+    EnvAppExecutorSerializers
 )
 from apps.envs.filters import (
     EnvFilter,
@@ -40,7 +42,8 @@ from apps.envs.filters import (
     EnvPlantFilter,
     ModuleFilter,
     PageFilter,
-    EnvWebExecutorFilter
+    EnvWebExecutorFilter,
+    EnvAppExecutorFilter
 )
 
 
@@ -58,6 +61,14 @@ class EnvWebExecutorViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = EnvWebExecutorFilter
+
+
+class EnvAppExecutorViewSet(BaseModelViewSet):
+    serializer_class = EnvAppExecutorSerializers
+    queryset = EnvAppExecutor.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = EnvAppExecutorFilter
 
 
 class EnvGlobalParamsSet(BaseModelViewSet):

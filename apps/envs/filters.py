@@ -10,7 +10,8 @@ from apps.envs.models import (
     Page,
     Headers,
     EnvGlobalParams,
-    EnvWebExecutor
+    EnvWebExecutor,
+    EnvAppExecutor
 )
 
 
@@ -28,6 +29,14 @@ class EnvWebExecutorFilter(rest_framework.FilterSet):
 
     class Meta:
         model = EnvWebExecutor
+        fields = '__all__'
+
+
+class EnvAppExecutorFilter(rest_framework.FilterSet):
+    device_name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = EnvAppExecutor
         fields = '__all__'
 
 
