@@ -17,7 +17,7 @@ SECRET_KEY = 'django-insecure-+zq4f)u852#!qz5abbjv6(4lm0=ct4653=ogwa!))+j+&+^-^=
 
 MEDIA_URL = '/upload_files/'  # 图片的访问 URL 前缀
 MEDIA_ROOT = os.path.join(BASE_DIR, 'upload_files')  # 图片的存储路径
-IMG_HOST = 'http://127.0.0.1:8000'
+IMG_HOST = 'http://39.101.141.162:8000'
 
 
 # Application definition

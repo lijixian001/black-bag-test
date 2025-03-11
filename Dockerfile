@@ -10,8 +10,8 @@ RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositorie
     apk update && \
     apk upgrade && \
     apk add --no-cache tzdata mariadb-dev gcc libc-dev && \
-    python -m pip install -i https://pypi.douban.com/simple --upgrade pip && \
-    pip install --no-cache-dir -i https://pypi.douban.com/simple -r requirements.txt && \
+    python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade pip && \
+    pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple/ -r requirements.txt && \
     chmod 777 ./entrypoint.sh
 
 # 创建日志挂载点
