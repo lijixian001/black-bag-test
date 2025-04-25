@@ -3,7 +3,6 @@ import jsonpath
 from functools import partial
 import requests.exceptions
 from requests import Response, PreparedRequest
-from apps.interfaces.models import Api
 from apps.envs.models import EnvService, Headers
 from core.common import (
     formatter_log,
@@ -59,6 +58,12 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, exec
 
     # 根据接口的域名判断需要几个Session
     manager_obj.add_session_manager(api_request.host)
+    if step['common_headers']:
+        manager_obj.add_common_headers(api_request.host, api_request.headers)
+
+    if manager_obj.common_headers:
+        api_request.headers.update(manager_obj.common_headers[api_request.host])
+
     api_response = manager_obj.session_manager[api_request.host].request(method=api_request.method,
                                                                          url=api_request.host + api_request.url,
                                                                          data=api_request.data,

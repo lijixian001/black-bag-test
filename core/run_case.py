@@ -3,7 +3,7 @@ import json
 import re
 import traceback
 from typing import List, Callable
-from requests.sessions import Session
+from requests import Session
 from core.step_model import StepModel, StepResponse
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
 from apps.tests.serializers import RunCaseSerializer
@@ -45,11 +45,16 @@ class SessionDriverManage:
 
     def __init__(self):
         self.session_manager = {}
+        self.common_headers = {}
         self.driver_manager = {}
 
     def add_session_manager(self, host):
         if host not in self.session_manager:
             self.session_manager[host] = Session()
+
+    def add_common_headers(self, host, headers):
+        if host not in self.common_headers:
+            self.common_headers[host] = headers
 
     def close_all(self):
         [session.close() for session in self.session_manager.values()]

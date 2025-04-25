@@ -49,6 +49,7 @@ class Step(BaseModel):
     api_method = models.CharField(max_length=10, verbose_name='请求方法', help_text='请求方法', null=True, blank=True)
     api_uri = models.CharField(max_length=100, verbose_name='请求uri', help_text='请求uri', null=True, blank=True)
     api_headers = models.JSONField(verbose_name='API的请求头')
+    common_headers = models.BooleanField(verbose_name='是否设为公共请求头', default=False)
     api_json_type = models.CharField(verbose_name='json请求的根模式', max_length=20, default='object')
     api_json = models.JSONField(verbose_name='API的Json请求体')
     api_json_tree = models.JSONField(verbose_name='APIJson请求体结构树')
