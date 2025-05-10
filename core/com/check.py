@@ -36,7 +36,7 @@ CHECK_FUNC_MAP = get_module_functions('core.com.check')
 def loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=True, result=True):
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     check_list = replace_request_data(run_params)
-    check_list = replace_all_func_value(case_logs_obj, faker_function_map, check_list)
+    check_list = replace_all_func_value(case_logs_obj, faker_function_map, check_list, case_params)
 
     for index, check_obj in enumerate(check_list):
         check_act_value = check_obj['act_value']

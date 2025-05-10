@@ -140,7 +140,7 @@ def json_to_dict(json_str):
 
 
 def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]', float_pattern='float[(].*?[)]',
-                           bool_pattern='bool[(].*?[)]', list_pattern='list[(].*?[)]', dict_pattern='dict[(].*?[)]'):
+                           bool_pattern='bool[(].*?[)]', list_pattern='list[(].*[)]', dict_pattern='dict[(].*[)]'):
     """
     解析函数中传入的参数并返回解析后参数的元组
     """
@@ -155,8 +155,12 @@ def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]
                 params_list[index] = ast.literal_eval(int_match[0][4:-1])
             if float_match:
                 params_list[index] = ast.literal_eval(float_match[0][6:-1])
-            if bool_match or list_match or dict_match:
+            if bool_match:
                 params_list[index] = ast.literal_eval(bool_match[0][5:-1])
+            if list_match:
+                params_list[index] = ast.literal_eval(list_match[0][5:-1])
+            if dict_match:
+                params_list[index] = ast.literal_eval(dict_match[0][5:-1])
         except Exception as e:
             _e = traceback.format_exc()
             case_logs_obj.result = CaseRunLog.CaseResult.ERROR
@@ -193,7 +197,7 @@ def replace_func_value(params_class: object, case_logs_obj, value, inner_funcs, 
 
 
 def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params):
-    match_split = match_value[2:-1].split(',')
+    match_split = match_value[2:-1].split('|&|')
     match_func_name = match_split[0]
     match_func_params = str_to_number_and_bool(case_logs_obj, match_split[1:])
     # 函数执行匹配到内部函数
@@ -211,10 +215,10 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params):
     return params_value
 
 
-def replace_all_func_value(case_logs_obj, inner_funcs, params_value, f_pattern=r'f{.*?}'):
+def replace_all_func_value(case_logs_obj, inner_funcs, params_value, case_params, f_pattern=r'f{.*}'):
 
     def inner_replace(match):
-        return str(run_func_return_value(match.group(0), case_logs_obj, inner_funcs))
+        return str(run_func_return_value(match.group(0), case_logs_obj, inner_funcs, case_params))
 
     if isinstance(params_value, str):
         return re.sub(f_pattern, inner_replace, params_value)
@@ -222,7 +226,7 @@ def replace_all_func_value(case_logs_obj, inner_funcs, params_value, f_pattern=r
         return ast.literal_eval(re.sub(f_pattern, inner_replace, str(params_value)))
 
 
-def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*?}'):
+def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*}'):
     """
     设置用户全局变量
     """

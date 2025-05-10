@@ -31,15 +31,15 @@ class ApiModel:
         else:
             self.headers = step['api_headers']
         self.headers = replace_request_data(list_to_dict(self.headers, json_data={}))
-        self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers)
+        self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers, case_params)
         self.params = replace_request_data(list_to_dict(step['api_params'], json_data={}))
-        self.params = replace_all_func_value(case_logs_obj, faker_function_map, self.params)
+        self.params = replace_all_func_value(case_logs_obj, faker_function_map, self.params, case_params)
         self.check = step['check']
         self.json = replace_request_data(step['api_json_tree'])
-        self.json = replace_all_func_value(case_logs_obj, faker_function_map, self.json)
+        self.json = replace_all_func_value(case_logs_obj, faker_function_map, self.json, case_params)
         self.json = list_to_dict(self.json, json_data={} if step['api_json_type'] == 'object' else [])
         self.data = replace_request_data(step['api_data_tree'])
-        self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data)
+        self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data, case_params)
         self.data = list_to_dict(self.data, json_data={} if step['api_data_type'] == 'object' else [])
 
 
@@ -80,7 +80,7 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, exec
     if not isinstance(response_body, str):
         replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
         request_response = replace_request_data(step['api_response_tree'])
-        request_response = replace_all_func_value(case_logs_obj, faker_function_map, request_response)
+        request_response = replace_all_func_value(case_logs_obj, faker_function_map, request_response, case_params)
         json_data = {} if step['api_response_type'] == 'object' else []
         request_response, check_required_list, check_type_list,\
             check_value_list = response_list_to_dict(request_response, json_data, [], [], [])

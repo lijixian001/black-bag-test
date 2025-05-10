@@ -33,6 +33,10 @@ class EnvGlobalParamsSerializers(BaseSerializer):
 
 
 class EnvWebExecutorSerializers(BaseSerializer):
+    type = serializers.IntegerField(error_messages={'required': '请选择执行机类型'})
+    name = serializers.CharField(error_messages={'required': '请输入执行机名称'})
+    url = serializers.CharField(error_messages={'required': '请输入执行机地址'})
+    vnc_url = serializers.CharField(error_messages={'required': '请输入执行机VNC地址'})
 
     class Meta:
         model = EnvWebExecutor

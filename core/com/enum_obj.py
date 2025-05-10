@@ -7,6 +7,7 @@ class ParamsType:
     FLOAT = 'Float'
     BOOL = 'Bool'
     DICT = 'Dict'
+    LIST = "List"
     EleObject = 'EleObject'
 
 
@@ -25,6 +26,7 @@ ParamsTypeMap = {
     str: ParamsType.STRING,
     bool: ParamsType.BOOL,
     dict: ParamsType.DICT,
+    list: ParamsType.LIST,
     ElementSerializers:  ParamsType.EleObject
 
 }

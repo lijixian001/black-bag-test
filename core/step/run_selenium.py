@@ -2,6 +2,7 @@ import os
 import inspect
 import time
 import uuid
+from functools import partial
 
 from selenium import webdriver
 from selenium.webdriver.support.select import Select
@@ -13,11 +14,12 @@ from webdriver_manager.chrome import ChromeDriverManager
 from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant, EnvWebExecutor
 from apps.elements.models import Element
-from core.common import formatter_log, get_function_params
+from core.common import formatter_log, get_function_params, replace_params_class_data, replace_all_func_value
 from core.step_model import StepModel, StepResponse
 from core.common import single_replace_data, set_func_extract, get_function_params
 from core.com.check import loop_assert_by_check_list
 from black_bag import settings
+from core.system_function.faker import faker_function_map
 
 
 class SeleniumBaseAction:
@@ -53,6 +55,17 @@ class SeleniumBaseAction:
         time.sleep(sleep_time)
         self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【sleep】执行成功'),
                                                     'value': f'休眠：{sleep_time}秒'})
+
+    def execute_script(self, obj: ElementSerializers, script: str):
+        """
+        执行js脚本
+        script: 执行的脚本, str, 必填
+        return None
+        """
+        self.__save_png()
+        self.driver.execute_script(script)
+        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【execute_script】执行成功'),
+                                                    'value': f'执行脚本：{script}'})
 
     def wait_element_located(self, obj: ElementSerializers, timeout: int = 5):
         """
@@ -573,6 +586,7 @@ def get_obj_params_value(element_id, env_id):
 
 
 def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, executor_id):
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     keyword = step['keyword']
     step_id = step['id']
     params_list, host = list(), None
@@ -581,7 +595,9 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, exe
             host, obj = get_obj_params_value(params_obj['value'], env_id)
             params_list.append(obj)
         else:
-            params_list.append(params_obj['value'])
+            value = replace_request_data(params_obj['value'])
+            value = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+            params_list.append(value)
 
     if host not in manager_obj.driver_manager and host is not None:
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host, executor_id)
