@@ -1,4 +1,5 @@
 from django_filters import rest_framework
+from django.db.models.expressions import RawSQL
 
 from apps.tests.models import Case, Step, CaseRunLog, Tag
 
@@ -7,10 +8,14 @@ class CaseFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
     module = rest_framework.BaseInFilter(lookup_expr='in')
     tag = rest_framework.BaseInFilter(lookup_expr='in')
+    # type = rest_framework.CharFilter(method='filter_type', field_name='type')
+    #
+    # def filter_type(self, queryset, name, value):
+    #     return queryset.filter(type__contains=[value])
 
     class Meta:
         model = Case
-        fields = ['name', 'module', 'type', 'tag', 'project', 'is_data_factory']
+        fields = ['name', 'module', 'tag', 'project', 'is_data_factory']
 
 
 class TagFilter(rest_framework.FilterSet):

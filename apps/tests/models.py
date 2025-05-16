@@ -2,14 +2,16 @@ from django.db import models
 from utils.base import BaseModel
 
 
+class CaseType:
+    API = 'API'
+    WEB_UI = 'WEB_UI'
+    APP_UI = 'APP_UI'
+
+
 class Case(BaseModel):
 
-    class CaseType(models.IntegerChoices):
-        API = 1, 'API'
-        WEB_UI = 2, 'WEB UI'
-        ANDROID_UI = 3, 'APP UI'
     name = models.CharField(verbose_name='用例名称', max_length=20)
-    type = models.IntegerField(verbose_name='用例类型', default=CaseType.API, choices=CaseType.choices)
+    type = models.JSONField(verbose_name='用例类型', default=[])
     tag = models.ManyToManyField('Tag', help_text='标签')
     is_data_factory = models.BooleanField(default=False, help_text='是否可作为数据工厂', verbose_name='是否可作为数据工厂')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
@@ -49,7 +51,7 @@ class Step(BaseModel):
     api_method = models.CharField(max_length=10, verbose_name='请求方法', help_text='请求方法', null=True, blank=True)
     api_uri = models.CharField(max_length=100, verbose_name='请求uri', help_text='请求uri', null=True, blank=True)
     api_headers = models.JSONField(verbose_name='API的请求头')
-    common_headers = models.BooleanField(verbose_name='是否设为公共请求头', default=False)
+    common_headers = models.BooleanField(verbose_name='是否设置为公共请求头', default=False)
     api_json_type = models.CharField(verbose_name='json请求的根模式', max_length=20, default='object')
     api_json = models.JSONField(verbose_name='API的Json请求体')
     api_json_tree = models.JSONField(verbose_name='APIJson请求体结构树')

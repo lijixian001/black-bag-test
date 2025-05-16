@@ -5,7 +5,7 @@ import traceback
 from typing import List, Callable
 from requests import Session
 from core.step_model import StepModel, StepResponse
-from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
+from apps.tests.models import Case, Step, CaseRunLog, CaseSteps, CaseType
 from apps.tests.serializers import RunCaseSerializer
 from core.system_function.faker import faker_function_map
 from core.common import (
@@ -84,10 +84,10 @@ error_case_filter = {
 }
 
 api_case_filter = {
-    'case__type': Case.CaseType.API
+    'case__type': CaseType.API
 }
 web_ui_case_filter = {
-    'case__type': Case.CaseType.WEB_UI
+    'case__type': CaseType.WEB_UI
 }
 
 api_success_case_filter = api_case_filter | success_case_filter
