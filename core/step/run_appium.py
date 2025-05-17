@@ -485,7 +485,7 @@ def get_obj_params_value(element_id, env_id):
     return env_plant_obj.host, env_plant_obj.activity, data
 
 
-def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, executor_id):
+def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj):
     keyword = step['keyword']
     step_id = step['id']
     params_list, package_name, activity_name = list(), None, None
@@ -498,7 +498,7 @@ def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, execu
 
     if package_name not in manager_obj.driver_manager and package_name is not None:
         manager_obj.driver_manager[package_name] = AppiumBaseAction(case_params, case_logs_obj, package_name,
-                                                                    activity_name, executor_id)
+                                                                    activity_name, manager_obj.app_executor_id)
 
     return_value = appium_func_map[keyword](manager_obj.driver_manager[package_name], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value

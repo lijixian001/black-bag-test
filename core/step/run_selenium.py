@@ -585,7 +585,7 @@ def get_obj_params_value(element_id, env_id):
     return env_plant_obj.host, data
 
 
-def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, executor_id):
+def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     keyword = step['keyword']
     step_id = step['id']
@@ -600,7 +600,7 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, exe
             params_list.append(value)
 
     if host not in manager_obj.driver_manager and host is not None:
-        manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host, executor_id)
+        manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host, manager_obj.web_executor_id)
 
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value

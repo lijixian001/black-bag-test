@@ -52,7 +52,7 @@ def get_api_data(env_id, step, case_params, case_logs_obj):
                     case_params=case_params, case_logs_obj=case_logs_obj, env_headers=env_headers_obj)
 
 
-def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, executor_id):
+def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
 
     api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj)
 
