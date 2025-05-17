@@ -282,11 +282,15 @@ def get_plant_script_action_keys(project_id):
 def case_run(request: Request):
     env_id = request.data.get('env_id')
     case_id = request.data.get('case_id')
-    is_data_factory = request.data.get('is_data_factory')
-    executor_id = request.data.get('executor_id')
-    case_name = run_one_case.delay(env_id, case_id, request.user.id, is_data_factory, executor_id)
-    # case_name = run_one_case(env_id, case_id, request.user.id, is_data_factory, executor_id)
-    return Response(data=f'【{case_name}】 执行中', status=200)
+    run_times = request.data.get('run_times')
+    is_async = request.data.get('is_async')
+    web_executor_id = request.data.get('web_executor_id')
+    app_executor_id = request.data.get('app_executor_id')
+    if is_async:
+        [run_one_case.delay(env_id, case_id, request.user.id, web_executor_id, app_executor_id) for _ in range(run_times)]
+    else:
+        [run_one_case(env_id, case_id, request.user.id, web_executor_id, app_executor_id) for _ in range(run_times)]
+    return Response(data='成功', status=200)
 
 
 @api_view(['POST'])

@@ -5,7 +5,7 @@ from core.step_model import StepModel
 from core.com.check import loop_assert_by_check_list
 
 
-def run_step_user_customize_function(manager_obj, env_id, step, case_params, case_logs_obj, executor_id):
+def run_step_user_customize_function(manager_obj, env_id, step, case_params, case_logs_obj):
     """
     解析并执行用户项目中自定义的用户函数
     """

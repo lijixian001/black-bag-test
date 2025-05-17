@@ -172,6 +172,13 @@ permissions = [
                 'icon': 'Coin',
                 'parent': 1,
             },
+            {
+                'name': '造数列表',
+                'level': 2,
+                'path': '/test/factory',
+                'icon': 'Printer',
+                'parent': 1
+            },
         ]
     },
     {
@@ -209,22 +216,6 @@ permissions = [
                 'level': 2,
                 'path': '/report/list',
                 'icon': 'PieChart',
-                'parent': 1
-             },
-        ]
-    },
-    {
-        'name': '数据工厂',
-        'level': 1,
-        'path': 'factory',
-        'icon': 'TrendCharts',
-        'parent': 0,
-        'children': [
-            {
-                'name': '造数列表',
-                'level': 2,
-                'path': '/factory/list',
-                'icon': 'Printer',
                 'parent': 1
              },
         ]

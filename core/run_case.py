@@ -47,6 +47,12 @@ class SessionDriverManage:
         self.session_manager = {}
         self.common_headers = {}
         self.driver_manager = {}
+        self.web_executor_id = None
+        self.app_executor_id = None
+
+    def add_executor_ids(self, web_executor_id, app_executor_id):
+        self.web_executor_id = web_executor_id
+        self.app_executor_id = app_executor_id
 
     def add_session_manager(self, host):
         if host not in self.session_manager:
@@ -187,13 +193,13 @@ def step_type_function(step_type, com_step_type):
         return step_type_map.get(step_type)
 
 
-def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor_id):
+def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
     """
     执行一个测试步骤
     """
     # 获取步骤类型
     step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), manager_obj, env_id,
-                                      step, case_params, case_logs_obj, executor_id)
+                                      step, case_params, case_logs_obj)
     # 判断是否执行该步骤
     if not step['is_run']:
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'step.is_run=False'), 'value': '该步骤已跳过'})
@@ -225,7 +231,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor
 
 
 @shared_task(bind=True)
-def run_one_case(self, env_id: int, case_id: int, user_id: int, is_data_factory, executor_id, report_id=0, rerun_times=0):
+def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id, report_id=0, rerun_times=0):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -236,6 +242,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, is_data_factory,
     run_start_time = time.time()
     case = Case.objects.all().get(id=case_id)
     manager_obj = SessionDriverManage()  # 管理不同微服务的接口Session和浏览器Driver对象
+    manager_obj.add_executor_ids(web_executor_id, app_executor_id)
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS
@@ -243,7 +250,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, is_data_factory,
     case_log_info = []
     case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
                                time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
-                               is_data_factory=True if is_data_factory else False)
+                               is_data_factory=case.is_data_factory)
     save_test_log(run_start_time, case_logs_obj)
 
     # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
@@ -293,7 +300,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, is_data_factory,
             case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
             case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
             set_step_params(case_params, case_logs_obj, step, faker_function_map)
-            run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, executor_id)
+            run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
             # 判断步骤是否继续执行还是停止
             if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
                 if step['fail_is_continue']:
@@ -428,8 +435,9 @@ def run_suite(env_id, suite_id, user_id):
 
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases):
-    task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id, is_data_factory=False,
-                               executor_id=suite_obj.web_executor.id, report_id=report_obj.id,
+    task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id,
+                               web_executor_id=suite_obj.web_executor.id,
+                               app_executor_id=suite_obj.web_executor.id, report_id=report_obj.id,
                                rerun_times=suite_obj.rerun_times) for case_id in cases]
 
     group_result = group(task_set).apply_async()

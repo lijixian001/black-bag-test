@@ -95,26 +95,23 @@ class CaseSerializer(BaseSerializer):
         return CaseRunLog.objects.filter(is_delete=False, is_data_factory=True, case_id=obj.id).count()
 
     def get_all_run_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, case_id=obj.id, is_data_factory=False).count()
+        return CaseRunLog.objects.filter(is_delete=False, case_id=obj.id).count()
 
     def get_all_success_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.SUCCESS, case_id=obj.id,
-                                         is_data_factory=False).count()
+        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.SUCCESS, case_id=obj.id).count()
 
     def get_all_fail_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.FAIL, case_id=obj.id,
-                                         is_data_factory=False).count()
+        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.FAIL, case_id=obj.id).count()
 
     def get_all_error_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.ERROR, case_id=obj.id,
-                                         is_data_factory=False).count()
+        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.ERROR, case_id=obj.id).count()
 
 
 class CaseDetailSerializer(BaseSerializer):
     name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
     params = serializers.JSONField(required=False)
     # tag = serializers.CharField(many=True, read_only=True, source='tag')
-    type = serializers.IntegerField(error_messages={'invalid': '用例类型不能为空'})
+    # type = serializers.IntegerField(error_messages={'invalid': '用例类型不能为空'})
     module_name = serializers.CharField(source='module.name', read_only=True)
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     type_name = serializers.CharField(source='get_type_display', read_only=True)
@@ -149,7 +146,7 @@ class RunCaseSerializer(BaseSerializer):
     name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
     params = serializers.JSONField(required=False)
     # tag = serializers.CharField(many=True, read_only=True, source='tag')
-    type = serializers.IntegerField(error_messages={'invalid': '用例类型不能为空'})
+    # type = serializers.IntegerField(error_messages={'invalid': '用例类型不能为空'})
     module_name = serializers.CharField(source='module.name', read_only=True)
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     type_name = serializers.CharField(source='get_type_display', read_only=True)
