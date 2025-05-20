@@ -167,12 +167,15 @@ class CaseStepsSerializer(BaseSerializer):
 class CaseRunLogsSerializers(BaseSerializer):
 
     result_value = serializers.CharField(source='get_result_display', read_only=True)
-    case_type = serializers.CharField(source='case.get_type_display', read_only=True)
+    case_type = serializers.SerializerMethodField()
     case_module = serializers.CharField(source='case.module.name', read_only=True)
     case_plant = serializers.CharField(source='case.module.plant.name', read_only=True)
     case_name = serializers.CharField(source='case.name', read_only=True)
     env_name = serializers.CharField(source='env.name', read_only=True)
     tag_name = TagNameSerializer(many=True, read_only=True, source='case.tag')
+
+    def get_case_type(self, obj):
+        return '/'.join(obj.case.type)
 
     class Meta:
         model = CaseRunLog

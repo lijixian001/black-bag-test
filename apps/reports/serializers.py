@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 class ReportSerializer(BaseSerializer):
 
+    suite_name = serializers.CharField(source='suite.name', read_only=True)
     success_percent = serializers.SerializerMethodField()
     error_percent = serializers.SerializerMethodField()
     fail_percent = serializers.SerializerMethodField()
@@ -13,13 +14,22 @@ class ReportSerializer(BaseSerializer):
     tags = serializers.SerializerMethodField()
 
     def get_success_percent(self, obj):
-        return round((obj.success_case_number / obj.all_case_number) * 100, 2)
+        if obj.all_case_number:
+            return round((obj.success_case_number / obj.all_case_number) * 100, 2)
+        else:
+            return 0
 
     def get_error_percent(self, obj):
-        return round((obj.error_case_number / obj.all_case_number) * 100, 2)
+        if obj.all_case_number:
+            return round((obj.error_case_number / obj.all_case_number) * 100, 2)
+        else:
+            return 0
 
     def get_fail_percent(self, obj):
-        return round((obj.fail_case_number / obj.all_case_number) * 100, 2)
+        if obj.all_case_number:
+            return round((obj.fail_case_number / obj.all_case_number) * 100, 2)
+        else:
+            return 0
 
     def get_modules(self, obj):
         return obj.detail['module'].values()

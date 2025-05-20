@@ -36,8 +36,13 @@ class EnvWebExecutor(BaseModel):
         Hub = 2, 'Hub'
         Node = 3, 'Node'
 
+    class ExecutorStatus(models.IntegerChoices):
+        Enable = 1, '启用'
+        Disable = 2, '禁用'
+
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='执行机名称', max_length=50)
+    status = models.IntegerField(verbose_name='状态', default=ExecutorStatus.Enable, choices=ExecutorStatus.choices)
     url = models.URLField(verbose_name='执行机地址')
     vnc_url = models.URLField(verbose_name='vnc地址')
     type = models.IntegerField(verbose_name='执行机类型', default=ExecutorType.StandAlone, choices=ExecutorType.choices)
@@ -54,8 +59,13 @@ class EnvAppExecutor(BaseModel):
         Android = 1, 'Android'
         iOS = 2, 'iOS'
 
+    class ExecutorStatus(models.IntegerChoices):
+        Enable = 1, '启用'
+        Disable = 2, '禁用'
+
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     platform_name = models.IntegerField(default=DeviceType.Android, choices=DeviceType.choices)
+    status = models.IntegerField(verbose_name='状态', default=ExecutorStatus.Enable, choices=ExecutorStatus.choices)
     platform_version = models.CharField(verbose_name='系统版本号', max_length=10)
     device_name = models.CharField(verbose_name='设备名称', max_length=50, unique=True)
     hub_url = models.URLField(verbose_name='hub执行地址')

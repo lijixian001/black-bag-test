@@ -8,7 +8,6 @@ class Suite(BaseModel):
 
     type = models.JSONField(verbose_name='套件类型', default=list)
     name = models.CharField(verbose_name='套件名称', max_length=50)
-    is_multi = models.BooleanField(verbose_name='是否多任务并发执行', default=False)
     rerun_times = models.IntegerField(verbose_name='批跑用例失败重试次数', default=0)
     web_executor = models.ForeignKey('envs.EnvWebExecutor', verbose_name='所属web执行器节点', on_delete=models.DO_NOTHING, null=True, blank=True, default=None)
     app_executor = models.ForeignKey('envs.EnvAppExecutor', verbose_name='所属app执行器节点', on_delete=models.DO_NOTHING, null=True, blank=True, default=None)

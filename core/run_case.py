@@ -3,6 +3,8 @@ import json
 import re
 import traceback
 from typing import List, Callable
+from django.db.models import F, Value, CharField
+from django.db.models.functions import Concat
 from requests import Session
 from core.step_model import StepModel, StepResponse
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps, CaseType
@@ -104,12 +106,24 @@ ui_fail_case_filter = web_ui_case_filter | fail_case_filter
 ui_error_case_filter = web_ui_case_filter | error_case_filter
 
 
-def get_cases_by_type(project_id, value):
+def get_cases_by_type(project_id, case_types: list):
     """
     通过用例类型获取用例ID集合
     """
-    return set(Case.objects.all().filter(project=project_id,
-                                         type=value, is_delete=False).values_list('id', flat=True))
+    cases = set()
+    for case_type in case_types:
+        cases = cases.union(set(
+            Case.objects.annotate(
+                type_str=Concat(Value(",", output_field=CharField()), F("type"),
+                                Value(",", output_field=CharField()), output_field=CharField())  # 变成 ",type1,type2,"
+            ).filter(
+                project=project_id,
+                type_str__contains=case_type,  # 确保精确匹配
+                is_delete=False,
+                is_data_factory=False,
+            ).values_list('id', flat=True)
+        ))
+    return cases
 
 
 def get_cases_by_module(project_id, value):
@@ -231,7 +245,8 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
 
 
 @shared_task(bind=True)
-def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id, report_id=0, rerun_times=0):
+def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id,
+                 report_id=0, rerun_times=0, is_async=False):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -319,9 +334,8 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
     finally:
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
-        if report_id:
-            if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
-                self.retry(countdown=3, max_retries=rerun_times)
+        if report_id and is_async and case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
+            self.retry(countdown=3, max_retries=rerun_times)
 
 
 # 统计已执行完用例的情况
@@ -422,33 +436,47 @@ def count_report_info(case_obj, report_obj: Report):
 
 
 @shared_task
-def run_suite(env_id, suite_id, user_id):
+def run_suite(env_id, suite_id, user_id, report_name, is_async):
     env_name = Env.objects.all().get(id=env_id).name
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
-    report_obj = Report.objects.create(name=suite_obj.name, all_case_number=len(cases), project=suite_obj.project,
+    report_obj = Report.objects.create(name=report_name, all_case_number=len(cases), project=suite_obj.project,
                                        create_by_id=user_id, update_by_id=user_id, run_env_name=env_name,
                                        suite=suite_obj,
                                        detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
                                                'module': {}, 'tag': {}})
-    run_many_case(env_id, user_id, report_obj, suite_obj, cases)
+    run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async)
 
 
-def run_many_case(env_id, user_id, report_obj, suite_obj, cases):
-    task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id,
-                               web_executor_id=suite_obj.web_executor.id,
-                               app_executor_id=suite_obj.web_executor.id, report_id=report_obj.id,
-                               rerun_times=suite_obj.rerun_times) for case_id in cases]
+def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
+    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
+    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
+    if is_async:
+        task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id,
+                                   web_executor_id=web_executor_id,
+                                   app_executor_id=app_executor_id, report_id=report_obj.id,
+                                   rerun_times=suite_obj.rerun_times, is_async=True) for case_id in cases]
 
-    group_result = group(task_set).apply_async()
+        group_result = group(task_set).apply_async()
 
-    while not group_result.ready():
-        time.sleep(5)  # 每隔 5 秒检查一次
+        while not group_result.ready():
+            time.sleep(5)  # 每隔 5 秒检查一次
+            get_all_type_case_number(report_obj)
+
         get_all_type_case_number(report_obj)
-
-    get_all_type_case_number(report_obj)
-    for case_id in cases:
-        case_obj = Case.objects.get(id=case_id)
-        count_report_info(case_obj, report_obj)
+        for case_id in cases:
+            case_obj = Case.objects.get(id=case_id)
+            count_report_info(case_obj, report_obj)
+        else:
+            report_obj.save()
     else:
-        report_obj.save()
+        for case_id in cases:
+            run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, web_executor_id=web_executor_id,
+                         app_executor_id=app_executor_id, report_id=report_obj.id, rerun_times=suite_obj.rerun_times)
+            get_all_type_case_number(report_obj)
+            case_obj = Case.objects.get(id=case_id)
+            count_report_info(case_obj, report_obj)
+
+        else:
+            report_obj.save()
+
