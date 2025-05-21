@@ -6,6 +6,7 @@ from apps.envs.models import (
     Plant,
     EnvPlant,
     EnvDb,
+    Db,
     EnvService,
     Module,
     Page,
@@ -58,6 +59,13 @@ class ServiceSerializers(BaseSerializer):
         fields = '__all__'
 
 
+class DbSerializers(BaseSerializer):
+
+    class Meta:
+        model = Db
+        fields = '__all__'
+
+
 class HeadersSerializers(BaseSerializer):
     service_name = serializers.CharField(source='service.name', read_only=True)
 
@@ -81,6 +89,16 @@ class EnvServiceSerializers(BaseSerializer):
         model = EnvService
         fields = ['env_name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
                   'env', 'service', 'host']
+
+
+class EnvDbSerializers(BaseSerializer):
+    env_name = serializers.CharField(source='env.name', read_only=True)
+    db_name = serializers.CharField(source='db.name', read_only=True)
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
+
+    class Meta:
+        model = EnvDb
+        fields = '__all__'
 
 
 class PlantSerializers(BaseSerializer):

@@ -6,6 +6,7 @@ from utils.base_view import BaseModelViewSet
 from apps.envs.models import (
     Env,
     EnvGlobalParams,
+    Db,
     EnvDb,
     EnvPlant,
     EnvService,
@@ -30,7 +31,9 @@ from apps.envs.serializers import (
     ModuleSerializers,
     PageSerializers,
     EnvWebExecutorSerializers,
-    EnvAppExecutorSerializers
+    EnvAppExecutorSerializers,
+    DbSerializers,
+    EnvDbSerializers
 )
 from apps.envs.filters import (
     EnvFilter,
@@ -43,7 +46,9 @@ from apps.envs.filters import (
     ModuleFilter,
     PageFilter,
     EnvWebExecutorFilter,
-    EnvAppExecutorFilter
+    EnvAppExecutorFilter,
+    DbFilter,
+    EnvDbFilter
 )
 
 
@@ -86,6 +91,12 @@ class ServiceViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = ServiceFilter
 
+class DbViewSet(BaseModelViewSet):
+    serializer_class = DbSerializers
+    queryset = Db.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = DbFilter
 
 class HeadersViewSet(BaseModelViewSet):
     serializer_class = HeadersSerializers
@@ -101,6 +112,14 @@ class EnvServiceViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = EnvServiceFilter
+
+
+class EnvDbViewSet(BaseModelViewSet):
+    serializer_class = EnvDbSerializers
+    queryset = EnvDb.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = EnvDbFilter
 
 
 class PlantViewSet(BaseModelViewSet):

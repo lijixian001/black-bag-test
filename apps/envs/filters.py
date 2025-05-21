@@ -3,6 +3,8 @@ from django_filters import rest_framework
 from apps.envs.models import (
     Env,
     Service,
+    Db,
+    EnvDb,
     EnvService,
     Plant,
     EnvPlant,
@@ -56,6 +58,13 @@ class ServiceFilter(rest_framework.FilterSet):
         model = Service
         fields = '__all__'
 
+class DbFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = Db
+        fields = '__all__'
+
 
 class HeadersFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
@@ -71,6 +80,15 @@ class EnvServiceFilter(rest_framework.FilterSet):
 
     class Meta:
         model = EnvService
+        fields = '__all__'
+
+
+class EnvDbFilter(rest_framework.FilterSet):
+    host = rest_framework.CharFilter(lookup_expr='contains')
+    project = rest_framework.CharFilter(field_name='env__project')
+
+    class Meta:
+        model = EnvDb
         fields = '__all__'
 
 

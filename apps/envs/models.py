@@ -159,8 +159,8 @@ class Page(BaseModel):
 class EnvDb(BaseModel):
 
     class SQLType(models.IntegerChoices):
-        MYSQL = 1, 'mysql'
-        POSTGRESQL = 2, 'postgresql'
+        MYSQL = 1, 'MySQL'
+        POSTGRESQL = 2, 'PostgreSQL'
     env = models.ForeignKey(Env, on_delete=models.CASCADE, verbose_name='所属环境')
     db = models.ForeignKey('Db', on_delete=models.CASCADE, verbose_name='所属数据库')
     host = models.CharField(verbose_name='数据库地址', max_length=30)
@@ -177,6 +177,7 @@ class EnvDb(BaseModel):
 
 
 class Db(BaseModel):
+    project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     name = models.CharField(verbose_name='数据库名称', max_length=20)
 
     class Meta:
