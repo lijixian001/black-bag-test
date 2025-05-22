@@ -6,6 +6,8 @@ from typing import List, Callable
 from django.db.models import F, Value, CharField
 from django.db.models.functions import Concat
 from requests import Session
+
+from core.step.run_sql import run_step_sql
 from core.step_model import StepModel, StepResponse
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps, CaseType
 from apps.tests.serializers import RunCaseSerializer
@@ -77,6 +79,7 @@ class StepType:
     Appium = 7  # Appium 类型的步骤
     ComStep = 3  # 用户定义的公共步骤
     UserCustomizeScript = 4  # 用户定义一次性脚本
+    SQL = 8 # mysql和postgresql操作
 
 
 success_case_filter = {
@@ -196,7 +199,8 @@ step_type_map = {
     StepType.Selenium: run_step_selenium,
     StepType.Appium: run_step_appium,
     StepType.UserCustomizeScript: run_python_script,
-    StepType.ComStep: False
+    StepType.ComStep: False,
+    StepType.SQL: run_step_sql,
 }
 
 

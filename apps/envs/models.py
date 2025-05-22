@@ -166,7 +166,7 @@ class EnvDb(BaseModel):
     host = models.CharField(verbose_name='数据库地址', max_length=30)
     username = models.CharField(verbose_name='数据库用户名', max_length=20)
     password = models.CharField(verbose_name='数据库密码', max_length=20)
-    port = models.CharField(verbose_name='数据库端口号', max_length=20)
+    port = models.IntegerField(verbose_name='数据库端口号')
     name = models.CharField(verbose_name='连接的数据库名', max_length=20)
     type = models.IntegerField(verbose_name='数据库类型', choices=SQLType.choices, default=SQLType.MYSQL)
 

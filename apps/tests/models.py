@@ -46,6 +46,7 @@ class CaseSteps(BaseModel):
 class Step(BaseModel):
     desc = models.CharField(verbose_name='步骤描述', max_length=100)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    database_name = models.ForeignKey('envs.Db', on_delete=models.PROTECT, null=True, blank=True)
     step_active_tab = models.CharField(max_length=30, help_text='测试步骤默认的Tab页')
     is_run = models.BooleanField(default=True, help_text='是否执行该步骤', verbose_name='是否执行该步骤')
     fail_is_continue = models.BooleanField(verbose_name='步骤执行失败是否继续下一步并忽略失败', default=False)
