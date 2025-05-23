@@ -63,7 +63,10 @@ class CaseViewSet(BaseModelViewSet):
                 continue
             case_id = response.data['id']
             step_id = response.data['step'][index]['id']
-            case_steps_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False)
+            case_steps_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id)
+            if case_steps_obj.is_delete:
+                del response.data['step'][index]
+                continue
             response.data['step'][index]['step_index'] = case_steps_obj.step_index
             response.data['step'][index]['step_params'] = case_steps_obj.step_params
             response.data['step'][index]['case_step_id'] = case_steps_obj.id

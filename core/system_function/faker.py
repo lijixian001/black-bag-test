@@ -1,12 +1,35 @@
-import string
-import random
-import time
 import inspect
-from core.common import get_module_functions
+import base64
+
 from faker import Faker
+from Crypto.Cipher import PKCS1_v1_5
+from core.common import get_module_functions
+from Crypto.PublicKey import RSA
 
 
 _faker = Faker('zh-CN')
+
+
+def faker_encrypt_pwd(password: str ='pwd', base64_key: str ='key'):
+    """
+    函数作用: aes加密算法
+    函数参数名: password, 默认值: pwd, 入数类型: str
+    函数参数名: base64_key, 默认值: key, 入数类型: str
+    返回值类型: Str, 返回值样式: 1
+    """
+    base64_key = base64_key.strip()
+    print(base64_key, 'tests')
+    key_der = base64.b64decode(base64_key)
+    pem_key = (
+            "-----BEGIN PUBLIC KEY-----\n" +
+            base64.b64encode(key_der).decode('utf-8') + "\n" +
+            "-----END PUBLIC KEY-----"
+    )
+    key = RSA.import_key(pem_key)
+    cipher = PKCS1_v1_5.new(key)
+    encrypted = cipher.encrypt(password.encode('utf-8'))
+
+    return base64.b64encode(encrypted).decode('utf-8')
 
 
 def faker_random_digit():

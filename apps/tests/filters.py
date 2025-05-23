@@ -31,7 +31,7 @@ class StepFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Step
-        fields = ['desc', 'type']
+        fields = ['desc', 'type', 'project']
 
 
 class CaseRunLogsFilter(rest_framework.FilterSet):
