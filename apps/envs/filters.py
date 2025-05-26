@@ -11,6 +11,7 @@ from apps.envs.models import (
     Module,
     Page,
     Headers,
+    Cookies,
     EnvGlobalParams,
     EnvWebExecutor,
     EnvAppExecutor
@@ -58,6 +59,7 @@ class ServiceFilter(rest_framework.FilterSet):
         model = Service
         fields = '__all__'
 
+
 class DbFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
 
@@ -71,6 +73,14 @@ class HeadersFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Headers
+        fields = ['name', 'project']
+
+
+class CookiesFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = Cookies
         fields = ['name', 'project']
 
 

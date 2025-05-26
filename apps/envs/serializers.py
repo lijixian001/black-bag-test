@@ -11,6 +11,7 @@ from apps.envs.models import (
     Module,
     Page,
     Headers,
+    Cookies,
     EnvWebExecutor,
     EnvAppExecutor
 )
@@ -79,6 +80,23 @@ class HeadersSerializers(BaseSerializer):
         if not self.instance:
             if Headers.objects.filter(service=value).exists():
                 raise serializers.ValidationError("该服务下已经存在通用请求体")
+        return value
+
+
+class CookiesSerializers(BaseSerializer):
+    plant_name = serializers.CharField(source='plant.name', read_only=True)
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
+
+    class Meta:
+        model = Cookies
+        fields = ['name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
+                  'value', 'plant', 'project', 'type_name', 'type']
+
+    def validate_service(self, value):
+        # 检查service是否已经在Headers表中存在
+        if not self.instance:
+            if Cookies.objects.filter(service=value).exists():
+                raise serializers.ValidationError("该服务下已经存在Cookies")
         return value
 
 

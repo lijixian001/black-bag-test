@@ -122,6 +122,23 @@ class Headers(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class Cookies(BaseModel):
+    class CookieType(models.IntegerChoices):
+        Cookie = 1, 'Cookie'
+        Session = 2, 'Session'
+        LocalStorage = 3, 'LocalStorage'
+    project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
+    plant = models.ForeignKey('envs.Plant', verbose_name='所属平台的', on_delete=models.PROTECT)
+    type = models.IntegerField(verbose_name='类型', default=CookieType.Cookie, choices=CookieType.choices)
+    name = models.CharField(verbose_name='cookies名称', max_length=20)
+    value = models.JSONField(verbose_name='cookies名称值')
+
+    class Meta:
+        db_table = 'tb_cookies'
+        verbose_name = '后端cookies配置'
+        verbose_name_plural = verbose_name
+
+
 class Plant(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     name = models.CharField(verbose_name='平台名称', max_length=20)

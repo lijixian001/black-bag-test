@@ -15,6 +15,7 @@ from apps.envs.models import (
     Module,
     Page,
     Headers,
+    Cookies,
     EnvWebExecutor,
     EnvAppExecutor
 )
@@ -24,6 +25,7 @@ from apps.envs.serializers import (
     EnvSerializers,
     EnvGlobalParamsSerializers,
     HeadersSerializers,
+    CookiesSerializers,
     ServiceSerializers,
     EnvServiceSerializers,
     PlantSerializers,
@@ -45,6 +47,7 @@ from apps.envs.filters import (
     EnvPlantFilter,
     ModuleFilter,
     PageFilter,
+    CookiesFilter,
     EnvWebExecutorFilter,
     EnvAppExecutorFilter,
     DbFilter,
@@ -91,6 +94,7 @@ class ServiceViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = ServiceFilter
 
+
 class DbViewSet(BaseModelViewSet):
     serializer_class = DbSerializers
     queryset = Db.objects.all()
@@ -98,12 +102,21 @@ class DbViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = DbFilter
 
+
 class HeadersViewSet(BaseModelViewSet):
     serializer_class = HeadersSerializers
     queryset = Headers.objects.all()
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = HeadersFilter
+
+
+class CookiesViewSet(BaseModelViewSet):
+    serializer_class = CookiesSerializers
+    queryset = Cookies.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = CookiesFilter
 
 
 class EnvServiceViewSet(BaseModelViewSet):

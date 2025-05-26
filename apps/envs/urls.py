@@ -16,6 +16,7 @@ route.register('env_plant', views.EnvPlantViewSet)
 route.register('module', views.ModuleViewSet)
 route.register('page', views.PageViewSet)
 route.register('header', views.HeadersViewSet)
+route.register('cookie', views.CookiesViewSet)
 route.register('web_executor', views.EnvWebExecutorViewSet)
 route.register('app_executor', views.EnvAppExecutorViewSet)
 
