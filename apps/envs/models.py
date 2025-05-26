@@ -20,7 +20,7 @@ class EnvGlobalParams(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='变量名称', max_length=50)
-    value = models.CharField(verbose_name='变量值', max_length=200)
+    value = models.TextField(verbose_name='变量值')
     remark = models.CharField(verbose_name='变量备注', max_length=200, null=True)
 
     class Meta:

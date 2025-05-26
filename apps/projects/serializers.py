@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.db.models import Count
-
+from django.db.models import F, Value, CharField
+from django.db.models.functions import Concat
 from .models import Project, ProjectAppeal
 from utils.base import BaseSerializer
 from apps.users.models import User
@@ -68,10 +69,24 @@ class ProjectSerializer(BaseSerializer):
         return obj.step_set.filter(is_delete=False).count()
 
     def get_ui_case_number(self, obj):
-        return obj.case_set.filter(is_delete=False, type=2).count()
+        return obj.case_set.annotate(
+            type_str=Concat(Value(",", output_field=CharField()), F("type"),
+                            Value(",", output_field=CharField()), output_field=CharField())  # 变成 ",type1,type2,"
+        ).filter(
+            type_str__contains='WEB_UI',  # 确保精确匹配
+            is_delete=False,
+            is_data_factory=False,
+        ).count()
 
     def get_api_case_number(self, obj):
-        return obj.case_set.filter(is_delete=False, type=1).count()
+        return obj.case_set.annotate(
+                type_str=Concat(Value(",", output_field=CharField()), F("type"),
+                                Value(",", output_field=CharField()), output_field=CharField())  # 变成 ",type1,type2,"
+            ).filter(
+                type_str__contains='API',  # 确保精确匹配
+                is_delete=False,
+                is_data_factory=False,
+            ).count()
 
     def get_case_number(self, obj):
         return obj.case_set.filter(is_delete=False).count()

@@ -26,12 +26,15 @@ class ApiModel:
         self.host = host
         self.url = replace_request_data(url)
         self.method = method
-        if env_headers is not None:
-            self.headers = step['api_headers'] + env_headers.value
-        else:
-            self.headers = step['api_headers']
+        self.headers = step['api_headers']
         self.headers = replace_request_data(list_to_dict(self.headers, json_data={}))
         self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers, case_params)
+        if env_headers is not None:
+            self.com_headers = env_headers.value
+            self.com_headers = replace_request_data(list_to_dict(self.com_headers, json_data={}))
+            self.com_headers = replace_all_func_value(case_logs_obj, faker_function_map, self.com_headers, case_params)
+            self.com_headers.update(self.headers)
+            self.headers = self.com_headers
         self.params = replace_request_data(list_to_dict(step['api_params'], json_data={}))
         self.params = replace_all_func_value(case_logs_obj, faker_function_map, self.params, case_params)
         self.check = step['check']

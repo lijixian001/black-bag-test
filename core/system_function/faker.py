@@ -18,7 +18,6 @@ def faker_encrypt_pwd(password: str ='pwd', base64_key: str ='key'):
     返回值类型: Str, 返回值样式: 1
     """
     base64_key = base64_key.strip()
-    print(base64_key, 'tests')
     key_der = base64.b64decode(base64_key)
     pem_key = (
             "-----BEGIN PUBLIC KEY-----\n" +

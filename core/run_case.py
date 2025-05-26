@@ -306,6 +306,9 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             continue
         step_id = case_data['step'][index]['id']
         case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_data['id'])
+        if case_step_obj.is_delete:
+            del case_data['step'][index]
+            continue
         case_data['step'][index]['step_index'] = case_step_obj.step_index
         case_data['step'][index]['step_params'] = case_step_obj.step_params
     case_data['step'].sort(key=lambda x: x['step_index'])
