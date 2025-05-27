@@ -1,9 +1,17 @@
 import os
 import inspect
 import time
+import json
 import uuid
 from functools import partial
-
+from core.common import (
+    formatter_log,
+    extract_by_jsonpath,
+    replace_params_class_data,
+    json_to_dict,
+    list_to_dict,
+    replace_all_func_value,
+)
 from selenium import webdriver
 from selenium.webdriver.support.select import Select
 from selenium.webdriver.chrome.service import Service as ChromeService
@@ -12,7 +20,7 @@ from selenium.webdriver.support.wait import WebDriverWait
 from selenium.webdriver.support import expected_conditions
 from webdriver_manager.chrome import ChromeDriverManager
 from apps.elements.serializers import ElementSerializers
-from apps.envs.models import EnvPlant, EnvWebExecutor
+from apps.envs.models import EnvPlant, EnvWebExecutor, Cookies
 from apps.elements.models import Element
 from core.common import formatter_log, get_function_params, replace_params_class_data, replace_all_func_value
 from core.step_model import StepModel, StepResponse
@@ -24,19 +32,43 @@ from core.system_function.faker import faker_function_map
 
 class SeleniumBaseAction:
 
-    def __init__(self, case_params: object, case_logs_obj: object, host, executor_id):
+    def __init__(self, case_params: object, case_logs_obj: object, host, executor_id, plant_id):
 
         executor_obj = EnvWebExecutor.objects.get(id=executor_id)
         chrome_options = webdriver.ChromeOptions()
         # chrome_options.add_argument('--no-sandbox')
         # if executor_obj.type != EnvWebExecutor.ExecutorType.StandAlone:
         #     chrome_options.add_argument('--headless')
-
+        self.plant_id = plant_id
         self.driver = webdriver.Remote(command_executor=executor_obj.url, options=chrome_options)
         self.driver.maximize_window()
         self.case_params = case_params
         self.case_logs_obj = case_logs_obj
         self.host = host
+        self.__deal_cookies()
+
+    def __deal_cookies(self):
+        self.driver.get(self.host)
+        env_cookie_query = Cookies.objects.filter(plant=self.plant_id, is_delete=False)
+        env_cookie_obj = env_cookie_query[0] if env_cookie_query else None
+        replace_request_data = partial(replace_params_class_data, self.case_params, self.case_logs_obj)
+        cookie_values = replace_request_data(list_to_dict(env_cookie_obj.value, json_data={}))
+        cookie_values = replace_all_func_value(self.case_logs_obj, faker_function_map, cookie_values, self.case_params)
+
+        if env_cookie_obj.type == Cookies.CookieType.Cookie:
+            self.driver.add_cookie(cookie_values)
+        elif env_cookie_obj.type == Cookies.CookieType.Session:
+            for session_key, session_value in cookie_values.items():
+                if isinstance(session_value, dict) or isinstance(session_value, list):
+                    session_value = json.dumps(session_value)
+                self.driver.execute_script("sessionStorage.setItem(arguments[0], arguments[1]);",
+                                           session_key, session_value)
+        else:
+            for local_key, local_value in cookie_values.items():
+                if isinstance(local_value, dict) or isinstance(local_value, list):
+                    local_value = json.dumps(local_value)
+                self.driver.execute_script("localStorage.setItem(arguments[0], arguments[1]);",
+                                           local_key, local_value)
 
     @staticmethod
     def __text(obj):
@@ -581,8 +613,9 @@ selenium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().
 
 def get_obj_params_value(element_id, env_id):
     data = ElementSerializers(Element.objects.all().get(id=element_id, is_delete=False)).data
-    env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=data.get('plant_id'), is_delete=False)
-    return env_plant_obj.host, data
+    plant_id = data.get('plant_id')
+    env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=plant_id, is_delete=False)
+    return env_plant_obj.host, data, plant_id
 
 
 def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
@@ -592,7 +625,7 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
     params_list, host = list(), None
     for params_obj in step['func_params']:
         if params_obj['type'] == 'EleObject':
-            host, obj = get_obj_params_value(params_obj['value'], env_id)
+            host, obj, plant_id = get_obj_params_value(params_obj['value'], env_id)
             params_list.append(obj)
         else:
             value = replace_request_data(params_obj['value'])
@@ -600,7 +633,8 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
             params_list.append(value)
 
     if host not in manager_obj.driver_manager and host is not None:
-        manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host, manager_obj.web_executor_id)
+        manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host,
+                                                              manager_obj.web_executor_id, plant_id)
 
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value

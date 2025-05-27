@@ -34,7 +34,7 @@ class Element(BaseModel):
 
     project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
     page = models.ForeignKey('envs.Page', on_delete=models.PROTECT)
-    name = models.CharField(verbose_name='元素名称', max_length=20, unique=True, error_messages={'unique': '元素名称已存在'})
+    name = models.CharField(verbose_name='元素名称', max_length=20)
     type = models.CharField(verbose_name='元素类型', default='web', max_length=20)
     by = models.CharField(verbose_name='元素定位方式', choices=ByChoice.choices, default=ByChoice.XPATH, max_length=50)
     value = models.CharField(verbose_name='元素定位值', max_length=200)
