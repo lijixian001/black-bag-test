@@ -45,30 +45,29 @@ class SeleniumBaseAction:
         self.case_params = case_params
         self.case_logs_obj = case_logs_obj
         self.host = host
-        self.__deal_cookies()
 
     def __deal_cookies(self):
-        self.driver.get(self.host)
         env_cookie_query = Cookies.objects.filter(plant=self.plant_id, is_delete=False)
         env_cookie_obj = env_cookie_query[0] if env_cookie_query else None
-        replace_request_data = partial(replace_params_class_data, self.case_params, self.case_logs_obj)
-        cookie_values = replace_request_data(list_to_dict(env_cookie_obj.value, json_data={}))
-        cookie_values = replace_all_func_value(self.case_logs_obj, faker_function_map, cookie_values, self.case_params)
+        if env_cookie_obj:
+            replace_request_data = partial(replace_params_class_data, self.case_params, self.case_logs_obj)
+            cookie_values = replace_request_data(list_to_dict(env_cookie_obj.value, json_data={}))
+            cookie_values = replace_all_func_value(self.case_logs_obj, faker_function_map, cookie_values, self.case_params)
 
-        if env_cookie_obj.type == Cookies.CookieType.Cookie:
-            self.driver.add_cookie(cookie_values)
-        elif env_cookie_obj.type == Cookies.CookieType.Session:
-            for session_key, session_value in cookie_values.items():
-                if isinstance(session_value, dict) or isinstance(session_value, list):
-                    session_value = json.dumps(session_value)
-                self.driver.execute_script("sessionStorage.setItem(arguments[0], arguments[1]);",
-                                           session_key, session_value)
-        else:
-            for local_key, local_value in cookie_values.items():
-                if isinstance(local_value, dict) or isinstance(local_value, list):
-                    local_value = json.dumps(local_value)
-                self.driver.execute_script("localStorage.setItem(arguments[0], arguments[1]);",
-                                           local_key, local_value)
+            if env_cookie_obj.type == Cookies.CookieType.Cookie:
+                self.driver.add_cookie(cookie_values)
+            elif env_cookie_obj.type == Cookies.CookieType.Session:
+                for session_key, session_value in cookie_values.items():
+                    if isinstance(session_value, dict) or isinstance(session_value, list):
+                        session_value = json.dumps(session_value)
+                    self.driver.execute_script("sessionStorage.setItem(arguments[0], arguments[1]);",
+                                               session_key, session_value)
+            else:
+                for local_key, local_value in cookie_values.items():
+                    if isinstance(local_value, dict) or isinstance(local_value, list):
+                        local_value = json.dumps(local_value)
+                    self.driver.execute_script("localStorage.setItem(arguments[0], arguments[1]);",
+                                               local_key, local_value)
 
     @staticmethod
     def __text(obj):
@@ -123,14 +122,18 @@ class SeleniumBaseAction:
         self.wait_element_located(obj, timeout)
         return self.driver.find_element(loc_method, loc_value)
 
-    def get(self, obj: ElementSerializers):
+    def get(self, obj: ElementSerializers, need_add_cookie: bool = False):
         """
         访问某个网址
         obj: 元素对象, 必填
+        need_add_cookie: 是否需要添加Cookie，
         return: None
         """
         uri = self.__save_png()
         url = self.host + obj['page_url']
+        if need_add_cookie:
+            self.driver.get(url)
+            self.__deal_cookies()
         self.driver.get(url)
         self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get】执行成功'),
                                                     'value': f'访问网址：{url}', 'uri': uri})
