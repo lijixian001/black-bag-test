@@ -2,7 +2,7 @@ import re
 from rest_framework.serializers import ValidationError
 from rest_framework import serializers
 from utils.base import BaseSerializer
-from apps.scripts.models import PythonScript
+from apps.scripts.models import PythonScript, EnumScript
 from core.common import get_function_params
 
 
@@ -52,3 +52,12 @@ class PythonScriptSerializers(BaseSerializer):
                 raise ValidationError(f'{params_key} : 函数入参请标注入参类型')
 
         return attrs
+
+
+class EnumScriptSerializers(BaseSerializer):
+    module_name = serializers.CharField(source='module.name', read_only=True)
+    plant_name = serializers.CharField(source='module.plant.name', read_only=True)
+
+    class Meta:
+        model = EnumScript
+        fields = '__all__'

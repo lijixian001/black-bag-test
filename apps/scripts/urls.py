@@ -6,6 +6,7 @@ from apps.scripts import views
 
 route = DefaultRouter()
 route.register('python', views.PythonScriptViewSet)
+route.register('enum', views.EnumScriptViewSet)
 
 
 urlpatterns = [

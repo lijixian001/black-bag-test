@@ -13,5 +13,18 @@ class PythonScript(BaseModel):
 
     class Meta:
         db_table = 'tb_python'
-        verbose_name = 'python函数表'
+        verbose_name = '函数表'
+        verbose_name_plural = verbose_name
+
+
+class EnumScript(BaseModel):
+    name = models.CharField(verbose_name='枚举值名称', max_length=20)
+    desc = models.CharField(verbose_name='枚举值描述', max_length=300)
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
+    value = models.JSONField(verbose_name='枚举值', default=list)
+
+    class Meta:
+        db_table = 'tb_script_enum'
+        verbose_name = '枚举值表'
         verbose_name_plural = verbose_name

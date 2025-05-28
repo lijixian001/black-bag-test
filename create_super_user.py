@@ -106,6 +106,13 @@ permissions = [
                 'parent': 1,
             },
             {
+                'name': '枚举值列表',
+                'level': 2,
+                'path': '/common/enum',
+                'icon': 'TakeawayBox',
+                'parent': 1,
+            },
+            {
                 'name': '自定义函数',
                 'level': 2,
                 'path': '/common/python',
