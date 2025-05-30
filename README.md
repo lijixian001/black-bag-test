@@ -3,6 +3,9 @@
 #### 介绍
 BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接口自动化，Web Ui自动化，App Ui自动化，平台采用关键字驱动原理，Requests库驱动接口测试，Selenium驱动Web Ui测试，Appium驱动App Ui测试，且内置faker数据生成，支持自定义函数，以及步骤的逻辑判断，从而能支持复杂的用例场景编写，平台主要包含用户管理，项目管理，环境管理，脚本管理，接口管理，用例管理，套件管理，报告管理模块
 
+#### 核心功能和亮点
+- 这里是列表文本
+
 #### 软件架构
 - 后端：Python + Django + RestFramework + Requests + Selenium + Celery + Mysql + Redis
 - 前端：Vue3 + ElementPuls + Vxe-table + Axios + Vue-router
