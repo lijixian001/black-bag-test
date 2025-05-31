@@ -50,7 +50,7 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 
 #### 软件架构
 - 后端：Python + Django + RestFramework + Django-filter
-- 前端：Vue3 + ElementPuls + Vxe-table + Axios + Vue-router
+- 前端：Vue3 + ElementPuls + Vxe-table + Axios + Vue-router 前端项目连接：
 - 自动化测试工具：Requests + Selenium + Appium + Faker + Jsonpath + PyMySQL + Psycopg2-binary
 - 数据库：Mysql
 - 中间件：Redis
@@ -59,7 +59,7 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 
 #### 项目部署
 ##### 本地部署
-1. 这里是列表文本
+1. ke
 ##### Doker部署
 1. 创建桥接网络
 - docker network create zqc_net
