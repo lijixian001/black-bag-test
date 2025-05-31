@@ -57,7 +57,10 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 - 异步框架：Celery
 
 
-#### 项目Docker部署
+#### 项目部署
+##### 本地部署
+1. 这里是列表文本
+##### Doker部署
 1. 创建桥接网络
 - docker network create zqc_net
 
