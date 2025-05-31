@@ -51,7 +51,7 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 #### 软件架构
 - 后端：Python + Django + RestFramework + Django-filter
 - 前端：Vue3 + ElementPuls + Vxe-table + Axios + Vue-router
-- 自动化测试工具：Requests + Selenium + Appium + Faker + jsonpath + PyMySQL + Psycopg2-binary
+- 自动化测试工具：Requests + Selenium + Appium + Faker + Jsonpath + PyMySQL + Psycopg2-binary
 - 数据库：Mysql
 - 中间件：Redis
 - 异步框架：Celery
