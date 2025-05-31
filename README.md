@@ -50,7 +50,7 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 
 #### 软件架构
 - 后端：Python + Django + RestFramework + Django-filter
-- 前端：Vue3 + ElementPuls + Vxe-table + Axios + Vue-router 前端项目连接：
+- 前端：Vue3 + ElementPuls + Vxe-table + Axios + Vue-router 前端项目连接：https://gitee.com/zengqicheng/black-bag-web
 - 自动化测试工具：Requests + Selenium + Appium + Faker + Jsonpath + PyMySQL + Psycopg2-binary
 - 数据库：Mysql
 - 中间件：Redis
@@ -59,7 +59,15 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 
 #### 项目部署
 ##### 本地部署
-1. ke
+1. 后端部署，克隆后端项目，安装python环境，执行python install -r requirements
+2. 迁移数据库和创建第一个用户，参考根目录下的entrypoint.sh文件
+3. 需要异步执行和定时任务，需要在本地启动Redis服务，并在setting_dev.py文件中配置 CELERY_BROKER_URL，CELERY_RESULT_BACKEND 的Redis地址 （不需要异步执行忽略该步骤）
+4. 启动Celery服务，参考根目录下supervisord.conf文件中最后两个命令。
+5. 前端部署，克隆前端项目，安装node.js环境，
+6. 在项目根目录下执行npm install
+7. 修改后端服务地址，在src/api/index.js中的baseURL中。
+8. 启用项目，npm run serve
+
 ##### Doker部署
 1. 创建桥接网络
 - docker network create zqc_net
