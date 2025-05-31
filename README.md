@@ -88,6 +88,10 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
     -  npm run build
     - docker run -d --name zqc_nginx --network zqc_net -p 8080:8080 -p 8088:8000 -v /root/zqc/nginx/default.conf:/etc/nginx/conf.d/default.conf -v /root/zqc/nginx/dist/:/usr/share/nginx/html/dist/ nginx:alpine
 
+#### 后期规划
+- 引入性能测试，将支持选择接口用例直接生成性能测试脚本基于locust框架
+- 增加其他协议测试，目前只支持http协议
+- 添加Mock服务功能
 
 #### 线上体验地址
 - [线上体验地址](http://39.101.141.162:8080/#/user/login) 账号/密码：admin_001/admin_001, 服务器资源有限。不支持APP测试和Selenium Grid 并行测试，因为一直在迭代，线上部署的不是最新代码。
