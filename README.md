@@ -92,7 +92,12 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 #### 线上体验地址
 - [线上体验地址](http://39.101.141.162:8080/#/user/login) 账号/密码：admin_001/admin_001, 服务器资源有限。不支持APP测试和Selenium Grid 并行测试，因为一直在迭代，线上部署的不是最新代码。
 
-### 快速开始
+#### 快速开始
 - [创建接口自动化用例](https://gitee.com/zengqicheng/black-bag-test/wikis/%E6%8E%A5%E5%8F%A3%E8%87%AA%E5%8A%A8%E5%8C%96%E7%94%A8%E4%BE%8B%E7%BC%96%E5%86%99/1.%20%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87%E5%B7%A5%E4%BD%9C)
+
+#### 学习交流
+QQ群号：1042573503
+
+
 
 
