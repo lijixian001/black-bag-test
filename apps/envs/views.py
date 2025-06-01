@@ -228,11 +228,11 @@ def get_all_plant_module_case(request):
             if not module['parent_id']:
                 module['parent_id'] = -plant['id']
             all_plant.append(module)
-            cases = Case.objects.all().filter(is_delete=False, is_data_factory=True, module=module['id']).values()
-            for case in cases:
-                case['parent_id'] = module['id']
-                case['id'] = f'{module["id"]}_{case["id"]}'
-                all_plant.append(case)
+            # cases = Case.objects.all().filter(is_delete=False, is_data_factory=True, module=module['id']).values()
+            # for case in cases:
+            #     case['parent_id'] = module['id']
+            #     case['id'] = f'{module["id"]}_{case["id"]}'
+            #     all_plant.append(case)
         plant['parent_id'] = 0
         plant['id'] = -plant['id']
         all_plant.append(plant)
