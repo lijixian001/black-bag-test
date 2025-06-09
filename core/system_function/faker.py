@@ -1,13 +1,185 @@
 import inspect
 import base64
+import json
+import importlib
 
+from Crypto.Signature import pkcs1_15
+from Crypto.Hash import SHA256, MD5
+from base64 import b64encode, b64decode
 from faker import Faker
 from Crypto.Cipher import PKCS1_v1_5
-from core.common import get_module_functions
 from Crypto.PublicKey import RSA
 
 
 _faker = Faker('zh-CN')
+
+
+MAX_ENCRYPT_BLOCK = 117  # RSA with PKCS1_v1_5 can encrypt 117 bytes at a time for 1024-bit key
+
+MAX_DECRYPT_BLOCK = 128  # RSA 1024-bit密钥解密块大小
+
+def _get_module_functions(module_path):
+    return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
+
+
+def bo_hai_decrypt(private_key: str, biz_content: str):
+    """
+    使用私钥解密数据
+
+    :param biz_content: Base64编码的加密数据
+    :param private_key: Base64编码的私钥
+    :return: 解密后的字符串
+    :raises: RuntimeError 如果解密失败
+    """
+    try:
+        encrypted_data = b64decode(biz_content)
+        decrypted_bytes = _decrypt_by_private_key(encrypted_data, private_key)
+        return decrypted_bytes.decode('utf-8')
+    except Exception as e:
+        raise RuntimeError("解密失败") from e
+
+
+def _decrypt_by_private_key(encrypted_data, private_key):
+    """
+    使用私钥解密字节数据
+    :param encrypted_data: 加密的字节数据
+    :param private_key: Base64编码的私钥
+    :return: 解密后的字节数据
+    """
+    # 解码Base64私钥并重建私钥对象
+    private_key = b64decode(private_key)
+    private_key_obj = RSA.import_key(private_key)
+
+    # 创建解密器
+    cipher = PKCS1_v1_5.new(private_key_obj)
+
+    # 分段解密
+    input_len = len(encrypted_data)
+    offset = 0
+    decrypted_parts = []
+
+    while input_len - offset > 0:
+        if input_len - offset > MAX_DECRYPT_BLOCK:
+            chunk = encrypted_data[offset:offset + MAX_DECRYPT_BLOCK]
+        else:
+            chunk = encrypted_data[offset:input_len]
+
+        decrypted_part = cipher.decrypt(chunk, None)
+        if decrypted_part is None:
+            raise ValueError("解密失败")
+
+        decrypted_parts.append(decrypted_part)
+        offset += MAX_DECRYPT_BLOCK
+
+    # 合并所有解密部分
+    return b''.join(decrypted_parts)
+
+
+def bo_hai_encrypt(public_key: str, request: dict):
+    """
+    使用公钥加密字符串数据
+
+    :param request: 要加密的字符串
+    :param public_key: Base64编码的公钥
+    :return: Base64编码的加密结果
+    """
+    request = json.dumps(request, ensure_ascii=False)
+    # request = str(request)
+    data_bytes = request.encode('utf-8')
+    encrypted_bytes = _encrypt_by_public_key(data_bytes, public_key)
+    return b64encode(encrypted_bytes).decode('utf-8')
+
+
+def _encrypt_by_public_key(data, public_key):
+    """
+    使用公钥加密字节数据
+
+    :param data: 要加密的字节数据
+    :param public_key: Base64编码的公钥
+    :return: 加密后的字节数据
+    """
+    # 解码Base64公钥并重建公钥对象
+    public_key = b64decode(public_key)
+    pub_key = RSA.import_key(public_key)
+
+    # 创建加密器
+    cipher = PKCS1_v1_5.new(pub_key)
+
+    # 分段加密
+    input_len = len(data)
+    offset = 0
+    encrypted_parts = []
+
+    while input_len - offset > 0:
+        if input_len - offset > MAX_ENCRYPT_BLOCK:
+            chunk = data[offset:offset + MAX_ENCRYPT_BLOCK]
+        else:
+            chunk = data[offset:input_len]
+
+        encrypted_part = cipher.encrypt(chunk)
+        encrypted_parts.append(encrypted_part)
+        offset += MAX_ENCRYPT_BLOCK
+
+    # 合并所有加密部分
+    return b''.join(encrypted_parts)
+
+
+def _get_sign_content(sorted_param):
+    """
+    将字典按键排序后生成字符串（类似Java的LinkedHashMap.toString()格式）
+
+    :param sorted_param: 输入的字典
+    :return: 排序后的字符串表示，格式如 "{key1=value1, key2=value2}"
+    """
+    # 过滤None值并转换为字符串
+    filtered_params = {k: str(v) for k, v in sorted_param.items() if v is not None}
+
+    # 按键排序
+    sorted_items = sorted(filtered_params.items(), key=lambda x: x[0])
+
+    # 生成Java风格的字符串
+    content = ", ".join(f"{k}={v}" for k, v in sorted_items)
+    return f"{{{content}}}"
+
+
+def bo_hai_sign(private_key: str, request_body: dict):
+    """
+    使用私钥对数据进行签名
+    :param request_body: 要签名的字符串数据
+    :param private_key: Base64编码的私钥
+    :return: Base64编码的签名结果
+    :raises: RuntimeError 如果签名失败
+    """
+    try:
+        request_body = _get_sign_content(request_body)
+        data_bytes = request_body.encode('utf-8')
+        signature_bytes = _sign(data_bytes, private_key)
+        return b64encode(signature_bytes).decode('utf-8')
+    except Exception as e:
+        raise RuntimeError("签名失败") from e
+
+
+def _sign(data, private_key):
+    """
+    使用私钥对字节数据进行签名
+
+    :param data: 要签名的字节数据
+    :param private_key: Base64编码的私钥
+    :return: 签名结果的字节数据
+    """
+    # 解码Base64私钥并重建私钥对象
+    private_key = b64decode(private_key)
+    private_key_obj = RSA.import_key(private_key)
+
+    # 创建哈希对象
+    hash_obj = MD5.new(data)
+
+    # 使用PKCS#1 v1.5方案进行签名
+    signer = pkcs1_15.new(private_key_obj)
+    signature = signer.sign(hash_obj)
+
+    return signature
+
 
 
 def faker_encrypt_pwd(password: str ='pwd', base64_key: str ='key'):
@@ -258,8 +430,8 @@ def faker_password(length: int = 10):
     return _faker.password(length=10)
 
 
-faker_function_map = get_module_functions('core.system_function.faker')
-faker_function_map.pop('get_module_functions')
+faker_function_map = _get_module_functions('core.system_function.faker')
+faker_function_map = {k: v for k, v in faker_function_map.items() if not k.startswith('_')}
 
 
 faker_function_doc = {key: [new_str for new_str in value.__doc__.strip().split('\n')]

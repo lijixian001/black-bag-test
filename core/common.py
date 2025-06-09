@@ -13,6 +13,12 @@ from apps.scripts.models import PythonScript
 from apps.tests.models import CaseRunLog
 from apps.envs.models import EnvGlobalParams
 from core.step_model import CaseParams
+from core.system_function.faker import faker_function_map
+
+
+
+def get_module_functions(module_path):
+    return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
 
 
 def get_function_params(function_name):
@@ -57,10 +63,6 @@ def get_env_params_by_env_id(env_id):
     return EnvGlobalParams.objects.all().filter(env=env_id, is_delete=False)
 
 
-def get_module_functions(module_path):
-    return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
-
-
 def loop_for_iterator(item):
     """
     循环执行迭代器中的内容
@@ -90,31 +92,38 @@ def formatter_log(log_type, log_title):
     return '【{}】【{}】【{}】'.format(local_time, log_type, log_title)
 
 
-def list_to_dict(list_obj: list, json_data):
+def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj):
     """
     将列表嵌套字典转换成dict
     """
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     for obj in list_obj:
-        name, value, obj_type, children = obj['name'], obj['value'], obj['type'], obj.get('children', [])
+        name, value, obj_type, children = obj['name'], str(obj['value']), obj['type'], obj.get('children', [])
         if obj_type == 'object':
             if isinstance(json_data, dict):
                 json_data[name] = dict()
-                list_to_dict(children, json_data=json_data[name])
+                list_to_dict(children, json_data[name], case_params, case_logs_obj)
+                # 如果字典有对应的函数,进行函数运算
+                if value:
+                    value = replace_request_data(value)
+                    json_data[name] = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params,
+                                                             append_params=json_data[name])
             else:
                 json_data.append(dict())
-                list_to_dict(children, json_data=json_data[-1])
+                list_to_dict(children, json_data[-1], case_params, case_logs_obj)
             continue
         elif obj_type == 'array':
             if isinstance(json_data, dict):
                 json_data[name] = list()
-                list_to_dict(children, json_data=json_data[name])
+                list_to_dict(children, json_data[name], case_params, case_logs_obj)
             else:
                 json_data.append(list())
-                list_to_dict(children, json_data=json_data[-1])
+                list_to_dict(children, json_data[-1], case_params, case_logs_obj)
             continue
         elif obj_type == 'string':
-            value = value
+            value =  replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
         elif obj_type == 'number':
+            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
             try:
                 value = int(value)
             except ValueError:
@@ -167,7 +176,7 @@ def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
             raise e
 
-    return tuple(params_list)
+    return params_list
 
 
 def replace_func_value(params_class: object, case_logs_obj, value, inner_funcs, f_pattern=r'f{.*?}'):
@@ -196,12 +205,14 @@ def replace_func_value(params_class: object, case_logs_obj, value, inner_funcs, 
         replace_all_func_value(case_logs_obj, inner_funcs, params_value)
 
 
-def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params):
+def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params, append_params=None):
     match_split = match_value[2:-1].split('|&|')
     match_func_name = match_split[0]
     match_func_params = str_to_number_and_bool(case_logs_obj, match_split[1:])
     # 函数执行匹配到内部函数
     if inner_funcs.get(match_func_name):
+        if append_params is not None:
+            match_func_params[-1] = append_params
         params_value = inner_funcs[match_func_name](*match_func_params)
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name, is_delete=False):
@@ -215,15 +226,15 @@ def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params):
     return params_value
 
 
-def replace_all_func_value(case_logs_obj, inner_funcs, params_value, case_params, f_pattern=r'f{.*}'):
+def replace_all_func_value(case_logs_obj, inner_funcs, params_value, case_params, f_pattern=r'f{.*}', append_params=None):
 
     def inner_replace(match):
-        return str(run_func_return_value(match.group(0), case_logs_obj, inner_funcs, case_params))
+        return str(run_func_return_value(match.group(0), case_logs_obj, inner_funcs, case_params, append_params))
 
-    if isinstance(params_value, str):
-        return re.sub(f_pattern, inner_replace, params_value)
-    else:
-        return ast.literal_eval(re.sub(f_pattern, inner_replace, str(params_value)))
+    # if isinstance(params_value, str):
+    return re.sub(f_pattern, inner_replace, params_value)
+    # else:
+    #     return ast.literal_eval(re.sub(f_pattern, inner_replace, str(params_value)))
 
 
 def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*}'):
@@ -285,10 +296,11 @@ def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_d
         extra_json_path = '$.' + match_value
         extra_result, extra_data = extract_by_jsonpath(case_params.__dict__, extra_json_path, case_logs_obj)
         return str(extra_data)
-    if isinstance(original_data, str):
-        return re.sub(pattern, inner_replace, original_data)
-    else:
-        return ast.literal_eval(re.sub(pattern, inner_replace, str(original_data)))
+    # if isinstance(original_data, str):
+    return re.sub(pattern, inner_replace, original_data)
+    # else:
+    #     data = re.sub(pattern, inner_replace, str(original_data))
+    #     return ast.literal_eval(data)
 
 
 def set_func_extract(return_value, extract, case_logs_obj, params_class):

@@ -35,12 +35,12 @@ CHECK_FUNC_MAP = get_module_functions('core.com.check')
 
 def loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=True, result=True):
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
-    check_list = replace_request_data(run_params)
-    check_list = replace_all_func_value(case_logs_obj, faker_function_map, check_list, case_params)
+    # check_list = replace_request_data(run_params)
+    # check_list = replace_all_func_value(case_logs_obj, faker_function_map, check_list, case_params)
 
-    for index, check_obj in enumerate(check_list):
-        check_act_value = check_obj['act_value']
-        check_exp_value = check_obj['exp_value']
+    for index, check_obj in enumerate(run_params):
+        check_act_value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(check_obj['act_value']), case_params)
+        check_exp_value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(check_obj['exp_value']), case_params)
         check_result = CHECK_FUNC_MAP[check_obj['method']](index, run_params, check_exp_value, check_act_value,
                                                            case_logs_obj, is_check=is_check)
 
@@ -48,5 +48,5 @@ def loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=T
             if index == 0:
                 result = check_result
             else:
-                result = result and check_result if check_list[index - 1]['andOr'] == 'And' else result or check_result
+                result = result and check_result if run_params[index - 1]['andOr'] == 'And' else result or check_result
     return result

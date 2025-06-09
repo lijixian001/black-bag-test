@@ -78,7 +78,7 @@ class HeadersSerializers(BaseSerializer):
     def validate_service(self, value):
         # 检查service是否已经在Headers表中存在
         if not self.instance:
-            if Headers.objects.filter(service=value).exists():
+            if Headers.objects.filter(service=value, is_delete=False).exists():
                 raise serializers.ValidationError("该服务下已经存在通用请求体")
         return value
 
