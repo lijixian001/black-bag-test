@@ -38,29 +38,29 @@ class ApiModel:
         case_params.stepResponse[f'{step_id}']['apiMethod'] = self.method
 
         # 处理拼接参数
-        self.params = list_to_dict(step['api_params'], {}, case_params, case_logs_obj)
+        self.params = list_to_dict(step['api_params'], {}, case_params, case_logs_obj, step_id, 'apiRequestParams')
         case_params.stepResponse[f'{step_id}']['apiRequestParams'] = self.params
 
         # self.json = replace_request_data(step['api_json_tree'])
         # self.json = replace_all_func_value(case_logs_obj, faker_function_map, self.json, case_params)
-        self.json = list_to_dict(step['api_json_tree'], {} if step['api_json_type'] == 'object' else [], case_params, case_logs_obj)
+        self.json = list_to_dict(step['api_json_tree'], {} if step['api_json_type'] == 'object' else [], case_params, case_logs_obj, step_id, 'apiRequestBody')
         # self.data = replace_request_data(step['api_data_tree'])
         # self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data, case_params)
-        self.data = list_to_dict(step['api_data_tree'], {} if step['api_data_type'] == 'object' else [], case_params, case_logs_obj)
+        self.data = list_to_dict(step['api_data_tree'], {} if step['api_data_type'] == 'object' else [], case_params, case_logs_obj, step_id, 'apiRequestBody')
 
 
         case_params.stepResponse[f'{step_id}']['apiRequestBody'] = self.json if self.json else self.data
 
         # 处理请求头
         self.headers = step['api_headers']
-        self.headers = list_to_dict(self.headers, {}, case_params, case_logs_obj)
+        self.headers = list_to_dict(self.headers, {}, case_params, case_logs_obj, step_id, 'apiRequestHeaders')
         # self.headers = replace_request_data(self.headers)
         # print(self.headers, 'haha')
         # self.headers = replace_all_func_value(case_logs_obj, faker_function_map, self.headers, case_params)
 
         if env_headers is not None:
             self.com_headers = env_headers.value
-            self.com_headers = replace_request_data(list_to_dict(self.com_headers, {}, case_params, case_logs_obj))
+            self.com_headers = replace_request_data(list_to_dict(self.com_headers, {}, case_params, case_logs_obj, step_id, 'apiRequestHeaders'))
             self.com_headers = replace_all_func_value(case_logs_obj, faker_function_map, self.com_headers, case_params)
             self.com_headers.update(self.headers)
             self.headers = self.com_headers
@@ -108,12 +108,12 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
         # replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
         # request_response = replace_request_data(step['api_response_tree'])
         # request_response = replace_all_func_value(case_logs_obj, faker_function_map, request_response, case_params)
+        # 提取接口的响应参数
+        extract_response_set_params(response_body, api_response, case_params, step)
         json_data = {} if step['api_response_type'] == 'object' else []
         request_response, check_required_list, check_type_list,\
             check_value_list = response_list_to_dict(step['api_response_tree'], json_data, [], [],
                                                      [], case_params, case_logs_obj, response_body)
-        # 提取接口的响应参数
-        extract_response_set_params(response_body, api_response, case_params, step)
         push_api_request_logs(case_logs_obj, api_response, api_request, response_body)
         check_value(request_response, response_body, check_value_list, case_logs_obj)
         check_type(request_response, response_body, check_type_list, case_logs_obj)
@@ -206,9 +206,7 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
                 json_data[name] = dict()
                 if value:
                     value = replace_request_data(value)
-                    replace_data = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params,
-                                                          append_params=jsonpath.jsonpath(response_body, json_path + f'.{name}')[0])
-                    print(replace_data, 'hahaha')
+                    replace_data = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
                     replace_data = ast.literal_eval(replace_data)
                     parse(json_path + f'.{name}').update(response_body, replace_data)
                 response_list_to_dict(children, json_data[name], check_required_list, check_type_list, check_value_list,

@@ -1,7 +1,7 @@
 from functools import partial
 from core.system_function.faker import faker_function_map
 from core.common import formatter_log, single_replace_data, replace_params_class_data,\
-    replace_all_func_value, list_to_dict
+    replace_all_func_value
 from core.com.check import loop_assert_by_check_list
 
 

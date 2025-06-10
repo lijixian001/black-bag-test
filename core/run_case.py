@@ -18,7 +18,6 @@ from core.common import (
     get_env_params_by_env_id,
     replace_params_class_data,
     replace_all_func_value,
-    list_to_dict,
     single_replace_data,
     run_func_return_value
 )
