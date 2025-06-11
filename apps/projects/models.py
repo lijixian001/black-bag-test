@@ -4,8 +4,14 @@ from utils.base import BaseModel
 
 
 class Project(BaseModel):
+
+    class MsgPushType(models.IntegerChoices):
+        FeiShu = 1, '飞书'
+        DingDing = 2, '钉钉'
+        Email = 3, '邮箱'
     name = models.CharField(max_length=50, help_text='项目名称')
     desc = models.CharField(max_length=200, help_text='项目描述', verbose_name='项目描述')
+    msg_push_type = models.IntegerField(verbose_name='消息推送类型', default=MsgPushType.DingDing, choices=MsgPushType.choices)
     url = models.CharField(max_length=200, help_text='机器人消息发送地址', blank=True, default='')
     user = models.ManyToManyField('users.User')
 

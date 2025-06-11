@@ -51,6 +51,7 @@ class Step(BaseModel):
     is_run = models.BooleanField(default=True, help_text='是否执行该步骤', verbose_name='是否执行该步骤')
     fail_is_continue = models.BooleanField(verbose_name='步骤执行失败是否继续下一步并忽略失败', default=False)
     type = models.IntegerField(verbose_name='步骤类型')
+    timeout = models.IntegerField(verbose_name='步骤超时时间', default=7)
     com_step_type = models.IntegerField(verbose_name='共用步骤类型', default=5)
     keyword = models.CharField(verbose_name='步骤关键字', max_length=25, null=True, blank=True)
     api_service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT, null=True, blank=True)

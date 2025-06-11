@@ -53,7 +53,7 @@ class StepSerializer(BaseSerializer):
                   'api_json_type', 'api_data_type', 'case_info', 'com_step_type', 'is_delete',
                   'api_data', 'api_response', 'api_params', 'check', 'step_params', 'case_id', 'script',
                   'run_params', 'loop', 'until', 'func_params', 'service_name', 'step_index',
-                  'update_by_name', 'create_by_name', 'database_name']
+                  'update_by_name', 'create_by_name', 'database_name', 'timeout']
 
     def get_case_info(self, obj):
         case_step_obj_set = CaseSteps.objects.filter(step_id=obj.id, is_delete=False)

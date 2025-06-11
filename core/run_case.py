@@ -9,9 +9,11 @@ from requests import Session
 
 from core.step.run_sql import run_step_sql
 from core.step_model import StepModel, StepResponse
+from apps.projects.models import Project
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps, CaseType
 from apps.tests.serializers import RunCaseSerializer
 from core.system_function.faker import faker_function_map
+from core.com.msg_push import send_dingtalk_message
 from core.common import (
     formatter_log,
     set_user_params,
@@ -19,7 +21,7 @@ from core.common import (
     replace_params_class_data,
     replace_all_func_value,
     single_replace_data,
-    run_func_return_value
+    run_func_return_value,
 )
 from core.step.run_request import run_step_request
 from core.step.run_user_customize_function import run_step_user_customize_function
@@ -444,7 +446,8 @@ def count_report_info(case_obj, report_obj: Report):
 
 @shared_task
 def run_suite(env_id, suite_id, user_id, report_name, is_async):
-    env_name = Env.objects.all().get(id=env_id).name
+    env_obj = Env.objects.all().get(id=env_id)
+    env_name = env_obj.name
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
     report_obj = Report.objects.create(name=report_name, all_case_number=len(cases), project=suite_obj.project,
@@ -453,6 +456,7 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async):
                                        detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
                                                'module': {}, 'tag': {}})
     run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async)
+    end_run_push_msg(env_obj, report_obj)
 
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
@@ -486,4 +490,20 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
 
         else:
             report_obj.save()
+
+
+def end_run_push_msg(env_obj, report_obj):
+    project_obj = Project.objects.get(id=env_obj.project.id)
+
+    if project_obj.msg_push_type == Project.MsgPushType.DingDing:
+        send_dingtalk_message(webhook_url=project_obj.url,
+                              report_url=f'http://192.168.2.204:8080/#/report/listView?id={report_obj.id}',
+                              case_rate=report_obj.success_case_number/report_obj.all_case_number,
+                              case_all=report_obj.all_case_number, case_pass=report_obj.success_case_number,
+                              case_fail=report_obj.fail_case_number + report_obj.error_case_number,
+                              case_skip=0, report_title=report_obj.name)
+    elif project_obj.msg_push_type == Project.MsgPushType.FeiShu:
+        pass
+    else:
+        pass
 

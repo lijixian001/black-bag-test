@@ -98,7 +98,8 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
                                                                          json=api_request.json,
                                                                          params=api_request.params,
                                                                          headers=api_request.headers,
-                                                                         verify=False)
+                                                                         verify=False,
+                                                                         timeout=step['timeout'])
     try:
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:
