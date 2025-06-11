@@ -41,7 +41,9 @@ class PgClient(SQLClient):
 
 
 
-def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj):
+def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+    step_id = step['id']
+    case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     database_id : int = step['database_name']
     env_db_obj : EnvDb = EnvDb.objects.all().get(env=env_id, db=database_id, is_delete=False)
     if env_db_obj.type == EnvDb.SQLType.MYSQL:

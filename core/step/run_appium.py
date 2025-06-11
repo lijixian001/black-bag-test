@@ -485,9 +485,11 @@ def get_obj_params_value(element_id, env_id):
     return env_plant_obj.host, env_plant_obj.activity, data
 
 
-def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj):
+def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
     keyword = step['keyword']
     step_id = step['id']
+    # 设备步骤的执行次数
+    case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     params_list, package_name, activity_name = list(), None, None
     for params_obj in step['func_params']:
         if params_obj['type'] == 'EleObject':

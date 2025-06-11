@@ -226,16 +226,17 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
         # 循环执行
         is_for_run = get_loop_number(step, case_params, case_logs_obj)
         if is_for_run:
-            [step_run_func() for _ in range(is_for_run)]
+            [step_run_func(index) for index in range(is_for_run)]
         # while 执行
         elif step['until']:
             max_loop_times = step['until'][0]['max_loop_times']
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '开始一直循环执行'),
                                                    'value': f'最大循环次数->{max_loop_times}'})
+            run_times = 0
             while True:
-                step_run_func()
-                max_loop_times = max_loop_times - 1
-                if max_loop_times == 0:
+                step_run_func(run_times)
+                run_times = run_times + 1
+                if run_times == max_loop_times:
                     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'),
                                                            'value': '超过最大循环次数'})
                     break
@@ -244,7 +245,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
                                                            'value': '满足退出一直循环条件'})
                     break
         else:
-            step_run_func()
+            step_run_func(0)
 
 
 @shared_task(bind=True)
@@ -316,8 +317,8 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         for step in case_data['step']:
             step_response = StepResponse(apiUrl=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
                                          apiRequestParams={}, apiRequestBody={}, apiStatusCode=None,
-                                         apiResponseHeaders={},
-                                         apiResponseCookies={}, apiResponseBody={}, funcReturn=None)
+                                         apiResponseHeaders={},apiResponseCookies={}, apiResponseBody={},
+                                         funcReturn=None, runTimes=0)
             case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
             case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
             set_step_params(case_params, case_logs_obj, step, faker_function_map)

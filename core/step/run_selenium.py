@@ -621,10 +621,11 @@ def get_obj_params_value(element_id, env_id):
     return env_plant_obj.host, data, plant_id
 
 
-def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj):
+def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+    step_id = step['id']
+    case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     keyword = step['keyword']
-    step_id = step['id']
     params_list, host = list(), None
     for params_obj in step['func_params']:
         if params_obj['type'] == 'EleObject':

@@ -79,8 +79,9 @@ def get_api_data(env_id, step, case_params, case_logs_obj):
                     case_params=case_params, case_logs_obj=case_logs_obj, env_headers=env_headers_obj)
 
 
-def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
-
+def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+    step_id = step['id']
+    case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj)
 
     # 根据接口的域名判断需要几个Session
@@ -88,7 +89,7 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj):
     if step['common_headers']:
         manager_obj.add_common_headers(api_request.host, api_request.headers)
 
-    if manager_obj.common_headers:
+    if manager_obj.common_headers and api_request.host in manager_obj.common_headers:
         api_request.headers.update(manager_obj.common_headers[api_request.host])
 
     api_response = manager_obj.session_manager[api_request.host].request(method=api_request.method,
@@ -205,6 +206,8 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
             if isinstance(json_data, dict):
                 json_data[name] = dict()
                 if value:
+                    res_body = json.dumps(response_body, indent=4, ensure_ascii=False)
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Raw Body'), 'value': res_body})
                     value = replace_request_data(value)
                     replace_data = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
                     replace_data = ast.literal_eval(replace_data)

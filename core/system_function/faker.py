@@ -2,7 +2,7 @@ import inspect
 import base64
 import json
 import importlib
-
+from datetime import datetime, timedelta
 from Crypto.Signature import pkcs1_15
 from Crypto.Hash import SHA256, MD5
 from base64 import b64encode, b64decode
@@ -20,6 +20,34 @@ MAX_DECRYPT_BLOCK = 128  # RSA 1024-bit密钥解密块大小
 
 def _get_module_functions(module_path):
     return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
+
+
+def get_formatted_time(days: int=0, hours: int=0, minutes: int=0, seconds: int=0, fmt: str="%Y-%m-%d %H:%M:%S"):
+    """
+    获取格式化的时间（自动去除微秒部分）
+
+    参数:
+        days: 调整的天数（正数为未来，负数为过去）
+        hours: 调整的小时数
+        minutes: 调整的分钟数
+        seconds: 调整的秒数
+        fmt: 返回时间的格式化字符串，默认 "%Y-%m-%d %H:%M:%S"
+
+    返回:
+        格式化后的时间字符串
+    """
+    # 计算时间增量
+    delta = timedelta(
+        days=days,
+        hours=hours,
+        minutes=minutes,
+        seconds=seconds
+    )
+
+    # 获取当前时间并加上增量，然后去除微秒
+    current_time = datetime.now() + delta
+    current_time = current_time.replace(microsecond=0)
+    return current_time.strftime(fmt)
 
 
 def bo_hai_decrypt(private_key: str, biz_content: str):

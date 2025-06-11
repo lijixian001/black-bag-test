@@ -108,6 +108,8 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
                 list_to_dict(children, json_data[name], case_params, case_logs_obj, step_id, data_type, root_data)
                 # 如果字典有对应的函数,进行函数运算
                 if value:
+                    request_body = json.dumps(json_data[name], indent=4, ensure_ascii=False)
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Raw Body'), 'value': request_body})
                     case_params.stepResponse[f'{step_id}'][data_type] = root_data
                     value = replace_request_data(value)
                     json_data[name] = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
@@ -273,7 +275,7 @@ def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_d
         extra_result, extra_data = extract_by_jsonpath(case_params.__dict__, extra_json_path, case_logs_obj)
         return str(extra_data)
     # if isinstance(original_data, str):
-    return re.sub(pattern, inner_replace, original_data)
+    return re.sub(r'\&{.*?}', inner_replace, re.sub(pattern, inner_replace, original_data))
     # else:
     #     data = re.sub(pattern, inner_replace, str(original_data))
     #     return ast.literal_eval(data)
