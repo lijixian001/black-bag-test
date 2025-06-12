@@ -269,13 +269,15 @@ def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_d
     替换用例中URL， Method， Headers， Data， Params，Json， 断言中的数据，通过正则， 默认的替换规规是${}
     """
     def inner_replace(match):
+        end_position = -1
         match_group = match.group(0)
-        match_value = match_group[2: -1]
+        start_position = 3 if '$1' in match_group else 2
+        match_value = match_group[start_position: end_position]
         extra_json_path = '$.' + match_value
         extra_result, extra_data = extract_by_jsonpath(case_params.__dict__, extra_json_path, case_logs_obj)
         return str(extra_data)
     # if isinstance(original_data, str):
-    return re.sub(r'\&{.*?}', inner_replace, re.sub(pattern, inner_replace, original_data))
+    return re.sub(r'\S1{.*?}', inner_replace, re.sub(pattern, inner_replace, original_data))
     # else:
     #     data = re.sub(pattern, inner_replace, str(original_data))
     #     return ast.literal_eval(data)
