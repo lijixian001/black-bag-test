@@ -21,11 +21,12 @@ class RoleFilter(rest_framework.FilterSet):
 
 
 class GroupFilter(rest_framework.FilterSet):
-    name = rest_framework.CharFilter(lookup_expr='contains')
+    # name = rest_framework.CharFilter(lookup_expr='contains')
+    ids = rest_framework.BaseInFilter(field_name='id', lookup_expr='in')
 
     class Meta:
         model = Group
-        fields = '__all__'
+        fields = ['ids']
 
 
 class NavigationFilter(rest_framework.FilterSet):
