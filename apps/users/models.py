@@ -31,7 +31,25 @@ class User(AbstractUser, BaseModel):
 #         db_table = 'tb_user_project'
 #         verbose_name = '用户项目表'
 #         verbose_name_plural = verbose_name
+class Group(BaseModel):
+    name = models.CharField('分组名称', help_text='分组名称', max_length=20)
+    class Meta:
+        db_table = 'tb_group'
+        verbose_name = '分组表'
+        verbose_name_plural = verbose_name
 
+
+class Navigation(BaseModel):
+    group = models.ForeignKey(Group, on_delete=models.PROTECT)
+    name = models.CharField('导航名称', help_text='导航名称', max_length=20)
+    desc = models.CharField('导航描述', help_text='导航描述', max_length=50)
+    url = models.URLField(verbose_name='跳转地址')
+
+
+    class Meta:
+        db_table = 'tb_navigation'
+        verbose_name = '导航表'
+        verbose_name_plural = verbose_name
 
 class Role(BaseModel):
     name = models.CharField('角色名称', help_text='角色名称', max_length=20, unique=True)

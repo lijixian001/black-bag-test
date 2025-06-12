@@ -9,18 +9,20 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.generics import CreateAPIView
-from apps.users.models import Permission, Role, RolePermission, User
+from apps.users.models import Permission, Role, RolePermission, User, Group, Navigation
 from apps.users.serializers import (
     LoginSerializer,
     MyTokenRefreshSerializer,
     UserSerializers,
+    GroupSerializer,
     PermissionSerializer,
     RoleSerializer,
-    RolePermissionSerializer
+    RolePermissionSerializer,
+    NavigationSerializer
 )
 from utils.base_view import BaseModelViewSet, BaseCreateModelViewSet
 from utils.base import BasePageNumberPagination
-from apps.users.filters import PermissionFilter, RoleFilter, UserFilter
+from apps.users.filters import PermissionFilter, RoleFilter, UserFilter, GroupFilter, NavigationFilter
 
 
 class LoginView(TokenObtainPairView):
@@ -37,6 +39,28 @@ class UserViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = UserFilter
+
+
+class GroupViewSet(BaseModelViewSet):
+    serializer_class = GroupSerializer
+    queryset = Group.objects.all()
+    # pagination_class = BasePageNumberPagination
+    filterset_class = GroupFilter
+
+    # def list(self, request, *args, **kwargs):
+    #     response = super().list(request, *args, **kwargs)
+    #     for index, group_obj in enumerate(response.data):
+    #         navigation_obj = Navigation.objects.filter(is_delete=False, group=group_obj['id'])
+    #         response.data[index]['navagition'] = NavigationSerializer(navigation_obj, many=True).data
+    #     print(response.data, 'test')
+    #     return response
+
+
+class NavigationViewSet(BaseModelViewSet):
+    serializer_class = NavigationSerializer
+    queryset = Navigation.objects.all()
+    # pagination_class = BasePageNumberPagination
+    filterset_class = NavigationFilter
 
 
 class UserRegister(BaseCreateModelViewSet):

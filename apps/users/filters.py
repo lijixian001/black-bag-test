@@ -1,5 +1,5 @@
 from django_filters import rest_framework
-from apps.users.models import Permission, Role, User
+from apps.users.models import Permission, Role, User, Group, Navigation
 
 
 class PermissionFilter(rest_framework.FilterSet):
@@ -17,6 +17,21 @@ class RoleFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Role
+        fields = '__all__'
+
+
+class GroupFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = Group
+        fields = '__all__'
+
+
+class NavigationFilter(rest_framework.FilterSet):
+
+    class Meta:
+        model = Navigation
         fields = '__all__'
 
 

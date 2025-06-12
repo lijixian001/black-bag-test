@@ -8,7 +8,9 @@ from apps.users.views import (
     RolePermissionViewSet,
     UserViewSet,
     UserRegister,
-    modify_pwd
+    modify_pwd,
+    GroupViewSet,
+    NavigationViewSet
 )
 
 
@@ -17,6 +19,8 @@ router.register('permission', PermissionView)
 router.register('role', RoleViewSet)
 router.register('role_permission', RolePermissionViewSet)
 router.register('users', UserViewSet)
+router.register('group', GroupViewSet)
+router.register('navigation', NavigationViewSet)
 router.register('register', UserRegister)
 
 urlpatterns = [
