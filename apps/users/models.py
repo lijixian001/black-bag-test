@@ -33,11 +33,13 @@ class User(AbstractUser, BaseModel):
 #         verbose_name_plural = verbose_name
 class Group(BaseModel):
     name = models.CharField('分组名称', help_text='分组名称', max_length=20)
+    sort = models.IntegerField('排序值', default=0)
 
     class Meta:
         db_table = 'tb_group'
         verbose_name = '分组表'
         verbose_name_plural = verbose_name
+        ordering = ['sort']
 
 
 class Navigation(BaseModel):

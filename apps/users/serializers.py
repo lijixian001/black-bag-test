@@ -24,9 +24,9 @@ class PermissionSerializer(BaseSerializer):
         model = Permission
         fields = '__all__'
 
+
 class NavigationSerializer(BaseSerializer):
     group_name = serializers.CharField(source='group.name', read_only=True)
-
 
     class Meta:
         model = Navigation
@@ -43,15 +43,14 @@ class GroupSerializer(BaseSerializer):
     def get_navigation_set(self, obj):
         request = self.context.get('request')
         name = request.query_params.get('key')
-        print(name, '111')
         queryset = obj.navigation_set.all().filter(is_delete=False)
 
         # 获取查询参数
         if name:
-            print(name, '22')
             queryset = queryset.filter(name__icontains=name)
 
         return NavigationSerializer(queryset, many=True).data
+
 
 class RoleSerializer(BaseSerializer):
     role_permissions = serializers.SerializerMethodField()
