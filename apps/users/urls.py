@@ -9,6 +9,8 @@ from apps.users.views import (
     UserViewSet,
     UserRegister,
     modify_pwd,
+    color_setting,
+    get_color_setting,
     GroupViewSet,
     NavigationViewSet
 )
@@ -26,6 +28,8 @@ router.register('register', UserRegister)
 urlpatterns = [
     path('user/login/', LoginView.as_view(), name='login'),
     path('user/modify_pwd/', modify_pwd, name='modify_pwd'),
+    path('user/color_setting/', color_setting, name='color_setting'),
+    path('user/get_color_setting/', get_color_setting, name='get_color_setting'),
     path('token/refresh/', MyTokenRefreshView.as_view(), name='token_refresh'),
     path('user/', include(router.urls), name='user')
 ]
