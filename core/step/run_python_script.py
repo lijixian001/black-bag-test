@@ -2,7 +2,7 @@ from core.common import formatter_log
 
 
 def exec_and_return(script_code, case, formatter_log, case_params):
-    case_log = case.logs[-1]
+    case_log = case.logs[-1]['logs']
     exec(script_code, locals())
 
 
