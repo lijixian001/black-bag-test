@@ -47,13 +47,14 @@ class SuiteFilterMethod:
 
 
 class SessionDriverManage:
-
-    def __init__(self):
+    def __init__(self, report_id, user_id, web_executor_id, app_executor_id):
+        self.report_id = report_id
+        self.user_id = user_id
         self.session_manager = {}
         self.common_headers = {}
         self.driver_manager = {}
-        self.web_executor_id = None
-        self.app_executor_id = None
+        self.web_executor_id = web_executor_id
+        self.app_executor_id = app_executor_id
 
     def add_executor_ids(self, web_executor_id, app_executor_id):
         self.web_executor_id = web_executor_id
@@ -262,8 +263,9 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
     """
     run_start_time = time.time()
     case = Case.objects.all().get(id=case_id)
-    manager_obj = SessionDriverManage()  # 管理不同微服务的接口Session和浏览器Driver对象
-    manager_obj.add_executor_ids(web_executor_id, app_executor_id)
+    # 管理不同微服务的接口Session和浏览器Driver对象
+    manager_obj = SessionDriverManage(report_id, user_id, web_executor_id, app_executor_id)
+    # manager_obj.add_executor_ids(web_executor_id, app_executor_id)
 
     # 用例执行情况和日志记录
     result = CaseRunLog.CaseResult.SUCCESS

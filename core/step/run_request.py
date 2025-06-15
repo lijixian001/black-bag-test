@@ -48,7 +48,6 @@ class ApiModel:
         # self.data = replace_all_func_value(case_logs_obj, faker_function_map, self.data, case_params)
         self.data = list_to_dict(step['api_data_tree'], {} if step['api_data_type'] == 'object' else [], case_params, case_logs_obj, step_id, 'apiRequestBody')
 
-
         case_params.stepResponse[f'{step_id}']['apiRequestBody'] = self.json if self.json else self.data
 
         # 处理请求头
@@ -70,9 +69,13 @@ class ApiModel:
         self.check = step['check']
 
 
-def get_api_data(env_id, step, case_params, case_logs_obj):
+def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
     env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'])
-    env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False)
+    if manager_obj.report_id:
+        env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False, is_all_run=True)
+    else:
+        env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False, is_all_run=False,
+                                                   create_by=manager_obj.user_id)
     env_headers_obj = env_headers_query[0] if env_headers_query else None
 
     return ApiModel(host=env_service.host, url=step['api_uri'], method=step['api_method'], step=step,
@@ -82,7 +85,7 @@ def get_api_data(env_id, step, case_params, case_logs_obj):
 def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
-    api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj)
+    api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj, manager_obj)
 
     # 根据接口的域名判断需要几个Session
     manager_obj.add_session_manager(api_request.host)

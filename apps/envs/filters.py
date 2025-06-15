@@ -73,7 +73,7 @@ class HeadersFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Headers
-        fields = ['name', 'project']
+        fields = ['name', 'project', 'create_by']
 
 
 class CookiesFilter(rest_framework.FilterSet):
@@ -81,7 +81,7 @@ class CookiesFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Cookies
-        fields = ['name', 'project']
+        fields = ['name', 'project', 'create_by']
 
 
 class EnvServiceFilter(rest_framework.FilterSet):

@@ -32,7 +32,7 @@ from core.system_function.faker import faker_function_map
 
 class SeleniumBaseAction:
 
-    def __init__(self, case_params: object, case_logs_obj: object, host, executor_id, plant_id):
+    def __init__(self, case_params: object, case_logs_obj: object, host, executor_id, plant_id, manager_obj):
 
         executor_obj = EnvWebExecutor.objects.get(id=executor_id)
         chrome_options = webdriver.ChromeOptions()
@@ -40,6 +40,7 @@ class SeleniumBaseAction:
         # if executor_obj.type != EnvWebExecutor.ExecutorType.StandAlone:
         #     chrome_options.add_argument('--headless')
         self.plant_id = plant_id
+        self.manager_obj = manager_obj
         self.driver = webdriver.Remote(command_executor=executor_obj.url, options=chrome_options)
         self.driver.maximize_window()
         self.case_params = case_params
@@ -47,7 +48,11 @@ class SeleniumBaseAction:
         self.host = host
 
     def __deal_cookies(self):
-        env_cookie_query = Cookies.objects.filter(plant=self.plant_id, is_delete=False)
+        if self.manager_obj.report_id:
+            env_cookie_query = Cookies.objects.filter(plant=self.plant_id, is_delete=False, is_all_run=True)
+        else:
+            env_cookie_query = Cookies.objects.filter(plant=self.plant_id, is_delete=False, is_all_run=False,
+                                                      create_by=self.manager_obj.user_id)
         env_cookie_obj = env_cookie_query[0] if env_cookie_query else None
         if env_cookie_obj:
             replace_request_data = partial(replace_params_class_data, self.case_params, self.case_logs_obj)
@@ -638,7 +643,7 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run
 
     if host not in manager_obj.driver_manager and host is not None:
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host,
-                                                              manager_obj.web_executor_id, plant_id)
+                                                              manager_obj.web_executor_id, plant_id, manager_obj)
 
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
