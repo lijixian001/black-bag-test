@@ -240,12 +240,15 @@ def color_setting(request: Request):
     menu_background_color = request.data.get('menu_background_color')
     menu_text_color = request.data.get('menu_text_color')
     active_text_color = request.data.get('active_text_color')
-
+    tag_background_color = request.data.get('tag_background_color')
+    body_background_color = request.data.get('body_background_color')
     user_obj = User.objects.get(id=user_id)
 
     user_obj.menu_background_color = menu_background_color
     user_obj.menu_text_color = menu_text_color
     user_obj.active_text_color = active_text_color
+    user_obj.tag_background_color = tag_background_color
+    user_obj.body_background_color = body_background_color
 
     user_obj.save()
 
@@ -259,8 +262,10 @@ def get_color_setting(request: Request):
     user_obj = User.objects.get(id=user_id)
     data = dict()
     data['menu_background_color'] = user_obj.menu_background_color
+    data['tag_background_color'] = user_obj.tag_background_color
     data['menu_text_color'] = user_obj.menu_text_color
     data['active_text_color'] = user_obj.active_text_color
+    data['body_background_color'] = user_obj.body_background_color
     data['id'] = user_id
 
     return Response(data=data, status=200)

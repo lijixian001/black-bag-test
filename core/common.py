@@ -109,7 +109,7 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
                 # 如果字典有对应的函数,进行函数运算
                 if value:
                     request_body = json.dumps(json_data[name], indent=4, ensure_ascii=False)
-                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Raw Body'), 'value': request_body})
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Body'), 'value': request_body})
                     case_params.stepResponse[f'{step_id}'][data_type] = root_data
                     value = replace_request_data(value)
                     json_data[name] = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)

@@ -10,9 +10,11 @@ from utils.base import BaseModel
 class User(AbstractUser, BaseModel):
     email = models.EmailField(help_text='邮箱', unique=True)
     role = models.ForeignKey('Role', help_text='所属角色', on_delete=models.DO_NOTHING)
-    menu_background_color = models.CharField('左侧菜单背景颜色', max_length=25, default='white')
-    menu_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='black')
-    active_text_color = models.CharField('左侧菜单高亮颜色', max_length=25, default='#409eff')
+    menu_background_color = models.CharField('左侧菜单背景颜色', max_length=25, default='rgba(255, 255, 255, 1)')
+    menu_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(0, 0, 0, 1)')
+    active_text_color = models.CharField('左侧菜单高亮颜色', max_length=25, default='rgba(64, 158, 255, 1)')
+    tag_background_color = models.CharField('顶部背景颜色', max_length=25, default='rgba(255, 255, 255, 1)')
+    body_background_color = models.CharField('主部背景颜色', max_length=25, default='rgba(255, 255, 255, 1)')
 
     class Meta:
         db_table = 'tb_user'
