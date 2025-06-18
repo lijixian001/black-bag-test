@@ -14,7 +14,7 @@ class User(AbstractUser, BaseModel):
     menu_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(228, 211, 20, 1)')
     active_text_color = models.CharField('左侧菜单高亮颜色', max_length=25, default='rgba(103, 194, 58, 1)')
     tag_background_color = models.CharField('顶部背景颜色', max_length=25, default='rgba(68, 87, 89, 1)')
-    el_tag_background_color = models.CharField('标签背景颜色', max_length=25, default='rgba(255, 255, 255, 1)')
+    el_tag_background_color = models.CharField('标签背景颜色', max_length=25, default='rgba(68, 87, 89, 1)')
     tag_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(228, 211, 20, 1)')
     height_tag_background_color = models.CharField('高亮标签背景颜色', max_length=25, default='rgba(93, 114, 162, 1)')
     body_background_color = models.CharField('主部背景颜色', max_length=25, default='rgba(231, 240, 241, 1)')
