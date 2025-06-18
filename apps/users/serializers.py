@@ -114,7 +114,8 @@ class UserSerializers(BaseSerializer):
         model = User
         fields = ['id', 'username', 'password', 'password_confirm', 'email', 'role', 'create_time', 'update_time',
                   'role_name', 'role_info', 'create_by_name', 'update_by_name', 'menu_background_color',
-                  'menu_text_color', 'active_text_color', 'tag_background_color', 'body_background_color']
+                  'menu_text_color', 'active_text_color', 'tag_background_color', 'body_background_color',
+                  'el_tag_background_color', 'tag_text_color', 'height_tag_background_color']
 
     def validate(self, attrs):
         password = attrs.get('password')

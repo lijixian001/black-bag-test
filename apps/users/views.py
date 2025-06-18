@@ -241,6 +241,9 @@ def color_setting(request: Request):
     menu_text_color = request.data.get('menu_text_color')
     active_text_color = request.data.get('active_text_color')
     tag_background_color = request.data.get('tag_background_color')
+    el_tag_background_color = request.data.get('el_tag_background_color')
+    tag_text_color = request.data.get('tag_text_color')
+    height_tag_background_color = request.data.get('height_tag_background_color')
     body_background_color = request.data.get('body_background_color')
     user_obj = User.objects.get(id=user_id)
 
@@ -248,6 +251,9 @@ def color_setting(request: Request):
     user_obj.menu_text_color = menu_text_color
     user_obj.active_text_color = active_text_color
     user_obj.tag_background_color = tag_background_color
+    user_obj.el_tag_background_color = el_tag_background_color
+    user_obj.tag_text_color = tag_text_color
+    user_obj.height_tag_background_color = height_tag_background_color
     user_obj.body_background_color = body_background_color
 
     user_obj.save()
@@ -265,6 +271,9 @@ def get_color_setting(request: Request):
     data['tag_background_color'] = user_obj.tag_background_color
     data['menu_text_color'] = user_obj.menu_text_color
     data['active_text_color'] = user_obj.active_text_color
+    data['el_tag_background_color'] = user_obj.el_tag_background_color
+    data['tag_text_color'] = user_obj.tag_text_color
+    data['height_tag_background_color'] = user_obj.height_tag_background_color
     data['body_background_color'] = user_obj.body_background_color
     data['id'] = user_id
 
