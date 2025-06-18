@@ -297,11 +297,11 @@ def push_api_request_logs(case_logs_obj, api_response: Response, api_request: Ap
         response_body = json.dumps(response_body, indent=4, ensure_ascii=False)
     except requests.exceptions.JSONDecodeError:
         response_body = api_response.text
-
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Body'), 'value': response_body})
     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Status Code'), 'value': status_code})
     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Headers'), 'value': response_headers})
     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Cookies'), 'value': response_cookies})
-    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Body'), 'value': response_body})
+
 
 
 
