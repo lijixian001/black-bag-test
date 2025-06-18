@@ -36,7 +36,7 @@ def get_function_params(function_name):
         params_info['type'] = ParamsTypeMap[param.annotation]
         # 判断参数是否有默认值
         if param.default != param.empty:
-            params_info['value'] = param.default
+            params_info['value'] = str(param.default)
         else:
             params_info['value'] = None
         params_list.append(params_info)

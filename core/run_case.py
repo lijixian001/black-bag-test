@@ -232,7 +232,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
             [step_run_func(index) for index in range(is_for_run)]
         # while 执行
         elif step['until']:
-            max_loop_times = step['until'][0]['max_loop_times']
+            max_loop_times = int(step['until'][0]['max_loop_times'])
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '开始一直循环执行'),
                                                    'value': f'最大循环次数->{max_loop_times}'})
             run_times = 0

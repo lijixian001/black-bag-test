@@ -1,3 +1,4 @@
+import ast
 import traceback
 from apps.scripts.models import PythonScript
 from core.common import single_replace_data, formatter_log, set_func_extract
@@ -29,8 +30,11 @@ def run_debug_system_function(function_name, params_info):
     """
     单独执行平台自带的系统中的函数
     """
-
-    params_list = [params['value'] for params in params_info]
+    params_list = []
+    for params in params_info:
+        if params['type'] != 'Str':
+            params['value'] = ast.literal_eval(params['value'])
+        params_list.append(params['value'])
     return_value = faker_function_map[function_name](*tuple(params_list))
     return {"result": return_value}
 
@@ -43,7 +47,11 @@ def run_debug_user_function(python_func_obj):
         params_info = python_func_obj['params']
         exec(python_func_obj['package'])
         exec(python_func_obj['script'], locals())
-        params_list = [params['value'] for params in params_info]
+        params_list = []
+        for params in params_info:
+            if params['type'] != 'Str':
+                params['value'] = ast.literal_eval(params['value'])
+            params_list.append(params['value'])
         return_value = locals()[python_func_obj['name']](*tuple(params_list))
     except Exception as e:
         return_value = '执行报错请检查函数！！！ -> ' + e.__doc__
