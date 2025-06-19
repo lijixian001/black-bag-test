@@ -1,6 +1,8 @@
 import uuid
 import json
+import jsonpath
 import copy
+from datetime import datetime
 from functools import lru_cache
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -9,6 +11,8 @@ from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
 
 from apps.interfaces.models import Api
+from apps.envs.models import Module, Service
+from apps.users.models import User
 from apps.interfaces.serializers import ApiSerializers
 from rest_framework.permissions import IsAuthenticated
 from apps.interfaces.filters import ApiFilter
@@ -109,6 +113,104 @@ def _json_to_dict(table_data, json_data, base_json_params, level):
                 base_json_params['value'] = value
                 table_data.append(base_json_params)
 
+
+class ImportApiType:
+    OpenApiJson = 'open-api-json'
+
+
+
+@api_view(['POST'])
+def import_api(request: Request):
+    """
+    处置json导出过程中，json类型转化成数组
+    """
+    export_obj = json.loads(request.data.get('value'))
+    export_type = request.data.get('exportType')
+    uri = request.data.get('uri')
+    service = request.data.get('service')
+    module = request.data.get('module')
+    user_id = request.user.id
+    if export_type == ImportApiType.OpenApiJson:
+        create_api_by_open_api_json(export_obj, uri, module, service, user_id)
+    return Response(data='成功', status=200)
+
+
+def _deal_type(string_type: str):
+    # ['string', 'boolean', 'array', 'object', 'number', 'null']
+    if "INT" in string_type.upper() :
+        return 'number'
+    else:
+        return string_type
+
+
+def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service: int, user_id: int, paths='paths',
+                                components='components', properties='properties'):
+    paths_map: dict = export_obj[paths]
+    module_obj = Module.objects.get(id=module, is_delete=False)
+    service_obj = Service.objects.get(id=service, is_delete=False)
+    user_obj = User.objects.get(id=user_id, is_delete=False)
+    api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], extract=[], check=[],
+                               params=[], json=[], response=[], data=[], create_by=user_obj, update_by=user_obj)
+
+    # 处理接口基础参数
+    parameters, responses, request_body = [], [], []
+    for path_key, path_value in paths_map.items():
+        api_model_map['url'] = uri + path_key
+        for method_key, method_value in path_value.items():
+            api_model_map['method'] = method_key.upper()
+            api_model_map['name'] = method_value['summary']
+            responses = method_value.get('responses', [])
+            request_body = method_value.get('requestBody', [])
+            parameters = method_value.get('parameters', [])
+
+
+    # 处理接口查询参数
+    for params_obj in parameters:
+        params_map = dict(id=str(uuid.uuid4()), is_required=params_obj['required'], name=params_obj['name'],
+                          explain='', type=_deal_type(params_obj.get('schema').get('schema')), value='', parentId='')
+        api_model_map['params'].append(params_map)
+
+
+    # 处理接口请求体参数
+    body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
+    deal_body_data(export_obj, api_model_map, body_params)
+
+    # 处理响应体参数
+    for response_status_code, response_value in responses.items():
+        responses_params = jsonpath.jsonpath(response_value, "$..$ref")[0]
+        body_type = 'response'
+        api_model_map[body_type].append({'response_data': [], 'response_status': response_status_code})
+        deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type)
+
+    api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
+                                   url=api_model_map['url'], is_delete=False)
+    if api_query:
+        api_query.update(**api_model_map, update_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"))
+    else:
+        Api.objects.create(**api_model_map)
+
+
+
+def deal_body_data(export_obj, api_model_map, body_params, parent_id='', components='components',
+                   properties='properties', body_type='json'):
+    if body_params:
+        body_param_name = body_params.split('/')[-1]
+        body_obj = export_obj[components][body_param_name]
+        for body_name, body_map in body_obj[properties].items():
+            unique_id = str(uuid.uuid4())
+            if body_type == 'json':
+                request_body_map = dict(id=unique_id, is_required=True if body_name in body_obj['required'] else False,
+                                        name=body_name, value='', parentId=parent_id, explain=body_map['description'],
+                                        type=_deal_type(body_map.get('type')))
+                api_model_map[body_type].append(request_body_map)
+            elif body_type == 'response':
+                request_body_map = dict(id=unique_id, is_required=True, check_type=False, check_method='no_check',
+                                        name=body_name, value='', parentId=parent_id, explain=body_map.get('description'),
+                                        type=_deal_type(body_map.get('type')))
+                api_model_map[body_type][-1]['response_data'].append(request_body_map)
+            if body_map.get('items'):
+                body_params = body_map.get('items').get('$ref')
+                deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id)
 
 
 

@@ -20,3 +20,4 @@ class Api(BaseModel):
         db_table = 'tb_api'
         verbose_name = '接口表'
         verbose_name_plural = verbose_name
+        ordering = ['-create_time']
