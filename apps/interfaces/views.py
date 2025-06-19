@@ -164,30 +164,30 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service
             parameters = method_value.get('parameters', [])
 
 
-    # 处理接口查询参数
-    for params_obj in parameters:
-        params_map = dict(id=str(uuid.uuid4()), is_required=params_obj['required'], name=params_obj['name'],
-                          explain='', type=_deal_type(params_obj.get('schema').get('schema')), value='', parentId='')
-        api_model_map['params'].append(params_map)
+        # 处理接口查询参数
+        for params_obj in parameters:
+            params_map = dict(id=str(uuid.uuid4()), is_required=params_obj['required'], name=params_obj['name'],
+                              explain='', type=_deal_type(params_obj.get('schema').get('schema')), value='', parentId='')
+            api_model_map['params'].append(params_map)
 
 
-    # 处理接口请求体参数
-    body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
-    deal_body_data(export_obj, api_model_map, body_params)
+        # 处理接口请求体参数
+        body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
+        deal_body_data(export_obj, api_model_map, body_params)
 
-    # 处理响应体参数
-    for response_status_code, response_value in responses.items():
-        responses_params = jsonpath.jsonpath(response_value, "$..$ref")[0]
-        body_type = 'response'
-        api_model_map[body_type].append({'response_data': [], 'response_status': response_status_code})
-        deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type)
+        # 处理响应体参数
+        for response_status_code, response_value in responses.items():
+            responses_params = jsonpath.jsonpath(response_value, "$..$ref")[0]
+            body_type = 'response'
+            api_model_map[body_type].append({'response_data': [], 'response_status': response_status_code})
+            deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type)
 
-    api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
-                                   url=api_model_map['url'], is_delete=False)
-    if api_query:
-        api_query.update(**api_model_map, update_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"))
-    else:
-        Api.objects.create(**api_model_map)
+        api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
+                                       url=api_model_map['url'], is_delete=False)
+        if api_query:
+            api_query.update(**api_model_map, update_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"))
+        else:
+            Api.objects.create(**api_model_map)
 
 
 
