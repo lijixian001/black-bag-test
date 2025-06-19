@@ -9,10 +9,11 @@ from apps.envs.models import EnvDb
 from core.common import replace_params_class_data, replace_all_func_value, formatter_log
 from core.system_function.faker import faker_function_map
 
+
 class SQLClient:
-    def __init__(self, host : str, port : int, database: str, user : str, password: str):
+    def __init__(self, host: str, port: int, database: str, user: str, password: str):
         self.sql_connect = pymysql.connect(host=host, port=port, database=database, user=user, password=password,
-                                             cursorclass=DictCursor)
+                                           cursorclass=DictCursor)
         self.sql_cursor = self.sql_connect.cursor()
 
     def run_sql_script(self, sql_script : str):
@@ -30,15 +31,16 @@ class SQLClient:
         self.sql_cursor.close()
         self.sql_connect.close()
 
+
 class MysqlClient(SQLClient):
     pass
+
 
 class PgClient(SQLClient):
 
     def __init__(self, host: str, port: int, database: str, user: str, password: str):
         self.sql_connect = psycopg2.connect(host=host, port=port, user=user, password=password,database=database)
         self.sql_cursor = self.sql_connect.cursor(cursor_factory=RealDictCursor)
-
 
 
 def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_times):

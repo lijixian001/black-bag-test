@@ -321,7 +321,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         for step in case_data['step']:
             step_response = StepResponse(apiUrl=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
                                          apiRequestParams={}, apiRequestBody={}, apiStatusCode=None,
-                                         apiResponseHeaders={},apiResponseCookies={}, apiResponseBody={},
+                                         apiResponseHeaders={}, apiResponseCookies={}, apiResponseBody={},
                                          funcReturn=None, runTimes=0)
             case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
             case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
