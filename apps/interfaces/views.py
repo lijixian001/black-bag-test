@@ -215,23 +215,31 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
                 request_body_map = dict(id=unique_id, is_required=is_required, name=body_name, value=value,
                                         parentId=parent_id, explain=explain, type=params_type)
                 api_model_map[body_type].append(request_body_map)
-                if params_type == 'array':
-                    unique_id = str(uuid.uuid4())
-                    api_model_map[body_type].append(request_body_map)
             elif body_type == 'response':
                 request_body_map = dict(id=unique_id, is_required=True, check_type=False, check_method='no_check',
                                         name=body_name, value='', parentId=parent_id, explain=body_map.get('description'),
                                         type=params_type)
                 api_model_map[body_type][-1]['response_data'].append(request_body_map)
-                if params_type == 'array':
-                    unique_id = str(uuid.uuid4())
-                    api_model_map[body_type][-1]['response_data'].append(request_body_map)
 
             if body_map.get('items'):
                 body_params = body_map.get('items').get('$ref')
-                deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
+                if params_type == 'array':
+                    uuid_str = str(uuid.uuid4())
+                    api_model_map[body_type].append(dict(id=uuid_str, is_required=True, name='0', value='',
+                                                         parentId=unique_id, explain='', type='object'))
+                    deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
+                else:
+                    deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
+
             if body_map.get('$ref'):
                 body_params = body_map.get('$ref')
-                deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
+                if params_type == 'array':
+                    uuid_str = str(uuid.uuid4())
+                    request_body_map = dict(id=uuid_str, is_required=True, check_type=False, check_method='no_check',
+                                            name='0', value='', parentId=unique_id, explain='', type='object')
+                    api_model_map[body_type][-1]['response_data'].append(request_body_map)
+                    deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
+                else:
+                    deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
 
 
