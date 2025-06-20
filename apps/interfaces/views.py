@@ -189,6 +189,7 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service
                         responses_params = responses_params[0]
                     else:
                         continue
+                    print(response_status_code, 'test', api_model_map['url'], api_model_map['method'])
                     deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type, many=many)
 
             api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
@@ -205,6 +206,7 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
     if body_params:
         body_param_name = body_params.split('/')[-1]
         body_obj = export_obj[components][schemas][body_param_name] if many else export_obj[components][body_param_name]
+        parent_type = body_obj.get('type')
         for body_name, body_map in body_obj[properties].items():
             unique_id = str(uuid.uuid4())
             params_type = _deal_type(body_map.get('type'))
@@ -215,29 +217,32 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
                 request_body_map = dict(id=unique_id, is_required=is_required, name=body_name, value=value,
                                         parentId=parent_id, explain=explain, type=params_type)
                 api_model_map[body_type].append(request_body_map)
+                body = api_model_map[body_type]
             elif body_type == 'response':
                 request_body_map = dict(id=unique_id, is_required=True, check_type=False, check_method='no_check',
                                         name=body_name, value='', parentId=parent_id, explain=body_map.get('description'),
                                         type=params_type)
                 api_model_map[body_type][-1]['response_data'].append(request_body_map)
+                body = api_model_map[body_type][-1]['response_data']
 
             if body_map.get('items'):
                 body_params = body_map.get('items').get('$ref')
-                if params_type == 'array':
+                child_type = body_map.get('items').get('type', 'object')
+                if parent_type == 'array' or params_type == 'array':
                     uuid_str = str(uuid.uuid4())
-                    api_model_map[body_type].append(dict(id=uuid_str, is_required=True, name='0', value='',
-                                                         parentId=unique_id, explain='', type='object'))
+                    body.append(dict(id=uuid_str, is_required=True, name='0', value='', parentId=unique_id, explain='',
+                                     type=_deal_type(child_type), check_method='no_check', check_type=False))
                     deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
                 else:
                     deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
 
             if body_map.get('$ref'):
                 body_params = body_map.get('$ref')
-                if params_type == 'array':
+                if parent_type == 'array' or params_type == 'array':
                     uuid_str = str(uuid.uuid4())
                     request_body_map = dict(id=uuid_str, is_required=True, check_type=False, check_method='no_check',
                                             name='0', value='', parentId=unique_id, explain='', type='object')
-                    api_model_map[body_type][-1]['response_data'].append(request_body_map)
+                    body.append(request_body_map)
                     deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
                 else:
                     deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
