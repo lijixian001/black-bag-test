@@ -137,6 +137,8 @@ def import_api(request: Request):
 
 def _deal_type(string_type: str):
     # ['string', 'boolean', 'array', 'object', 'number', 'null']
+    if string_type is None:
+        return 'object'
     if "INT" in string_type.upper() :
         return 'number'
     else:
@@ -146,71 +148,90 @@ def _deal_type(string_type: str):
 def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service: int, user_id: int, paths='paths',
                                 components='components', properties='properties'):
     paths_map: dict = export_obj[paths]
+    many = True if len(paths_map.keys()) > 1 else False
     module_obj = Module.objects.get(id=module, is_delete=False)
     service_obj = Service.objects.get(id=service, is_delete=False)
     user_obj = User.objects.get(id=user_id, is_delete=False)
-    api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], extract=[], check=[],
-                               params=[], json=[], response=[], data=[], create_by=user_obj, update_by=user_obj)
 
     # 处理接口基础参数
-    parameters, responses, request_body = [], [], []
     for path_key, path_value in paths_map.items():
-        api_model_map['url'] = uri + path_key
         for method_key, method_value in path_value.items():
+            api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], extract=[], check=[],
+                                       params=[], json=[], response=[], data=[], create_by=user_obj, update_by=user_obj)
+            api_model_map['url'] = uri + path_key
             api_model_map['method'] = method_key.upper()
-            api_model_map['name'] = method_value['summary']
-            responses = method_value.get('responses', [])
-            request_body = method_value.get('requestBody', [])
+            api_model_map['name'] = method_value.get('summary', '')
+            responses = method_value.get('responses', {})
+            request_body = method_value.get('requestBody', {})
             parameters = method_value.get('parameters', [])
 
 
-        # 处理接口查询参数
-        for params_obj in parameters:
-            params_map = dict(id=str(uuid.uuid4()), is_required=params_obj['required'], name=params_obj['name'],
-                              explain='', type=_deal_type(params_obj.get('schema').get('schema')), value='', parentId='')
-            api_model_map['params'].append(params_map)
+            # 处理接口查询参数
+            for params_obj in parameters:
+                params_map = dict(id=str(uuid.uuid4()), is_required=params_obj.get('required', ''),
+                                  name=params_obj.get('name', ''), explain='',
+                                  type=_deal_type(params_obj.get('schema').get('type')), value='', parentId='')
+                api_model_map['params'].append(params_map)
 
 
-        # 处理接口请求体参数
-        body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
-        deal_body_data(export_obj, api_model_map, body_params)
+            # 处理接口请求体参数
+            if request_body:
+                body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
+                deal_body_data(export_obj, api_model_map, body_params, many=many)
 
-        # 处理响应体参数
-        for response_status_code, response_value in responses.items():
-            responses_params = jsonpath.jsonpath(response_value, "$..$ref")[0]
-            body_type = 'response'
-            api_model_map[body_type].append({'response_data': [], 'response_status': response_status_code})
-            deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type)
+            # 处理响应体参数
+            if responses:
+                for response_status_code, response_value in responses.items():
+                    responses_params = jsonpath.jsonpath(response_value, "$..$ref")
+                    body_type = 'response'
+                    api_model_map[body_type].append({'response_data': [], 'response_status': response_status_code})
+                    if responses_params:
+                        responses_params = responses_params[0]
+                    else:
+                        continue
+                    deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type, many=many)
 
-        api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
-                                       url=api_model_map['url'], is_delete=False)
-        if api_query:
-            api_query.update(**api_model_map, update_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"))
-        else:
-            Api.objects.create(**api_model_map)
+            api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
+                                           url=api_model_map['url'], is_delete=False)
+            if api_query:
+                api_query.update(**api_model_map, update_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"))
+            else:
+                Api.objects.create(**api_model_map)
 
 
 
-def deal_body_data(export_obj, api_model_map, body_params, parent_id='', components='components',
-                   properties='properties', body_type='json'):
+def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, components='components',
+                   properties='properties', body_type='json', many=False, schemas='schemas'):
     if body_params:
         body_param_name = body_params.split('/')[-1]
-        body_obj = export_obj[components][body_param_name]
+        body_obj = export_obj[components][schemas][body_param_name] if many else export_obj[components][body_param_name]
         for body_name, body_map in body_obj[properties].items():
             unique_id = str(uuid.uuid4())
+            params_type = _deal_type(body_map.get('type'))
             if body_type == 'json':
-                request_body_map = dict(id=unique_id, is_required=True if body_name in body_obj['required'] else False,
-                                        name=body_name, value='', parentId=parent_id, explain=body_map['description'],
-                                        type=_deal_type(body_map.get('type')))
+                value = body_map.get('example', '')
+                is_required = True if body_name in body_obj.get('required', '') else False
+                explain = body_map.get('description', '')
+                request_body_map = dict(id=unique_id, is_required=is_required, name=body_name, value=value,
+                                        parentId=parent_id, explain=explain, type=params_type)
                 api_model_map[body_type].append(request_body_map)
+                if params_type == 'array':
+                    unique_id = str(uuid.uuid4())
+                    api_model_map[body_type].append(request_body_map)
             elif body_type == 'response':
                 request_body_map = dict(id=unique_id, is_required=True, check_type=False, check_method='no_check',
                                         name=body_name, value='', parentId=parent_id, explain=body_map.get('description'),
-                                        type=_deal_type(body_map.get('type')))
+                                        type=params_type)
                 api_model_map[body_type][-1]['response_data'].append(request_body_map)
+                if params_type == 'array':
+                    unique_id = str(uuid.uuid4())
+                    api_model_map[body_type][-1]['response_data'].append(request_body_map)
+
             if body_map.get('items'):
                 body_params = body_map.get('items').get('$ref')
-                deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id)
-
+                deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
+            if body_map.get('$ref'):
+                body_params = body_map.get('$ref')
+                deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
 
 
