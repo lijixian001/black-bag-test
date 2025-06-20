@@ -28,8 +28,7 @@ from core.common import single_replace_data, set_func_extract, get_function_para
 from core.com.check import loop_assert_by_check_list
 from black_bag import settings
 from core.system_function.faker import faker_function_map
-from core.step.run_teardown import run_teardown_script
-from core.step.run_setup import run_setup_script
+from core.step.run_python_script import exec_and_return
 
 
 class SeleniumBaseAction:
@@ -647,10 +646,10 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host,
                                                               manager_obj.web_executor_id, plant_id, manager_obj)
 
-    run_setup_script(manager_obj, env_id, step, case_params, case_logs_obj)
+    exec_and_return(manager_obj, env_id, step['setup'], case_params, case_logs_obj)
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
-    run_teardown_script(manager_obj, env_id, step, case_params, case_logs_obj)
+    exec_and_return(manager_obj, env_id, step['teardown'], case_params, case_logs_obj)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
     loop_assert_by_check_list(step['check'], case_params, case_logs_obj)

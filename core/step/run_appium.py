@@ -20,8 +20,7 @@ from appium.options.ios import XCUITestOptions
 from core.common import single_replace_data, set_func_extract, get_function_params
 from core.com.check import loop_assert_by_check_list
 from black_bag import settings
-from core.step.run_setup import run_setup_script
-from core.step.run_teardown import run_teardown_script
+from core.step.run_python_script import exec_and_return
 
 
 class AppiumBaseAction:
@@ -503,10 +502,10 @@ def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_t
     if package_name not in manager_obj.driver_manager and package_name is not None:
         manager_obj.driver_manager[package_name] = AppiumBaseAction(case_params, case_logs_obj, package_name,
                                                                     activity_name, manager_obj.app_executor_id)
-    run_setup_script(manager_obj, env_id, step, case_params, case_logs_obj)
+    exec_and_return(manager_obj, env_id, step['setup'], case_params, case_logs_obj)
     return_value = appium_func_map[keyword](manager_obj.driver_manager[package_name], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
-    run_teardown_script(manager_obj, env_id, step, case_params, case_logs_obj)
+    exec_and_return(manager_obj, env_id, step['teardown'], case_params, case_logs_obj)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
     loop_assert_by_check_list(step['check'], case_params, case_logs_obj)
