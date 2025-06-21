@@ -152,7 +152,7 @@ class RoleViewSet(BaseModelViewSet):
     filterset_class = RoleFilter
 
     @staticmethod
-    def _get_permissions(role_id):
+    def _get_permissions(role_id, is_add):
         permissions = list(Permission.objects.all().filter(is_delete=False).values())
         permissions.sort(key=lambda x: x['level'])
         results = {}
@@ -166,6 +166,8 @@ class RoleViewSet(BaseModelViewSet):
                 permission_obj['has_delete_permission'] = False
             else:
                 role_permission_obj = role_permission_obj[0]
+                if not role_permission_obj.has_permission and not is_add:
+                    continue
                 permission_obj['role_permission_id'] = role_permission_obj.id
                 permission_obj['has_permission'] = role_permission_obj.has_permission
                 permission_obj['has_read_permission'] = role_permission_obj.has_read_permission
@@ -181,7 +183,9 @@ class RoleViewSet(BaseModelViewSet):
 
     def retrieve(self, request, *args, **kwargs):
         role_id = self.kwargs.get('pk')
-        all_permissions = self._get_permissions(role_id)
+        is_add = self.request.query_params.get('is_add', True)
+        is_add = False if is_add == 'false' else True
+        all_permissions = self._get_permissions(role_id, is_add)
         response = super().retrieve(request, *args, **kwargs)
         response.data['role_permissions'] = all_permissions.values()
         return response
