@@ -46,6 +46,11 @@ class BaseModel(models.Model):
     class Meta:
         abstract = True
 
+    def delete(self, using=None, keep_parents=False):
+        """重写数据库删除方法实现逻辑删除"""
+        self.is_delete = True
+        self.save()
+
 
 class BasePageNumberPagination(PageNumberPagination):
     page_size = 100

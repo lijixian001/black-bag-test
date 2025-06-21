@@ -165,14 +165,12 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service
             request_body = method_value.get('requestBody', {})
             parameters = method_value.get('parameters', [])
 
-
             # 处理接口查询参数
             for params_obj in parameters:
                 params_map = dict(id=str(uuid.uuid4()), is_required=params_obj.get('required', ''),
                                   name=params_obj.get('name', ''), explain='',
                                   type=_deal_type(params_obj.get('schema').get('type')), value='', parentId='')
                 api_model_map['params'].append(params_map)
-
 
             # 处理接口请求体参数
             if request_body:
@@ -198,7 +196,6 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service
                 api_query.update(**api_model_map, update_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f"))
             else:
                 Api.objects.create(**api_model_map)
-
 
 
 def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, components='components',

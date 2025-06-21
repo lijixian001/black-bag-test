@@ -20,9 +20,9 @@ class BaseModelViewSet(ModelViewSet):
         queryset = super().get_queryset()
         return queryset.filter(is_delete=False)
 
-    def perform_destroy(self, instance):
-        instance.is_delete = True
-        instance.save()
+    # def perform_destroy(self, instance):
+    #     instance.is_delete = True
+    #     instance.save()
 
     def get_serializer_context(self):
         context = super().get_serializer_context()

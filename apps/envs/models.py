@@ -15,9 +15,19 @@ class Env(BaseModel):
         verbose_name = '环境表'
         verbose_name_plural = verbose_name
 
+    def delete(self, *args, **kwargs):
+        # 检查是否存在关联的环境变量
+        if self.env_global_params.exists():
+            raise models.ProtectedError("无法删除该环境，因为存在关联的环境变量", self.env_global_params.all())
+        if self.env_service.exists():
+            raise models.ProtectedError("无法删除该环境，因为存在关联的环境服务", self.env_service.all())
+        if self.env_plant.exists():
+            raise models.ProtectedError("无法删除该环境，因为存在关联的环境平台", self.env_plant.all())
+        super().delete(*args, **kwargs)
+
 
 class EnvGlobalParams(BaseModel):
-    env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
+    env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_global_params')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='变量名称', max_length=50)
     value = models.TextField(verbose_name='变量值')
@@ -78,8 +88,8 @@ class EnvAppExecutor(BaseModel):
 
 
 class EnvService(BaseModel):
-    env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
-    service = models.ForeignKey('Service', on_delete=models.SET_NULL, verbose_name='所属后端服务', null=True)
+    env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_service')
+    service = models.ForeignKey('Service', on_delete=models.PROTECT, verbose_name='所属后端服务', related_name='env_service')
     host = models.URLField(verbose_name='后端域名')
 
     class Meta:
@@ -89,8 +99,8 @@ class EnvService(BaseModel):
 
 
 class EnvPlant(BaseModel):
-    env = models.ForeignKey(Env, on_delete=models.SET_NULL, verbose_name='所属环境', null=True)
-    plant = models.ForeignKey('Plant', on_delete=models.SET_NULL, verbose_name='所属前端服务', null=True)
+    env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_plant')
+    plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属前端服务', related_name='env_plant')
     host = models.CharField(verbose_name='前端域名或app包名', max_length=100)
     activity = models.CharField(verbose_name='app主页面入口名', max_length=100, null=True, blank=True)
 
@@ -108,6 +118,11 @@ class Service(BaseModel):
         db_table = 'tb_service'
         verbose_name = '后端微服务表'
         verbose_name_plural = verbose_name
+
+    def delete(self, *args, **kwargs):
+        if self.env_service.exists():
+            raise models.ProtectedError("无法删除该服务，因为存在关联的环境服务", self.env_service.all())
+        super().delete(*args, **kwargs)
 
 
 class Headers(BaseModel):
@@ -149,6 +164,12 @@ class Plant(BaseModel):
         db_table = 'tb_plant'
         verbose_name = '平台表'
         verbose_name_plural = verbose_name
+
+    def delete(self, *args, **kwargs):
+        # 检查是否存在关联的环境变量
+        if self.env_plant.exists():
+            raise models.ProtectedError("无法删除该平台，因为存在关联的环境平台", self.env_plant.all())
+        super().delete(*args, **kwargs)
 
 
 class Module(BaseModel):
