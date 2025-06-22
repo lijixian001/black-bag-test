@@ -195,17 +195,16 @@ class PermissionView(BaseModelViewSet):
     queryset = Permission.objects.all()
     serializer_class = PermissionSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
     filterset_class = PermissionFilter
 
     def list(self, request, *args, **kwargs):
         response = super().list(request, *args, **kwargs)
         if request.query_params.get('back_list'):
             return response
-        all_count = len(response.data)
-        response.data.sort(key=lambda x: x['level'])
+        response.data['results'].sort(key=lambda x: x['level'])
         results = {}
-        for permission_obj in response.data:
-            permission_obj['count'] = all_count
+        for permission_obj in response.data['results']:
             permission_obj['has_permission'] = False
             permission_obj['has_read_permission'] = False
             permission_obj['has_edit_permission'] = False
