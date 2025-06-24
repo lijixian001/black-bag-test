@@ -102,9 +102,12 @@ class EnvPlant(BaseModel):
     class PlantType(models.IntegerChoices):
         Web = 0, 'WEB'
         APP = 1, 'APP '
+
+    type = models.IntegerField(default=PlantType.Web, choices=PlantType.choices, verbose_name='平台类型')
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_plant')
     plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属前端服务', related_name='env_plant')
-    host = models.CharField(verbose_name='前端域名或app包名', max_length=100)
+    host = models.URLField(verbose_name='WEB平台域名', null=True, blank=True)
+    package = models.CharField(verbose_name='APP包名', max_length=50, null=True, blank=True)
     activity = models.CharField(verbose_name='app主页面入口名', max_length=100, null=True, blank=True)
 
     class Meta:

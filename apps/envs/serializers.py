@@ -151,11 +151,12 @@ class PlantSerializers(BaseSerializer):
 class EnvPlantSerializers(BaseSerializer):
     env_name = serializers.CharField(source='env.name', read_only=True)
     plant_name = serializers.CharField(source='plant.name', read_only=True)
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
 
     class Meta:
         model = EnvPlant
         fields = ['env_name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'env', 'plant', 'host', 'activity']
+                  'env', 'plant', 'host', 'activity', 'type_name', 'package', 'type']
 
 
 class ModuleSerializers(BaseSerializer):
