@@ -99,6 +99,9 @@ class EnvService(BaseModel):
 
 
 class EnvPlant(BaseModel):
+    class PlantType(models.IntegerChoices):
+        Web = 0, 'WEB'
+        APP = 1, 'APP '
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_plant')
     plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属前端服务', related_name='env_plant')
     host = models.CharField(verbose_name='前端域名或app包名', max_length=100)
