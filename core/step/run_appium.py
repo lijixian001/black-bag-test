@@ -483,7 +483,7 @@ appium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().sp
 def get_obj_params_value(element_id, env_id):
     data = ElementSerializers(Element.objects.all().get(id=element_id, is_delete=False)).data
     env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=data.get('plant_id'), is_delete=False)
-    return env_plant_obj.host, env_plant_obj.activity, data
+    return env_plant_obj.package, env_plant_obj.activity, data
 
 
 def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
