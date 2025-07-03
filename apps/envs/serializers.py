@@ -9,6 +9,7 @@ from apps.envs.models import (
     Db,
     EnvService,
     Module,
+    ServiceModule,
     Page,
     Headers,
     Cookies,
@@ -165,6 +166,15 @@ class ModuleSerializers(BaseSerializer):
 
     class Meta:
         model = Module
+        fields = '__all__'
+
+
+class ServiceModuleSerializers(BaseSerializer):
+
+    service_name = serializers.CharField(source='service.name', read_only=True)
+
+    class Meta:
+        model = ServiceModule
         fields = '__all__'
 
 

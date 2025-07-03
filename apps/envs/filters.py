@@ -9,6 +9,7 @@ from apps.envs.models import (
     Plant,
     EnvPlant,
     Module,
+    ServiceModule,
     Page,
     Headers,
     Cookies,
@@ -125,6 +126,15 @@ class ModuleFilter(rest_framework.FilterSet):
     class Meta:
         model = Module
         fields = '__all__'
+
+
+class ServiceModuleFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = ServiceModule
+        fields = '__all__'
+
 
 
 class PageFilter(rest_framework.FilterSet):

@@ -190,6 +190,18 @@ class Module(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class ServiceModule(BaseModel):
+    name = models.CharField(verbose_name='服务模块名称', max_length=20)
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    service = models.ForeignKey(Service, on_delete=models.PROTECT)
+    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True)
+
+    class Meta:
+        db_table = 'tb_service_module'
+        verbose_name = '服务模块表'
+        verbose_name_plural = verbose_name
+
+
 class Page(BaseModel):
     name = models.CharField(verbose_name='页面名称', max_length=20)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)

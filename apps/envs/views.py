@@ -17,7 +17,8 @@ from apps.envs.models import (
     Headers,
     Cookies,
     EnvWebExecutor,
-    EnvAppExecutor
+    EnvAppExecutor,
+    ServiceModule
 )
 from apps.tests.models import Case
 from apps.elements.models import Element
@@ -35,7 +36,8 @@ from apps.envs.serializers import (
     EnvWebExecutorSerializers,
     EnvAppExecutorSerializers,
     DbSerializers,
-    EnvDbSerializers
+    EnvDbSerializers,
+    ServiceModuleSerializers
 )
 from apps.envs.filters import (
     EnvFilter,
@@ -51,7 +53,8 @@ from apps.envs.filters import (
     EnvWebExecutorFilter,
     EnvAppExecutorFilter,
     DbFilter,
-    EnvDbFilter
+    EnvDbFilter,
+    ServiceModuleFilter
 )
 
 
@@ -159,6 +162,14 @@ class ModuleViewSet(BaseModelViewSet):
     filterset_class = ModuleFilter
 
 
+class ServiceModuleViewSet(BaseModelViewSet):
+    serializer_class = ServiceModuleSerializers
+    queryset = ServiceModule.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = ServiceModuleFilter
+
+
 class PageViewSet(BaseModelViewSet):
     serializer_class = PageSerializers
     queryset = Page.objects.all()
@@ -181,6 +192,21 @@ def get_all_plant_module(request):
                 module['children'] = get_children(plant['id'], module['id'])
         all_plant.append(plant)
     return Response(all_plant)
+
+@api_view(['GET'])
+def get_all_service_module(request):
+    project_id = request.query_params.get('project')
+    all_service = []
+    services = Service.objects.all().filter(is_delete=False, project=project_id).values()
+    for service in services:
+        service['children'] = ServiceModule.objects.all().filter(is_delete=False, service=service['id'], parent_id=None).values()
+        for module in service['children']:
+            if module.get('children'):
+                module['children'].extend(get_children(service['id'], module['id']))
+            else:
+                module['children'] = get_children(service['id'], module['id'])
+        all_service.append(service)
+    return Response(all_service)
 
 
 def get_children(plant_id, module_id):
@@ -212,6 +238,26 @@ def get_all_plant_module_two(request):
         plant['id'] = -plant['id']
         all_plant.append(plant)
     return Response(all_plant)
+
+@api_view(['GET'])
+def get_all_service_module_two(request):
+    """
+    获取平级结构模块列表
+    """
+    project_id = request.query_params.get('project')
+    all_service = []
+    services = Service.objects.all().filter(is_delete=False, project=project_id).values()
+    for service in services:
+        modules = ServiceModule.objects.all().filter(is_delete=False, service=service['id']).values()
+        for module in modules:
+            if not module['parent_id']:
+                module['parent_id'] = -service['id']
+            all_service.append(module)
+        service['parent_id'] = 0
+        service['id'] = -service['id']
+        all_service.append(service)
+    return Response(all_service)
+
 
 
 @api_view(['GET'])

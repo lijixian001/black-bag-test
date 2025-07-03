@@ -4,7 +4,7 @@ from utils.base import BaseModel
 
 class Api(BaseModel):
     service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT)
-    module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
+    module = models.ForeignKey('envs.ServiceModule', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='接口名称', max_length=20)
     url = models.CharField(verbose_name='请求地址', max_length=200)
     method = models.CharField(verbose_name='请求方法', max_length=10)

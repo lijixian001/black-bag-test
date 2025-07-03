@@ -3,7 +3,7 @@ import json
 import jsonpath
 import copy
 from datetime import datetime
-from functools import lru_cache
+from celery import shared_task, group
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.request import Request
@@ -11,7 +11,7 @@ from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
 
 from apps.interfaces.models import Api
-from apps.envs.models import Module, Service
+from apps.envs.models import ServiceModule, Service
 from apps.users.models import User
 from apps.interfaces.serializers import ApiSerializers
 from rest_framework.permissions import IsAuthenticated
@@ -118,23 +118,6 @@ class ImportApiType:
     OpenApiJson = 'open-api-json'
 
 
-
-@api_view(['POST'])
-def import_api(request: Request):
-    """
-    处置json导出过程中，json类型转化成数组
-    """
-    export_obj = json.loads(request.data.get('value'))
-    export_type = request.data.get('exportType')
-    uri = request.data.get('uri')
-    service = request.data.get('service')
-    module = request.data.get('module')
-    user_id = request.user.id
-    if export_type == ImportApiType.OpenApiJson:
-        create_api_by_open_api_json(export_obj, uri, module, service, user_id)
-    return Response(data='成功', status=200)
-
-
 def _deal_type(string_type: str):
     # ['string', 'boolean', 'array', 'object', 'number', 'null']
     if string_type is None:
@@ -144,22 +127,32 @@ def _deal_type(string_type: str):
     else:
         return string_type
 
-
-def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service: int, user_id: int, paths='paths',
+@shared_task
+def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_id: int, paths='paths',
                                 components='components', properties='properties'):
+    print(type(export_obj), 'hahha')
+    export_obj = json.loads(export_obj)
     paths_map: dict = export_obj[paths]
     many = True if len(paths_map.keys()) > 1 else False
-    module_obj = Module.objects.get(id=module, is_delete=False)
     service_obj = Service.objects.get(id=service, is_delete=False)
     user_obj = User.objects.get(id=user_id, is_delete=False)
 
     # 处理接口基础参数
     for path_key, path_value in paths_map.items():
         for method_key, method_value in path_value.items():
+            module_name = method_value.get('tags')[0]
+            module_obj = ServiceModule.objects.filter(name=module_name, is_delete=False, service=service_obj)
+            if module_obj.exists():
+                module_obj = module_obj[0]
+            else:
+                module_obj = ServiceModule.objects.create(name=module_name, project=service_obj.project,
+                                                          service=service_obj, parent=None, create_by=user_obj,
+                                                          update_by=user_obj)
             api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], extract=[], check=[],
                                        params=[], json=[], response=[], data=[], create_by=user_obj, update_by=user_obj)
             api_model_map['url'] = uri + path_key
             api_model_map['method'] = method_key.upper()
+            print(api_model_map['url'], api_model_map['method'], 'HAHA')
             api_model_map['name'] = method_value.get('summary', '')
             responses = method_value.get('responses', {})
             request_body = method_value.get('requestBody', {})
@@ -182,12 +175,12 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, module: int, service
                 for response_status_code, response_value in responses.items():
                     responses_params = jsonpath.jsonpath(response_value, "$..$ref")
                     body_type = 'response'
+                    print(response_status_code, 'HAHA')
                     api_model_map[body_type].append({'response_data': [], 'response_status': response_status_code})
                     if responses_params:
                         responses_params = responses_params[0]
                     else:
                         continue
-                    print(response_status_code, 'test', api_model_map['url'], api_model_map['method'])
                     deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type, many=many)
 
             api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
@@ -224,24 +217,45 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
 
             if body_map.get('items'):
                 body_params = body_map.get('items').get('$ref')
+                children_body_param_name = body_params.split('/')[-1] if body_params else None
                 child_type = body_map.get('items').get('type', 'object')
                 if parent_type == 'array' or params_type == 'array':
                     uuid_str = str(uuid.uuid4())
                     body.append(dict(id=uuid_str, is_required=True, name='0', value='', parentId=unique_id, explain='',
                                      type=_deal_type(child_type), check_method='no_check', check_type=False))
-                    deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
+                    if children_body_param_name != body_param_name:
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
                 else:
-                    deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
+                    if children_body_param_name != body_param_name:
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
 
             if body_map.get('$ref'):
                 body_params = body_map.get('$ref')
+                children_body_param_name = body_params.split('/')[-1] if body_params else None
                 if parent_type == 'array' or params_type == 'array':
                     uuid_str = str(uuid.uuid4())
                     request_body_map = dict(id=uuid_str, is_required=True, check_type=False, check_method='no_check',
                                             name='0', value='', parentId=unique_id, explain='', type='object')
                     body.append(request_body_map)
-                    deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
+                    if children_body_param_name != body_param_name:
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
                 else:
-                    deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
+                    if children_body_param_name != body_param_name:
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
 
 
+
+@api_view(['POST'])
+def import_api(request: Request):
+    """
+    处置json导出过程中，json类型转化成数组
+    """
+    export_obj = request.data.get('value')
+    export_type = request.data.get('exportType')
+    uri = request.data.get('uri')
+    service = request.data.get('service')
+    # module = request.data.get('module')
+    user_id = request.user.id
+    if export_type == ImportApiType.OpenApiJson:
+        create_api_by_open_api_json.delay(export_obj, uri, service, user_id, 'paths')
+    return Response(data='成功', status=200)
