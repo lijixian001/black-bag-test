@@ -10,7 +10,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.request import Request
 
-from core.common import list_to_dict
+from core.common import api_list_to_dict
 from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
 
@@ -126,15 +126,15 @@ def _deal_type(string_type: str):
     # ['string', 'boolean', 'array', 'object', 'number', 'null']
     if string_type is None:
         return 'object'
-    if "INT" in string_type.upper() :
+    if "INT" in string_type.upper():
         return 'number'
     else:
         return string_type
 
+
 @shared_task
 def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_id: int, paths='paths',
                                 components='components', properties='properties'):
-    print(type(export_obj), 'hahha')
     export_obj = json.loads(export_obj)
     paths_map: dict = export_obj[paths]
     many = True if len(paths_map.keys()) > 1 else False
@@ -156,7 +156,6 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
                                        params=[], json=[], response=[], data=[], create_by=user_obj, update_by=user_obj)
             api_model_map['url'] = uri + path_key
             api_model_map['method'] = method_key.upper()
-            print(api_model_map['url'], api_model_map['method'], 'HAHA')
             api_model_map['name'] = method_value.get('summary', '')
             responses = method_value.get('responses', {})
             request_body = method_value.get('requestBody', {})
@@ -179,7 +178,6 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
                 for response_status_code, response_value in responses.items():
                     responses_params = jsonpath.jsonpath(response_value, "$..$ref")
                     body_type = 'response'
-                    print(response_status_code, 'HAHA')
                     api_model_map[body_type].append({'response_data': [], 'response_status': response_status_code})
                     if responses_params:
                         responses_params = responses_params[0]
@@ -214,7 +212,8 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
                 body = api_model_map[body_type]
             elif body_type == 'response':
                 request_body_map = dict(id=unique_id, is_required=True, check_type=False, check_method='no_check',
-                                        name=body_name, value='', parentId=parent_id, explain=body_map.get('description'),
+                                        name=body_name, value='', parentId=parent_id,
+                                        explain=body_map.get('description'),
                                         type=params_type)
                 api_model_map[body_type][-1]['response_data'].append(request_body_map)
                 body = api_model_map[body_type][-1]['response_data']
@@ -228,10 +227,12 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
                     body.append(dict(id=uuid_str, is_required=True, name='0', value='', parentId=unique_id, explain='',
                                      type=_deal_type(child_type), check_method='no_check', check_type=False))
                     if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many,
+                                       body_type=body_type)
                 else:
                     if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many,
+                                       body_type=body_type)
 
             if body_map.get('$ref'):
                 body_params = body_map.get('$ref')
@@ -242,11 +243,12 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
                                             name='0', value='', parentId=unique_id, explain='', type='object')
                     body.append(request_body_map)
                     if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many, body_type=body_type)
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many,
+                                       body_type=body_type)
                 else:
                     if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many, body_type=body_type)
-
+                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many,
+                                       body_type=body_type)
 
 
 @api_view(['POST'])
@@ -265,42 +267,43 @@ def import_api(request: Request):
     return Response(data='成功', status=200)
 
 
-
 @api_view(['POST'])
 def api_run(request: Request):
     env_id = request.data.get('env_id')
     service_id = request.data.get('service')
     headers = request.data.get('headers')
     params = request.data.get('params')
-    json = request.data.get('json_tree')
+    json_body = request.data.get('json_tree')
     data = request.data.get('data_tree')
     api_json_type = request.data.get('api_json_type')
     api_data_type = request.data.get('api_data_type')
     uri = request.data.get('url')
     method = request.data.get('method')
-    run_api_request(env_id, service_id, headers, params, json, data, uri, method, api_json_type, api_data_type)
-    return Response(data='成功', status=200)
+    response = run_api_request(env_id, service_id, headers, params, json_body, data, uri, method, api_json_type,
+                               api_data_type)
+    if isinstance(response, dict):
+        response = json.dumps(response, indent=4, ensure_ascii=False)
+    return Response(data=response, status=200)
 
 
 def run_api_request(env_id, service_id, headers, params, json, data, uri, method, json_type, data_type):
     # 获取对应服务和请求域名
-    host = EnvService.objects.all().get(env=env_id, service=service_id).host
+    host = EnvService.objects.all().get(env=env_id, service=service_id, is_delete=False).host
 
     # 处理请求头和查询参数
-    headers = list_to_dict(headers, {})
-    params = list_to_dict(params, {})
+    headers = api_list_to_dict(headers, {})
+    params = api_list_to_dict(params, {})
 
     # 处理请求体
-    json = list_to_dict(json, {} if json_type == 'object' else [])
-    data = list_to_dict(data, {} if data_type == 'object' else [])
+    json = api_list_to_dict(json, {} if json_type == 'object' else [])
 
-    # 执行前置脚本
-    # exec_and_return(manager_obj, env_id, step['setup'], case_params, case_logs_obj)
+    data = api_list_to_dict(data, {} if data_type == 'object' else [])
 
-    # api_request.push_log_info('Request Headers', json.dumps(api_request.headers, indent=4, ensure_ascii=False), case_logs_obj)
     api_response = Session().request(method=method, url=host + uri, data=data, json=json, headers=headers,
-                                     params=params, verify=False,)
+                                     params=params, verify=False, )
     try:
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:
         response_body = api_response.text
+
+    return response_body

@@ -120,7 +120,7 @@ class ProjectSerializer(BaseSerializer):
                                                      user=self.context['request'].user.id)
         if appeals:
             return appeals[0].status
-        return True
+        return '未申请'
 
     class Meta:
         model = Project
