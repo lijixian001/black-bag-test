@@ -147,6 +147,60 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
         case_params.stepResponse[f'{step_id}'][data_type] = root_data
     return json_data
 
+def api_list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id, data_type, root_data=None):
+    """
+    将列表嵌套字典转换成dict
+    """
+    if root_data is None:  # 第一次调用时初始化root_data
+        root_data = json_data
+
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+    for obj in list_obj:
+        name, value, obj_type, children = obj['name'], str(obj['value']), obj['type'], obj.get('children', [])
+        if obj_type == 'object':
+            if isinstance(json_data, dict):
+                json_data[name] = dict()
+                list_to_dict(children, json_data[name], case_params, case_logs_obj, step_id, data_type, root_data)
+                # 如果字典有对应的函数,进行函数运算
+                if value:
+                    request_body = json.dumps(json_data[name], indent=4, ensure_ascii=False)
+                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Body'), 'value': request_body})
+                    case_params.stepResponse[f'{step_id}'][data_type] = root_data
+                    value = replace_request_data(value)
+                    json_data[name] = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+            else:
+                json_data.append(dict())
+                list_to_dict(children, json_data[-1], case_params, case_logs_obj, step_id, data_type, root_data)
+            continue
+        elif obj_type == 'array':
+            if isinstance(json_data, dict):
+                json_data[name] = list()
+                list_to_dict(children, json_data[name], case_params, case_logs_obj, step_id, data_type, root_data)
+            else:
+                json_data.append(list())
+                list_to_dict(children, json_data[-1], case_params, case_logs_obj, step_id, data_type, root_data)
+            continue
+        elif obj_type == 'string':
+            value =  replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+        elif obj_type == 'number':
+            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            try:
+                value = int(value)
+            except ValueError:
+                try:
+                    value = float(value)
+                except ValueError:
+                    value = value
+        elif obj_type == 'boolean':
+            value = value
+        else:
+            value = None
+        if isinstance(json_data, dict):
+            json_data[name] = value
+        else:
+            json_data.append(value)
+        case_params.stepResponse[f'{step_id}'][data_type] = root_data
+    return json_data
 
 def json_to_dict(json_str):
     if json_str:

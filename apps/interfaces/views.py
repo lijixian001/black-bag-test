@@ -1,17 +1,21 @@
 import uuid
 import json
 import jsonpath
+import requests
 import copy
 from datetime import datetime
-from celery import shared_task, group
+from celery import shared_task
+from requests.sessions import Session
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.request import Request
+
+from core.common import list_to_dict
 from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
 
 from apps.interfaces.models import Api
-from apps.envs.models import ServiceModule, Service
+from apps.envs.models import ServiceModule, Service, EnvService
 from apps.users.models import User
 from apps.interfaces.serializers import ApiSerializers
 from rest_framework.permissions import IsAuthenticated
@@ -259,3 +263,44 @@ def import_api(request: Request):
     if export_type == ImportApiType.OpenApiJson:
         create_api_by_open_api_json.delay(export_obj, uri, service, user_id, 'paths')
     return Response(data='成功', status=200)
+
+
+
+@api_view(['POST'])
+def api_run(request: Request):
+    env_id = request.data.get('env_id')
+    service_id = request.data.get('service')
+    headers = request.data.get('headers')
+    params = request.data.get('params')
+    json = request.data.get('json_tree')
+    data = request.data.get('data_tree')
+    api_json_type = request.data.get('api_json_type')
+    api_data_type = request.data.get('api_data_type')
+    uri = request.data.get('url')
+    method = request.data.get('method')
+    run_api_request(env_id, service_id, headers, params, json, data, uri, method, api_json_type, api_data_type)
+    return Response(data='成功', status=200)
+
+
+def run_api_request(env_id, service_id, headers, params, json, data, uri, method, json_type, data_type):
+    # 获取对应服务和请求域名
+    host = EnvService.objects.all().get(env=env_id, service=service_id).host
+
+    # 处理请求头和查询参数
+    headers = list_to_dict(headers, {})
+    params = list_to_dict(params, {})
+
+    # 处理请求体
+    json = list_to_dict(json, {} if json_type == 'object' else [])
+    data = list_to_dict(data, {} if data_type == 'object' else [])
+
+    # 执行前置脚本
+    # exec_and_return(manager_obj, env_id, step['setup'], case_params, case_logs_obj)
+
+    # api_request.push_log_info('Request Headers', json.dumps(api_request.headers, indent=4, ensure_ascii=False), case_logs_obj)
+    api_response = Session().request(method=method, url=host + uri, data=data, json=json, headers=headers,
+                                     params=params, verify=False,)
+    try:
+        response_body = api_response.json()
+    except requests.exceptions.JSONDecodeError:
+        response_body = api_response.text

@@ -10,6 +10,8 @@ class Api(BaseModel):
     method = models.CharField(verbose_name='请求方法', max_length=10)
     headers = models.JSONField(verbose_name='请求头')
     json = models.JSONField(verbose_name='json/application')
+    api_json_type = models.CharField(verbose_name='json根类型', default='object', max_length=15)
+    api_data_type = models.CharField(verbose_name='json根类型', default='object', max_length=15)
     data = models.JSONField(verbose_name='form-data')
     params = models.JSONField(verbose_name='查询参数')
     extract = models.JSONField(verbose_name='数据提取')
