@@ -52,7 +52,6 @@ class ApiModel:
         case_params.stepResponse[f'{step_id}']['apiRequestParams'] = self.params
         self.push_log_info('Request Params', json.dumps(self.params, indent=4, ensure_ascii=False), case_logs_obj)
 
-
         # 处理请求体
         self.json = list_to_dict(step['api_json_tree'], {} if step['api_json_type'] == 'object' else [], case_params, case_logs_obj, step_id, 'apiRequestBody')
         self.data = list_to_dict(step['api_data_tree'], {} if step['api_data_type'] == 'object' else [], case_params, case_logs_obj, step_id, 'apiRequestBody')
@@ -88,7 +87,7 @@ class ApiModel:
 
 
 def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
-    env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'])
+    env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'], is_delete=False)
     if manager_obj.report_id:
         env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False, is_all_run=True)
     else:

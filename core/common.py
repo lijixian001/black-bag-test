@@ -126,7 +126,7 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
                 list_to_dict(children, json_data[-1], case_params, case_logs_obj, step_id, data_type, root_data)
             continue
         elif obj_type == 'string':
-            value =  replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
         elif obj_type == 'number':
             value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
             try:
@@ -137,7 +137,10 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
-            value = value
+            if value.upper() == "TRUE":
+                value = True
+            else:
+                value = False
         else:
             value = None
         if isinstance(json_data, dict):
@@ -181,7 +184,10 @@ def api_list_to_dict(list_obj: list, json_data):
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
-            value = value
+            if value.upper() == "TRUE":
+                value = True
+            else:
+                value = False
         else:
             value = None
         if isinstance(json_data, dict):

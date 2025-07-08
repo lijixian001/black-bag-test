@@ -48,7 +48,7 @@ class PythonScriptSerializers(BaseSerializer):
             params = [p.strip() for p in param_list.split(',')]
 
         for params_key in params:
-            if ':' not in params_key:
+            if ':' not in params_key and params_key != '':
                 raise ValidationError(f'{params_key} : 函数入参请标注入参类型')
 
         return attrs
