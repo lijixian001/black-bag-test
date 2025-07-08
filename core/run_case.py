@@ -319,7 +319,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
 
     try:
         for step in case_data['step']:
-            step_response = StepResponse(apiUrl=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
+            step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
                                          apiRequestParams={}, apiRequestBody={}, apiStatusCode=None,
                                          apiResponseHeaders={}, apiResponseCookies={}, apiResponseBody={},
                                          funcReturn=None, runTimes=0)

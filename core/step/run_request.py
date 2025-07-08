@@ -1,6 +1,7 @@
 import ast
 import json
 import jsonpath
+import core.system_function.faker as sys_function
 from jsonpath_ng import parse
 from functools import partial
 import requests.exceptions
@@ -113,7 +114,7 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
         api_request.headers.update(manager_obj.common_headers[api_request.host])
 
     # 执行前置脚本
-    exec_and_return(manager_obj, env_id, step['setup'], case_params, case_logs_obj)
+    exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
 
     api_request.push_log_info('Request Headers', json.dumps(api_request.headers, indent=4, ensure_ascii=False), case_logs_obj)
     api_response = manager_obj.session_manager[api_request.host].request(method=api_request.method,
@@ -134,7 +135,8 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
         # 提取接口的响应参数
         extract_response_set_params(response_body, api_response, case_params, step)
         # 执行后置脚本
-        exec_and_return(manager_obj, env_id, step['teardown'], case_params, case_logs_obj)
+        exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
+
         json_data = {} if step['api_response_type'] == 'object' else []
         request_response, check_required_list, check_type_list,\
             check_value_list = response_list_to_dict(step['api_response_tree'], json_data, [], [],
@@ -149,7 +151,8 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Body'), 'value': response_body})
             extract_response_set_params(response_body, api_response, case_params, step)
             # 执行后置脚本
-            exec_and_return(manager_obj, env_id, step['teardown'], case_params, case_logs_obj)
+            exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
+
             replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
             value = replace_request_data(deal_response_function)
             response_body = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
@@ -165,7 +168,7 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
             check_required(request_response, response_body, check_required_list, case_logs_obj)
         else:
             # 执行后置脚本
-            exec_and_return(manager_obj, env_id, step['teardown'], case_params, case_logs_obj)
+            exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
             push_api_request_logs(case_logs_obj, api_response, api_request, response_body)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
@@ -287,7 +290,10 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
-            value = value
+            if value.upper() == "TRUE":
+                value = True
+            else:
+                value = False
         else:
             value = None
         if isinstance(json_data, dict):

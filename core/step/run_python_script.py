@@ -5,16 +5,17 @@ import core.system_function.faker as sys_function
 
 
 def exec_and_return(manager_obj, script_code, case, formatter_log, case_params, sys_function):
-    python_func_objs, script_code = parse_user_function(script_code)
-    session = manager_obj.session_manager
-    selenium = manager_obj.driver_manager
-    if parse_user_function(script_code):
-        for python_func_obj in python_func_objs:
-            case_log = case.logs[-1]['logs']
-            exec(python_func_obj.package)
-            exec(python_func_obj.script, locals())
-    case_log = case.logs[-1]['logs']
-    exec(script_code, locals())
+    if script_code:
+        python_func_objs, script_code = parse_user_function(script_code)
+        session = manager_obj.session_manager
+        selenium = manager_obj.driver_manager
+        if parse_user_function(script_code):
+            for python_func_obj in python_func_objs:
+                case_log = case.logs[-1]['logs']
+                exec(python_func_obj.package)
+                exec(python_func_obj.script, locals())
+        case_log = case.logs[-1]['logs']
+        exec(script_code, locals())
 
 
 def run_python_script(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
