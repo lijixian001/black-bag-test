@@ -163,9 +163,10 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
 
             # 处理接口查询参数
             for params_obj in parameters:
+
                 params_map = dict(id=str(uuid.uuid4()), is_required=params_obj.get('required', ''),
                                   name=params_obj.get('name', ''), explain='',
-                                  type=_deal_type(params_obj.get('schema').get('type')), value='', parentId='')
+                                  type='string', value='', parentId='')
                 api_model_map['params'].append(params_map)
 
             # 处理接口请求体参数
@@ -263,7 +264,7 @@ def import_api(request: Request):
     # module = request.data.get('module')
     user_id = request.user.id
     if export_type == ImportApiType.OpenApiJson:
-        create_api_by_open_api_json.delay(export_obj, uri, service, user_id, 'paths')
+        create_api_by_open_api_json(export_obj, uri, service, user_id, 'paths')
     return Response(data='成功', status=200)
 
 
