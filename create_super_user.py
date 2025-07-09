@@ -231,32 +231,35 @@ permissions = [
 
 
 def create_permissions():
-    permission_ids = []
-    for permission_data in permissions:
-        children = permission_data.pop('children')
-        permission_obj = Permission.objects.create(**permission_data)
-        permission_ids.append(permission_obj.id)
-        for children_permission_data in children:
-            children_permission_data['parent'] = permission_obj.id
-            permission_children_obj = Permission.objects.create(**children_permission_data)
-            permission_ids.append(permission_children_obj.id)
-    return permission_ids
+    if not Permission.objects.exists():
+        permission_ids = []
+        for permission_data in permissions:
+            children = permission_data.pop('children')
+            permission_obj = Permission.objects.create(**permission_data)
+            permission_ids.append(permission_obj.id)
+            for children_permission_data in children:
+                children_permission_data['parent'] = permission_obj.id
+                permission_children_obj = Permission.objects.create(**children_permission_data)
+                permission_ids.append(permission_children_obj.id)
+        return permission_ids
 
 
 def create_role(permissions_ids):
-    role_obj = Role.objects.create(name='admin_001')
-    for permission_id in permissions_ids:
-        RolePermission.objects.create(role_id=role_obj.id, permission_id=permission_id, has_permission=True,
-                                      has_read_permission=True, has_delete_permission=True, has_add_permission=True,
-                                      has_edit_permission=True)
-    return role_obj
+    if not Role.objects.exists():
+        role_obj = Role.objects.create(name='admin_001')
+        for permission_id in permissions_ids:
+            RolePermission.objects.create(role_id=role_obj.id, permission_id=permission_id, has_permission=True,
+                                          has_read_permission=True, has_delete_permission=True, has_add_permission=True,
+                                          has_edit_permission=True)
+        return role_obj
 
 
 def create_super_user():
-    permissions_ids = create_permissions()
-    role_obj = create_role(permissions_ids)
-    user_obj = User.objects.create_superuser(role_id=role_obj.id, username='admin_001', password='admin_001',
-                                             email='admin_001@qq.com')
-    Permission.objects.update(create_by=user_obj.id, update_by=user_obj.id)
-    Role.objects.update(create_by=user_obj.id, update_by=user_obj.id)
-    User.objects.update(create_by=user_obj.id, update_by=user_obj.id)
+    if not User.objects.exists():
+        permissions_ids = create_permissions()
+        role_obj = create_role(permissions_ids)
+        user_obj = User.objects.create_superuser(role_id=role_obj.id, username='admin_001', password='admin_001',
+                                                 email='admin_001@qq.com')
+        Permission.objects.update(create_by=user_obj.id, update_by=user_obj.id)
+        Role.objects.update(create_by=user_obj.id, update_by=user_obj.id)
+        User.objects.update(create_by=user_obj.id, update_by=user_obj.id)
