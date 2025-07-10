@@ -264,7 +264,7 @@ def import_api(request: Request):
     # module = request.data.get('module')
     user_id = request.user.id
     if export_type == ImportApiType.OpenApiJson:
-        create_api_by_open_api_json(export_obj, uri, service, user_id, 'paths')
+        create_api_by_open_api_json.delay(export_obj, uri, service, user_id, 'paths')
     return Response(data='成功', status=200)
 
 
