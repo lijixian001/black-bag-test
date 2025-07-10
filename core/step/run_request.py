@@ -289,6 +289,7 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
+            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
             if value.upper() == "TRUE":
                 value = True
             else:
