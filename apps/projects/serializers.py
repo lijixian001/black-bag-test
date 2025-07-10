@@ -35,21 +35,28 @@ class ProjectSerializer(BaseSerializer):
     tag_detail = serializers.SerializerMethodField()
 
     def get_tag_detail(self, obj):
-        result = Case.objects.all().filter(project=obj, is_delete=False
+        result = Case.objects.all().filter(project=obj, is_delete=False, is_data_factory=False
                                            ).values('tag', 'tag__name').annotate(count=Count('tag'))
         for case_obj in result:
-            case_obj['api_count'] = Case.objects.all().filter(project=obj, is_delete=False,
-                                                              tag=case_obj['tag'], type=1).count()
+            case_obj['api_count'] = Case.objects.all().annotate(type_str=Concat(Value(",", output_field=CharField()),
+                                                                                 F("type"),
+                                                                                 Value(",", output_field=CharField()),
+                                                                                 output_field=CharField())).\
+                filter(project=obj, is_delete=False, is_data_factory=False, tag=case_obj['tag'],
+                   type_str__contains='API').count()
             case_obj['ui_count'] = case_obj['count'] - case_obj['api_count']
         return result
 
     def get_module_detail(self, obj):
-        result = Case.objects.all().filter(project=obj, is_delete=False
+        result = Case.objects.all().filter(project=obj, is_delete=False, is_data_factory=False
                                            ).values('module', 'module__name',
                                                     'module__plant__name').annotate(count=Count('module'))
         for case_obj in result:
-            case_obj['api_count'] = Case.objects.all().filter(project=obj, is_delete=False,
-                                                              module=case_obj['module'], type=1).count()
+            case_obj['api_count'] = Case.objects.all().annotate(type_str=Concat(Value(",", output_field=CharField()),
+                                                                F("type"), Value(",", output_field=CharField()),
+                                                                output_field=CharField())).\
+                filter(project=obj, is_delete=False, is_data_factory=False, module=case_obj['module'],
+                       type_str__contains='API').count()
             case_obj['ui_count'] = case_obj['count'] - case_obj['api_count']
         return result
 
@@ -89,7 +96,7 @@ class ProjectSerializer(BaseSerializer):
             ).count()
 
     def get_case_number(self, obj):
-        return obj.case_set.filter(is_delete=False).count()
+        return obj.case_set.filter(is_delete=False, is_data_factory=False).count()
 
     def get_interface_number(self, obj):
         return Api.objects.all().filter(module__project=obj, is_delete=False).count()
