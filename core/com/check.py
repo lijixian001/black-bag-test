@@ -30,6 +30,50 @@ def check_equal(index, check_params, check_exp_value, check_act_value, case_logs
         return False
 
 
+def check_not_equal(index, check_params, check_exp_value, check_act_value, case_logs_obj, is_check=True):
+    raw_exp_value = check_params[index]['exp_value']
+    raw_act_value = check_params[index]['act_value']
+    and_or = check_params[index].get('andOr')
+    and_or_info = '' if and_or is None else f'\n与或非: {and_or}'
+    check_info = f'预期结果: {raw_exp_value} -> {check_exp_value}\n实际结果: {raw_act_value} -> {check_act_value}\n断言结果: '
+    if check_exp_value != check_act_value:
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '断言相等'),
+                                               'value': check_info + 'PASS' + and_or_info})
+        return True
+    else:
+        log_level = 'INFO'
+        if is_check:
+            log_level = 'ERROR'
+            case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log(log_level, '断言相等'),
+                                               'value': check_info + 'FAILED' + and_or_info})
+
+        return False
+
+
+def check_bool_equal(index, check_params, check_exp_value, check_act_value, case_logs_obj, is_check=True):
+    raw_exp_value = check_params[index]['exp_value']
+    raw_act_value = check_params[index]['act_value']
+    and_or = check_params[index].get('andOr')
+    and_or_info = '' if and_or is None else f'\n与或非: {and_or}'
+    check_info = f'预期结果: {raw_exp_value} -> {check_exp_value}\n实际结果: {raw_act_value} -> {check_act_value}\n断言结果: '
+    check_act_value =  'TRUE' if check_act_value else 'FALSE'
+    if check_exp_value.upper() == check_act_value:
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '断言相等'),
+                                               'value': check_info + 'PASS' + and_or_info})
+        return True
+    else:
+        log_level = 'INFO'
+        if is_check:
+            log_level = 'ERROR'
+            case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log(log_level, '断言相等'),
+                                               'value': check_info + 'FAILED' + and_or_info})
+
+        return False
+
+
+
 CHECK_FUNC_MAP = get_module_functions('core.com.check')
 
 
