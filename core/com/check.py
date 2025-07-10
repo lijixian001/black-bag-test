@@ -1,4 +1,5 @@
 import re
+import ast
 from functools import partial
 from typing import List, Union
 from apps.tests.models import CaseRunLog
@@ -83,7 +84,12 @@ def loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=T
     # check_list = replace_all_func_value(case_logs_obj, faker_function_map, check_list, case_params)
 
     for index, check_obj in enumerate(run_params):
-        check_act_value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(check_obj['act_value']), case_params)
+        check_act_value = replace_all_func_value(case_logs_obj, faker_function_map,
+                                                 replace_request_data(check_obj['act_value']), case_params)
+        try:
+            check_act_value = ast.literal_eval(check_act_value)
+        except SyntaxError:
+            check_act_value = check_act_value
         check_exp_value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(check_obj['exp_value']), case_params)
         check_result = CHECK_FUNC_MAP[check_obj['method']](index, run_params, check_exp_value, check_act_value,
                                                            case_logs_obj, is_check=is_check)
