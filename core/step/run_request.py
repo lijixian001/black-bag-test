@@ -167,6 +167,7 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
             check_required(request_response, response_body, check_required_list, case_logs_obj)
         else:
             # 执行后置脚本
+            extract_response_set_params(response_body, api_response, case_params, step)
             exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
             push_api_request_logs(case_logs_obj, api_response, api_request, response_body)
 
