@@ -36,11 +36,9 @@ class Element(BaseModel):
     page = models.ForeignKey('envs.Page', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='元素名称', max_length=20)
     type = models.CharField(verbose_name='元素类型', default='web', max_length=20)
-    by = models.CharField(verbose_name='元素定位方式', choices=ByChoice.choices, default=ByChoice.XPATH, max_length=50)
-    value = models.CharField(verbose_name='元素定位值', max_length=200)
-    ios_by = models.CharField(verbose_name='IOS元素定位方式', choices=ByChoice.choices, default=ByChoice.XPATH,
-                              max_length=50, null=True, blank=True)
-    ios_value = models.CharField(verbose_name='IOS元素定位值', max_length=200, null=True, blank=True)
+    web = models.JSONField(verbose_name='web', default=[])
+    ios = models.JSONField(verbose_name='ios', default=[])
+    android = models.JSONField(verbose_name='android', default=[])
 
     class Meta:
         db_table = 'tb_element'

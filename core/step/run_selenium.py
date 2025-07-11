@@ -17,6 +17,7 @@ from selenium.webdriver.support.select import Select
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver import ActionChains
 from selenium.webdriver.support.wait import WebDriverWait
+from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.support import expected_conditions
 from webdriver_manager.chrome import ChromeDriverManager
 from apps.elements.serializers import ElementSerializers
@@ -123,10 +124,15 @@ class SeleniumBaseAction:
         timeout: 超时时间, int, 非必填，默认5s
         return None
         """
-        loc_method = obj['by']
-        loc_value = obj['value']
-        self.wait_element_located(obj, timeout)
-        return self.driver.find_element(loc_method, loc_value)
+        web_loc_list = obj['web']
+        for obj in web_loc_list:
+            try:
+                self.wait_element_located(obj, timeout)
+            except TimeoutException:
+                continue
+            return self.driver.find_element(obj['by'], obj['value'])
+        else:
+            raise TimeoutException()
 
     def get(self, obj: ElementSerializers, need_add_cookie: bool = False):
         """
