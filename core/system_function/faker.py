@@ -2,9 +2,10 @@ import inspect
 import base64
 import json
 import importlib
+from urllib.parse import quote_plus, unquote
 from datetime import datetime, timedelta
 from Crypto.Signature import pkcs1_15
-from Crypto.Hash import SHA256, MD5
+from Crypto.Hash import SHA1, MD5
 from base64 import b64encode, b64decode
 from faker import Faker
 from Crypto.Cipher import PKCS1_v1_5
@@ -20,6 +21,97 @@ MAX_DECRYPT_BLOCK = 128  # RSA 1024-bit密钥解密块大小
 
 def _get_module_functions(module_path):
     return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
+
+
+def cicp_decrypt(biz_content: str, private_key: str):
+    """
+    使用私钥解密数据
+
+    :param biz_content: Base64编码的加密数据
+    :param private_key: Base64编码的私钥
+    :return: 解密后的字符串
+    :raises: RuntimeError 如果解密失败
+    """
+    try:
+        encrypted_data = b64decode(biz_content)
+        decrypted_bytes = _cicp_decrypt(encrypted_data, private_key)
+        return json.loads(unquote(decrypted_bytes.decode('utf-8')))
+    except Exception as e:
+        raise RuntimeError("解密失败") from e
+
+
+def _cicp_decrypt(encrypted_data: str, private_key: str):
+    """
+    使用私钥解密字节数据
+
+    :param encrypted_data: 加密的字节数据
+    :param private_key: Base64编码的私钥
+    :return: 解密后的字节数据
+    """
+    # 解码Base64私钥并重建私钥对象
+    private_key = b64decode(private_key)
+    private_key_obj = RSA.import_key(private_key)
+
+    # 创建解密器
+    cipher = PKCS1_v1_5.new(private_key_obj)
+
+    # 分段解密
+    input_len = len(encrypted_data)
+    offset = 0
+    decrypted_parts = []
+
+    while input_len - offset > 0:
+        if input_len - offset > MAX_DECRYPT_BLOCK:
+            chunk = encrypted_data[offset:offset + MAX_DECRYPT_BLOCK]
+        else:
+            chunk = encrypted_data[offset:input_len]
+
+        decrypted_part = cipher.decrypt(chunk, None)
+        if decrypted_part is None:
+            raise ValueError("解密失败")
+
+        decrypted_parts.append(decrypted_part)
+        offset += MAX_DECRYPT_BLOCK
+
+    # 合并所有解密部分
+    return b''.join(decrypted_parts)
+
+
+def cicp_sign(private_key: str, request_body: str):
+    """
+    使用私钥对数据进行签名
+
+    :param request_body: 要签名的字符串数据
+    :param private_key: Base64编码的私钥
+    :return: Base64编码的签名结果
+    :raises: RuntimeError 如果签名失败
+    """
+    try:
+        data_bytes = request_body.encode('utf-8')
+        signature_bytes = _cicp_sign(data_bytes, private_key)
+        return b64encode(signature_bytes).decode('utf-8')
+    except Exception as e:
+        raise RuntimeError("签名失败") from e
+
+
+def _cicp_sign(data, private_key):
+    """
+    使用私钥对字节数据进行签名
+
+    :param data: 要签名的字节数据
+    :param private_key: Base64编码的私钥
+    :return: 签名结果的字节数据
+    """
+    private_key_obj = RSA.import_key(b64decode(private_key))
+
+    # 创建哈希对象
+    hash_obj = SHA1.new(data)
+
+    # 使用PKCS#1 v1.5方案进行签名
+    signer = pkcs1_15.new(private_key_obj)
+    signature = signer.sign(hash_obj)
+
+    return signature
 
 
 def get_formatted_time(days: int=0, hours: int=0, minutes: int=0, seconds: int=0, fmt: str="%Y-%m-%d %H:%M:%S"):
@@ -48,6 +140,54 @@ def get_formatted_time(days: int=0, hours: int=0, minutes: int=0, seconds: int=0
     current_time = datetime.now() + delta
     current_time = current_time.replace(microsecond=0)
     return current_time.strftime(fmt)
+
+def cicp_encrypt(public_key: str, request: dict):
+    """
+    使用公钥加密字符串数据
+    :param request: 要加密的字符串
+    :param public_key: Base64编码的公钥
+    :return: Base64编码的加密结果
+    """
+    request = json.dumps(request, ensure_ascii=False, separators=(',', ':'),  sort_keys=True)
+
+    # 2. URL Encoding (模拟Java的URLEncoder.encode())
+    request = quote_plus(request, safe='', encoding='utf-8')
+    data_bytes = request.encode('utf-8')
+    encrypted_bytes = _cicp_encrypt(data_bytes, public_key)
+    return b64encode(encrypted_bytes).decode('utf-8')
+
+
+def _cicp_encrypt(data, public_key):
+    """
+    使用公钥加密字节数据
+
+    :param data: 要加密的字节数据
+    :param public_key: Base64编码的公钥
+    :return: 加密后的字节数据
+    """
+    public_key = b64decode(public_key)
+    pub_key = RSA.import_key(public_key)
+
+    # 创建加密器
+    cipher = PKCS1_v1_5.new(pub_key)
+
+    # 分段加密
+    input_len = len(data)
+    offset = 0
+    encrypted_parts = []
+
+    while input_len - offset > 0:
+        if input_len - offset > MAX_ENCRYPT_BLOCK:
+            chunk = data[offset:offset + MAX_ENCRYPT_BLOCK]
+        else:
+            chunk = data[offset:input_len]
+
+        encrypted_part = cipher.encrypt(chunk)
+        encrypted_parts.append(encrypted_part)
+        offset += MAX_ENCRYPT_BLOCK
+
+    # 合并所有加密部分
+    return b''.join(encrypted_parts)
 
 
 def bo_hai_decrypt(private_key: str, biz_content: str):
@@ -294,6 +434,15 @@ def faker_name():
     返回值类型: Str,返回值样式: 王阳
     """
     return _faker.name()
+
+
+def faker_ssn():
+    """
+    函数作用: 用来生成一个身份证号码
+    函数参数名: 无
+    返回值类型: Str,返回值样式: 410825199508127216
+    """
+    return _faker.ssn()
 
 
 def faker_country():
