@@ -36,7 +36,7 @@ class ProjectSerializer(BaseSerializer):
 
     def get_tag_detail(self, obj):
         result = Case.objects.all().filter(project=obj, is_delete=False, is_data_factory=False
-                                           ).values('tag', 'tag__name').annotate(count=Count('tag'))
+                                           ).order_by().values('tag', 'tag__name').annotate(count=Count('tag'))
         for case_obj in result:
             case_obj['api_count'] = Case.objects.all().annotate(type_str=Concat(Value(",", output_field=CharField()),
                                                                                  F("type"),
@@ -49,7 +49,7 @@ class ProjectSerializer(BaseSerializer):
 
     def get_module_detail(self, obj):
         result = Case.objects.all().filter(project=obj, is_delete=False, is_data_factory=False
-                                           ).values('module', 'module__name',
+                                           ).order_by().values('module', 'module__name',
                                                     'module__plant__name').annotate(count=Count('module'))
         for case_obj in result:
             case_obj['api_count'] = Case.objects.all().annotate(type_str=Concat(Value(",", output_field=CharField()),
