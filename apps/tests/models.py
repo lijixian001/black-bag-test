@@ -38,6 +38,7 @@ class CaseSteps(BaseModel):
 
     class Meta:
         db_table = 'tb_case_steps'
+        ordering = ['-update_time']
         verbose_name = '用例步骤表'
         ordering = ['step_index']
         verbose_name_plural = verbose_name
