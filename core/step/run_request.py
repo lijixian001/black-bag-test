@@ -15,9 +15,11 @@ from core.common import (
     list_to_dict,
     replace_all_func_value,
 )
+from utils.user_exception import EnvServiceNotExistException
 from core.com.check import loop_assert_by_check_list
 from apps.tests.models import CaseRunLog
 from core.step_model import StepModel, CaseParams, StepResponse
+from django.core.exceptions import ObjectDoesNotExist
 from core.system_function.faker import faker_function_map
 from core.step.run_python_script import exec_and_return
 
@@ -87,7 +89,10 @@ class ApiModel:
 
 
 def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
+    if not EnvService.objects.all().filter(env=env_id, service=step['api_service'], is_delete=False).exists():
+        raise EnvServiceNotExistException()
     env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'], is_delete=False)
+
     if manager_obj.report_id:
         env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False, is_all_run=True)
     else:
