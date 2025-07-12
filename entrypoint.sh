@@ -19,7 +19,7 @@ python manage.py migrate reports
 python manage.py migrate scripts
 python manage.py migrate suites
 python manage.py migrate tests
-python manage.py makemigrations
+#python manage.py makemigrations
 python manage.py migrate
 
 if [ $? -ne 0 ];then
