@@ -1,15 +1,15 @@
 #!/bin/sh
 
 # 执行数据库迁移
-python manage.py makemigrations users
-python manage.py makemigrations projects
-python manage.py makemigrations elements
-python manage.py makemigrations envs
-python manage.py makemigrations interfaces
-python manage.py makemigrations reports
-python manage.py makemigrations scripts
-python manage.py makemigrations suites
-python manage.py makemigrations tests
+#python manage.py makemigrations users
+#python manage.py makemigrations projects
+#python manage.py makemigrations elements
+#python manage.py makemigrations envs
+#python manage.py makemigrations interfaces
+#python manage.py makemigrations reports
+#python manage.py makemigrations scripts
+#python manage.py makemigrations suites
+#python manage.py makemigrations tests
 python manage.py migrate users
 python manage.py migrate projects
 python manage.py migrate elements
