@@ -1,6 +1,6 @@
 from django_filters import rest_framework
 
-from apps.interfaces.models import Api
+from apps.interfaces.models import Api, ApiMock
 
 
 class ApiFilter(rest_framework.FilterSet):
@@ -11,3 +11,9 @@ class ApiFilter(rest_framework.FilterSet):
     class Meta:
         model = Api
         fields = ['name', 'project', 'url', 'method', 'service', 'module']
+
+
+class ApiMockFilter(rest_framework.FilterSet):
+    class Meta:
+        model = ApiMock
+        fields = ['api']

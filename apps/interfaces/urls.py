@@ -5,6 +5,7 @@ from apps.interfaces import views
 
 router = DefaultRouter()
 router.register('api', views.ApiViewSet)
+router.register('mock', views.ApiMockViewSet)
 
 urlpatterns = [
     path('interface/', include(router.urls), name='interface'),

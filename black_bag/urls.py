@@ -1,7 +1,8 @@
 from django.contrib import admin
 from black_bag.settings import MEDIA_URL, MEDIA_ROOT
 from django.conf.urls.static import static
-from django.urls import path, include
+from apps.interfaces import views
+from django.urls import path, include, re_path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -14,6 +15,7 @@ urlpatterns = [
     path('', include('apps.elements.urls')),
     path('', include('apps.suites.urls')),
     path('', include('apps.reports.urls')),
+    re_path(r'^api_mock(?P<sub_path>.*)$', views.api_mock_view),
     path('restframework/', include('rest_framework.urls')),
 ]
 

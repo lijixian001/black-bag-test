@@ -14,12 +14,12 @@ from core.common import api_list_to_dict
 from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
 
-from apps.interfaces.models import Api
+from apps.interfaces.models import Api, ApiMock
 from apps.envs.models import ServiceModule, Service, EnvService
 from apps.users.models import User
-from apps.interfaces.serializers import ApiSerializers
+from apps.interfaces.serializers import ApiSerializers, ApiMockSerializers
 from rest_framework.permissions import IsAuthenticated
-from apps.interfaces.filters import ApiFilter
+from apps.interfaces.filters import ApiFilter, ApiMockFilter
 
 
 class ApiViewSet(BaseModelViewSet):
@@ -28,6 +28,14 @@ class ApiViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = ApiFilter
+
+
+class ApiMockViewSet(BaseModelViewSet):
+    serializer_class = ApiMockSerializers
+    queryset = ApiMock.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = ApiMockFilter
 
 
 @api_view(['POST'])
@@ -308,3 +316,17 @@ def run_api_request(env_id, service_id, headers, params, json, data, uri, method
         response_body = api_response.text
 
     return response_body
+
+
+@api_view(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
+def api_mock_view(request: Request, sub_path=None):
+    # 获取mock请求的api的接口ID
+    api_id = sub_path.strip('/').split('/')[0]
+    api_mock_queryset = ApiMock.objects.filter(is_delete=False, api=api_id, is_enable=True)
+    if not api_mock_obj.exists():
+        return Response(data='该接口没有创建Mock规则或者没有启用', status=200)
+
+    for api_mock_obj in api_mock_queryset:
+        passs
+    print(request.data, 'ha', sub_path, request.query_params.get('test'))
+    return Response(data={'test': 112}, status=200)

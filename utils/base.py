@@ -71,7 +71,10 @@ class CustomRender(JSONRenderer):
             "msg": "ok" if status_code in [status.HTTP_200_OK, status.HTTP_201_CREATED] else "error",
         }
         if data:
-            if 'results' in data:
+            uri = renderer_context['request'].path
+            if uri.startswith('/api_mock/'):
+                response = data
+            elif 'results' in data:
                 response.update(data)
             elif isinstance(data, list):
                 response['results'] = data
