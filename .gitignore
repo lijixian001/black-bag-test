@@ -143,5 +143,4 @@ cython_debug/
 # db
 *.db
 
-migrations/
 /uploads_files/
