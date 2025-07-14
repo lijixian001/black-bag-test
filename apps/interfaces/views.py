@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.request import Request
 
 from core.common import api_list_to_dict
+from core.com.check import loop_assert_by_check_list, CHECK_FUNC_MAP
 from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
 
@@ -323,10 +324,51 @@ def api_mock_view(request: Request, sub_path=None):
     # 获取mock请求的api的接口ID
     api_id = sub_path.strip('/').split('/')[0]
     api_mock_queryset = ApiMock.objects.filter(is_delete=False, api=api_id, is_enable=True)
-    if not api_mock_obj.exists():
+    if not api_mock_queryset.exists():
         return Response(data='该接口没有创建Mock规则或者没有启用', status=200)
 
+    match_mock_obj = None
     for api_mock_obj in api_mock_queryset:
-        passs
-    print(request.data, 'ha', sub_path, request.query_params.get('test'))
-    return Response(data={'test': 112}, status=200)
+        if not check_headers_condition(request.headers, api_mock_obj.headers):
+            continue
+        if not check_body_condition(request.data, api_mock_obj.json):
+            continue
+        if not check_params_condition(request.query_params, api_mock_obj.params):
+            continue
+        match_mock_obj = api_mock_obj
+        continue
+
+    if match_mock_obj is None:
+        return Response(data='该接口请求没有满足Mock触发条件', status=200)
+
+    if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
+        data_type = {} if match_mock_obj.api_response_type == 'object' else []
+        data = api_list_to_dict(match_mock_obj.response, data_type)
+        return Response(data=data, status=200)
+    else:
+        return Response(data=match_mock_obj.response, status=200)
+
+
+
+def check_headers_condition(act_headers, exp_headers):
+    """
+    检查请求头的参数是否满足Mock条件
+    """
+    for check_obj in exp_headers:
+        # if !CHECK_FUNC_MAP[check_obj['check_method']](index, run_params, check_exp_value, check_act_value, case_logs_obj, is_check=is_check):
+            return False
+    return True
+
+
+def check_body_condition(act_body, exp_body):
+    """
+    检查请求体的参数是否满足Mock条件
+    """
+    return True
+
+def check_params_condition(act_params, exp_params):
+    """
+    检查查询参数是否满足Mock条件
+    """
+
+    return True
