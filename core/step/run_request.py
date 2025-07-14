@@ -16,7 +16,7 @@ from core.common import (
     replace_all_func_value,
 )
 from utils.user_exception import EnvServiceNotExistException
-from core.com.check import loop_assert_by_check_list
+from core.com.check import loop_assert_by_check_list, CHECK_FUNC_MAP, CHECK_TEXT, CHECK_LOG_INFO
 from apps.tests.models import CaseRunLog
 from core.step_model import StepModel, CaseParams, StepResponse
 from django.core.exceptions import ObjectDoesNotExist
@@ -186,7 +186,7 @@ def check_required(exp_data, act_data, check_list, case_logs_obj):
         if not act_result:
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
             case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('ERROR', 'Response Body 校验必含失败'), f'value': f'实际值不存在 -> {json_path}'})
+                {'title': formatter_log('INFO', 'ResponseBody 校验必含失败'), f'value': f'实际值不存在 -> {json_path}'})
             raise AssertionError
 
 
@@ -200,31 +200,34 @@ def check_type(exp_data, act_data, check_list, case_logs_obj):
             if exp_type != act_type:
                 case_logs_obj.result = CaseRunLog.CaseResult.FAIL
                 case_logs_obj.logs[-1]['logs'].append(
-                    {'title': formatter_log('ERROR', 'Response Body 校验类型失败'),
+                    {'title': formatter_log('INFO', 'Response Body 校验类型失败'),
                      f'value': f'校验字段 -> {json_path}\n预期类型 -> {exp_type}\n实际类型 -> {act_type}'})
                 raise AssertionError
         else:
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
             case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('ERROR', 'Response Body 校验类型失败'), f'value': f'实际值不存在 -> {json_path}'})
+                {'title': formatter_log('INFO', 'ResponseBody 校验类型失败'), f'value': f'实际值不存在 -> {json_path}'})
             raise AssertionError
 
 
 def check_value(exp_data, act_data, check_list, case_logs_obj):
-    for json_path in check_list:
+    for check_obj in check_list:
+        json_path, check_method = check_obj['path'], check_obj['method']
         exp_result, exp_value = extract_by_jsonpath(exp_data, json_path, case_logs_obj, is_contains=True)
         act_result, act_value = extract_by_jsonpath(act_data, json_path, case_logs_obj, is_contains=True)
         if act_result:
-            if act_value != exp_value:
-                case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+            check_func = CHECK_FUNC_MAP[check_method]
+            check_title = CHECK_TEXT[check_method]
+            check_result = check_func(exp_value, act_value, raise_assert_error=False)
+            if not check_result:
                 case_logs_obj.logs[-1]['logs'].append(
-                    {'title': formatter_log('ERROR', 'Response Body 校验相等失败'),
+                    {'title': formatter_log('INFO', 'ResponseBody ' + check_title),
                      f'value': f'校验字段 -> {json_path}\n预期值 -> {exp_value}\n实际值 -> {act_value}'})
                 raise AssertionError
         else:
             case_logs_obj.result = CaseRunLog.CaseResult.FAIL
             case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('ERROR', 'Response Body 校验相等失败'), f'value': f'实际值不存在 -> {json_path}'})
+                {'title': formatter_log('INFO', 'ResponseBody 校验相等失败'), f'value': f'实际值不存在 -> {json_path}'})
             raise AssertionError
 
 
@@ -250,8 +253,8 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
     for obj in list_obj:
         name, value, obj_type, children = obj['name'], str(obj['value']), obj['type'], obj.get('children', [])
         is_required, check_value_type, check_method = obj['is_required'], obj['check_type'], obj['check_method']
-        if check_method == 'check_equal':
-            check_value_list.append(json_path + f'.{name}')
+        if check_method != 'no_check':
+            check_value_list.append({'path': json_path + f'.{name}', 'method': check_method})
         elif check_value_type:
             check_type_list.append(json_path + f'.{name}')
         elif is_required:

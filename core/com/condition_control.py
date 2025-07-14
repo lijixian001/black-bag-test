@@ -12,7 +12,7 @@ def is_run_step(run_params, case_params, case_logs_obj, result=True, is_if=True)
     if not run_params:
         return result
 
-    result = loop_assert_by_check_list(run_params, case_params, case_logs_obj, is_check=False)
+    result = loop_assert_by_check_list(run_params, case_params, case_logs_obj, raise_assert_error=False)
     if is_if:
         value = '执行该步骤' if result else '跳过该步骤'
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'条件表达式的结果为： {result}'), 'value':  value})

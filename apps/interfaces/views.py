@@ -349,15 +349,20 @@ def api_mock_view(request: Request, sub_path=None):
         return Response(data=match_mock_obj.response, status=200)
 
 
-
-def check_headers_condition(act_headers, exp_headers):
+def check_headers_condition(act_headers, exp_headers, result=True):
     """
     检查请求头的参数是否满足Mock条件
     """
     for check_obj in exp_headers:
-        # if !CHECK_FUNC_MAP[check_obj['check_method']](index, run_params, check_exp_value, check_act_value, case_logs_obj, is_check=is_check):
-            return False
-    return True
+        check_str = check_obj['check_method']
+        check_func = CHECK_FUNC_MAP[check_str]
+        check_exp_value = check_obj['value']
+        check_act_value = act_headers.get(check_obj['name'])
+        check_result = check_func(check_exp_value, check_act_value, raise_assert_error=False)
+        result = result and check_result
+        if not result:
+            break
+    return result
 
 
 def check_body_condition(act_body, exp_body):
@@ -366,9 +371,19 @@ def check_body_condition(act_body, exp_body):
     """
     return True
 
-def check_params_condition(act_params, exp_params):
+
+def check_params_condition(act_params, exp_params, result=True):
     """
     检查查询参数是否满足Mock条件
     """
 
-    return True
+    for check_obj in exp_params:
+        check_str = check_obj['check_method']
+        check_func = CHECK_FUNC_MAP[check_str]
+        check_exp_value = check_obj['value']
+        check_act_value = act_params.get(check_obj['name'])
+        check_result = check_func(check_exp_value, check_act_value, raise_assert_error=False)
+        result = result and check_result
+        if not result:
+            break
+    return result
