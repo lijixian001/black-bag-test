@@ -5,9 +5,13 @@ DEBUG = False
 
 ALLOWED_HOSTS = ['*']
 
+MEDIA_URL = '/upload_files/'        # URL 前缀（必须斜杠开头/结尾）
+MEDIA_ROOT = os.path.join(BASE_DIR, 'upload_files')
+
 CORS_ALLOW_ALL_ORIGINS = True
 # 允许cookies跨域
 CORS_ALLOW_CREDENTIALS = True
+
 
 
 CELERY_BROKER_URL = 'redis://192.168.2.31:36379/0'
