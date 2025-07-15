@@ -370,25 +370,12 @@ def check_body_condition(act_body, api_mock_obj):
     检查请求体的参数是否满足Mock条件
     """
     if api_mock_obj.body_type == ApiMock.BodyType.Json:
-        return check_json_condition(act_body, api_mock_obj.json)
+        json_data = {} if api_mock_obj.api_json_type == 'object' else []
+        _, check_list = get_json_check_condition(api_mock_obj.json, json_data, [])
+        return check_json_condition(check_list, act_body)
     else:
         return check_data_condition(act_body, api_mock_obj.data)
 
-def check_json_condition(act_data, exp_data, result=True):
-    """
-    检查json参数是否满足Mock条件
-    """
-
-    for check_obj in exp_data:
-        check_str = check_obj['check_method']
-        check_func = CHECK_FUNC_MAP[check_str]
-        check_exp_value = check_obj['value']
-        check_act_value = act_data.get(check_obj['name'])
-        check_result = check_func(check_exp_value, check_act_value, raise_assert_error=False)
-        result = result and check_result
-        if not result:
-            break
-    return result
 
 def check_data_condition(act_data, exp_data, result=True):
     """
@@ -422,3 +409,76 @@ def check_params_condition(act_params, exp_params, result=True):
         if not result:
             break
     return result
+
+
+def get_json_check_condition(list_obj: list, json_data, check_list, json_path='$'):
+    """
+    检查json参数是否满足Mock条件
+    """
+    for obj in list_obj:
+        name, value, obj_type, children = obj['name'], str(obj['value']), obj['type'], obj.get('children', [])
+        is_required, check_method = obj['is_required'], obj['check_method']
+        check_list.append({'json_path': json_path + f'.{name}', 'check_method': check_method,
+                           'is_required': is_required, 'exp_value': value})
+        if obj_type == 'object':
+            if isinstance(json_data, dict):
+                json_data[name] = dict()
+                get_json_check_condition(children, json_data[name],  check_list, json_path + f'.{name}')
+            else:
+                json_data.append(dict())
+                get_json_check_condition(children, json_data[-1],  check_list, json_path + f'.{name}')
+            continue
+        elif obj_type == 'array':
+            if isinstance(json_data, dict):
+                json_data[name] = list()
+                get_json_check_condition(children, json_data[name], check_list,  json_path + f'.{name}')
+            else:
+                json_data.append(list())
+                get_json_check_condition(children, json_data[-1],  check_list, json_path + f'.{name}')
+            continue
+        elif obj_type == 'string':
+            value = value
+        elif obj_type == 'number':
+            try:
+                value = int(value)
+            except ValueError:
+                try:
+                    value = float(value)
+                except ValueError:
+                    value = value
+        elif obj_type == 'boolean':
+            if value.upper() == "TRUE":
+                value = True
+            else:
+                value = False
+        else:
+            value = None
+        if isinstance(json_data, dict):
+            json_data[name] = value
+        else:
+            json_data.append(value)
+
+    return json_data, check_list
+
+
+def check_json_condition(check_list, act_body):
+    """
+    检查json请求参数
+    """
+    print(check_list, 'hah')
+    for check_obj in check_list:
+        check_method = check_obj['check_method']
+        path = check_obj['json_path']
+        is_required = check_obj['is_required']
+        exp_value = check_obj['exp_value']
+
+        get_data = jsonpath.jsonpath(act_body, path)
+        if not get_data:
+            if check_method != 'no_check' or is_required:
+                return False
+        if get_data and check_method != 'no_check':
+            result = CHECK_FUNC_MAP[check_method](get_data[0], exp_value, raise_assert_error=False)
+            if not result:
+                return False
+    else:
+        return True

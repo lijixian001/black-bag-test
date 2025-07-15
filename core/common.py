@@ -17,7 +17,6 @@ from core.step_model import CaseParams
 from core.system_function.faker import faker_function_map
 
 
-
 def get_module_functions(module_path):
     return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
 
