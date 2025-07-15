@@ -343,10 +343,10 @@ def api_mock_view(request: Request, sub_path=None):
 
     if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
         data_type = {} if match_mock_obj.api_response_type == 'object' else []
-        data = api_list_to_dict(match_mock_obj.response, data_type)
-        return Response(data=data, status=200)
+        data = api_list_to_dict(match_mock_obj.response_tree, data_type)
+        return Response(data=data, status=match_mock_obj.status_code)
     else:
-        return Response(data=match_mock_obj.response, status=200)
+        return Response(data='跟随API文档配置待实现：请选择Json', status=200)
 
 
 def check_headers_condition(act_headers, exp_headers, result=True):
@@ -371,7 +371,7 @@ def check_body_condition(act_body, api_mock_obj):
     """
     if api_mock_obj.body_type == ApiMock.BodyType.Json:
         json_data = {} if api_mock_obj.api_json_type == 'object' else []
-        _, check_list = get_json_check_condition(api_mock_obj.json, json_data, [])
+        _, check_list = get_json_check_condition(api_mock_obj.json_tree, json_data, [])
         return check_json_condition(check_list, act_body)
     else:
         return check_data_condition(act_body, api_mock_obj.data)
@@ -465,7 +465,6 @@ def check_json_condition(check_list, act_body):
     """
     检查json请求参数
     """
-    print(check_list, 'hah')
     for check_obj in check_list:
         check_method = check_obj['check_method']
         path = check_obj['json_path']
@@ -477,7 +476,7 @@ def check_json_condition(check_list, act_body):
             if check_method != 'no_check' or is_required:
                 return False
         if get_data and check_method != 'no_check':
-            result = CHECK_FUNC_MAP[check_method](get_data[0], exp_value, raise_assert_error=False)
+            result = CHECK_FUNC_MAP[check_method](exp_value, get_data[0], raise_assert_error=False)
             if not result:
                 return False
     else:

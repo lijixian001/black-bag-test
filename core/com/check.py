@@ -30,6 +30,10 @@ CHECK_TEXT = {
 }
 
 
+def no_check():
+    pass
+
+
 def check_equal(check_exp_value, check_act_value, raise_assert_error=True):
     """
     校验字符串是否相等

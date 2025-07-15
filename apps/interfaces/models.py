@@ -41,6 +41,7 @@ class ApiMock(BaseModel):
     is_enable = models.BooleanField(default=False, help_text='是否启用', verbose_name='是否启用')
     headers = models.JSONField(verbose_name='请求头')
     json = models.JSONField(verbose_name='json/application')
+    status_code = models.IntegerField(verbose_name='mock响应状态码', default=200)
     json_tree = models.JSONField(verbose_name='json_tree')
     body_type = models.IntegerField(verbose_name='body类型', default=BodyType.Json, choices=BodyType.choices)
     response_type = models.IntegerField(verbose_name='resbody类型', default=ResBodyType.Doc, choices=ResBodyType.choices)

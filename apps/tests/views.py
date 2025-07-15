@@ -345,7 +345,7 @@ def change_step_index(request: Request):
 @api_view(['GET'])
 def get_check_list(request: Request):
     return Response(data=[function_name for function_name in CHECK_FUNC_MAP.keys() if
-                          function_name.startswith('check')], status=200)
+                          function_name.startswith('check') or function_name == 'no_check'], status=200)
 
 
 @api_view(['GET'])
