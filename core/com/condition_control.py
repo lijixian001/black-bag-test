@@ -32,7 +32,7 @@ def get_loop_number(step, case_params, case_logs_obj) -> int:
     row_loop_times = step['loop'][0]['loop_times']
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     loop_times = replace_request_data(row_loop_times)
-    loop_times = replace_all_func_value(case_logs_obj, faker_function_map, loop_times)
+    loop_times = replace_all_func_value(faker_function_map, loop_times)
     try:
         loop_times = int(loop_times)
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f"循环执行次数为： {loop_times}"),

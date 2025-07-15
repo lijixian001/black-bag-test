@@ -256,10 +256,10 @@ def loop_assert_by_check_list(check_list, case_params, case_logs_obj, raise_asse
         # 动态替换实际值和预期值
         raw_act_value = check_obj[act_key]
         check_act_value = replace_request_data(raw_act_value)
-        check_act_value = replace_all_func_value(case_logs_obj, faker_function_map, check_act_value, case_params)
+        check_act_value = replace_all_func_value(faker_function_map, check_act_value)
         raw_exp_value = check_obj[exp_key]
         check_exp_value = replace_request_data(raw_exp_value)
-        check_exp_value = replace_all_func_value(case_logs_obj, faker_function_map, check_exp_value, case_params)
+        check_exp_value = replace_all_func_value(faker_function_map, check_exp_value)
 
         # 实际校验
         check_str = check_obj[check_key]

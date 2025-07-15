@@ -387,7 +387,7 @@ def set_step_params(case_params: CaseParams, case_logs_obj, step, inner_funcs, f
                 params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs, case_params)
             # 匹配到执行函数
             elif match_all:
-                params_value = replace_all_func_value(case_logs_obj, inner_funcs, params_value)
+                params_value = replace_all_func_value(inner_funcs, params_value)
             # 用户参数为固定值
             else:
                 params_value = params_value
@@ -400,7 +400,7 @@ def set_step_params(case_params: CaseParams, case_logs_obj, step, inner_funcs, f
     # 替换步骤描述
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     desc = replace_request_data(step['desc'])
-    step['desc'] = replace_all_func_value(case_logs_obj, faker_function_map, desc, case_params)
+    step['desc'] = replace_all_func_value(faker_function_map, desc)
     case_logs_obj.logs[-1]['step_desc'] = f'step{step["step_index"] + 1} -> {step["desc"]}'
 
 

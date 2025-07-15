@@ -19,7 +19,7 @@ def run_step_user_customize_function(manager_obj, env_id, step, case_params, cas
     python_obj = PythonScript.objects.all().get(id=step['keyword'], is_delete=False)
     function_name = python_obj.name
     step_index = step['step_index']
-    return_value = exec_and_return(python_obj, case_logs_obj, formatter_log, case_params)[function_name](*tuple(params_list))
+    return_value = exec_and_return(python_obj)[function_name](*tuple(params_list))
     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'{function_name} 函数执行成功'),
                                    'value': f'返回值 -> {return_value}'})
 

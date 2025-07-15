@@ -59,7 +59,7 @@ class SeleniumBaseAction:
         if env_cookie_obj:
             replace_request_data = partial(replace_params_class_data, self.case_params, self.case_logs_obj)
             cookie_values = replace_request_data(list_to_dict(env_cookie_obj.value, json_data={}))
-            cookie_values = replace_all_func_value(self.case_logs_obj, faker_function_map, cookie_values, self.case_params)
+            cookie_values = replace_all_func_value(faker_function_map, cookie_values)
 
             if env_cookie_obj.type == Cookies.CookieType.Cookie:
                 self.driver.add_cookie(cookie_values)
@@ -645,7 +645,7 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run
             params_list.append(obj)
         else:
             value = replace_request_data(params_obj['value'])
-            value = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+            value = replace_all_func_value(faker_function_map, value)
             params_list.append(value)
 
     if host not in manager_obj.driver_manager and host is not None:

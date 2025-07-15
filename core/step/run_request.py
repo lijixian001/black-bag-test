@@ -62,13 +62,13 @@ class ApiModel:
 
         if self.json and step['json_body_deal']:
             value = replace_request_data(step['json_body_deal'])
-            body_data = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+            body_data = replace_all_func_value(faker_function_map, value)
             self.json = body_data
             self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
 
         if self.data and step['data_body_deal']:
             value = replace_request_data(step['data_body_deal'])
-            body_data = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+            body_data = replace_all_func_value(faker_function_map, value)
             self.data = body_data
             self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
 
@@ -159,7 +159,7 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
 
             replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
             value = replace_request_data(deal_response_function)
-            response_body = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+            response_body = replace_all_func_value(faker_function_map, value)
             response_body = ast.literal_eval(response_body)
             extract_response_set_params(response_body, api_response, case_params, step)
             json_data = {} if step['api_response_type'] == 'object' else []
@@ -266,7 +266,7 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
                     res_body = json.dumps(response_body, indent=4, ensure_ascii=False)
                     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Body'), 'value': res_body})
                     value = replace_request_data(value)
-                    replace_data = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+                    replace_data = replace_all_func_value(faker_function_map, value)
                     replace_data = ast.literal_eval(replace_data)
                     parse(json_path + f'.{name}').update(response_body, replace_data)
                 response_list_to_dict(children, json_data[name], check_required_list, check_type_list, check_value_list,
@@ -287,9 +287,9 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
                                       case_params, case_logs_obj, response_body, json_path + f'.{name}')
             continue
         elif obj_type == 'string':
-            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
         elif obj_type == 'number':
-            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
             try:
                 value = int(value)
             except ValueError:
@@ -298,7 +298,7 @@ def response_list_to_dict(list_obj: list, json_data, check_required_list, check_
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
-            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
             if value.upper() == "TRUE":
                 value = True
             else:

@@ -1,5 +1,5 @@
 import re
-from core.common import formatter_log, exec_and_return as python_func_exec
+from core.common import formatter_log
 from apps.scripts.models import PythonScript
 import core.system_function.faker as sys_function
 

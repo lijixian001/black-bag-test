@@ -336,7 +336,7 @@ def api_mock_view(request: Request, sub_path=None):
         if not check_params_condition(request.query_params, api_mock_obj.params):
             continue
         match_mock_obj = api_mock_obj
-        continue
+        break
 
     if match_mock_obj is None:
         return Response(data='该接口请求没有满足Mock触发条件', status=200)

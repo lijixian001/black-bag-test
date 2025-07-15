@@ -59,7 +59,7 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
     sql_script : str = step['script']
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     sql_script = replace_request_data(sql_script)
-    sql_script = replace_all_func_value(case_logs_obj, faker_function_map, sql_script, case_params)
+    sql_script = replace_all_func_value(faker_function_map, sql_script)
     if step_keyword == 'SelectFetchone':
         sql_client.run_sql_script(sql_script)
         case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.fetchone(sql_script)

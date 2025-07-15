@@ -9,6 +9,7 @@ import ast
 import inspect
 from functools import partial
 from core.com.enum_obj import ParamsType, ParamsTypeMap
+from utils.user_exception import UserFuncNotExistException, StrToObjectException
 from apps.scripts.models import PythonScript
 from apps.tests.models import CaseRunLog
 from apps.envs.models import EnvGlobalParams
@@ -49,8 +50,7 @@ def get_function_params(function_name):
     return params_list
 
 
-def exec_and_return(python_obj, case, formatter_log, case_params):
-    case_log = case.logs[-1]['logs']
+def exec_and_return(python_obj):
     exec(python_obj.package)
     exec(python_obj.script, locals())
     return locals()
@@ -112,7 +112,7 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
                     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Body'), 'value': request_body})
                     case_params.stepResponse[f'{step_id}'][data_type] = root_data
                     value = replace_request_data(value)
-                    json_data[name] = replace_all_func_value(case_logs_obj, faker_function_map, value, case_params)
+                    json_data[name] = replace_all_func_value(faker_function_map, value)
             else:
                 json_data.append(dict())
                 list_to_dict(children, json_data[-1], case_params, case_logs_obj, step_id, data_type, root_data)
@@ -126,9 +126,9 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
                 list_to_dict(children, json_data[-1], case_params, case_logs_obj, step_id, data_type, root_data)
             continue
         elif obj_type == 'string':
-            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
         elif obj_type == 'number':
-            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
             try:
                 value = int(value)
             except ValueError:
@@ -137,7 +137,7 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
-            value = replace_all_func_value(case_logs_obj, faker_function_map, replace_request_data(value), case_params)
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
             if value.upper() == "TRUE":
                 value = True
             else:
@@ -175,8 +175,10 @@ def api_list_to_dict(list_obj: list, json_data):
                 api_list_to_dict(children, json_data[-1])
             continue
         elif obj_type == 'string':
+            value = replace_all_func_value(faker_function_map, value)
             value = value
         elif obj_type == 'number':
+            value = replace_all_func_value(faker_function_map, value)
             try:
                 value = int(value)
             except ValueError:
@@ -185,6 +187,7 @@ def api_list_to_dict(list_obj: list, json_data):
                 except ValueError:
                     value = value
         elif obj_type == 'boolean':
+            value = replace_all_func_value(faker_function_map, value)
             if value.upper() == "TRUE":
                 value = True
             else:
@@ -204,7 +207,7 @@ def json_to_dict(json_str):
     return dict()
 
 
-def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]', float_pattern='float[(].*?[)]',
+def str_to_number_and_bool(params_list, int_pattern='int[(].*?[)]', float_pattern='float[(].*?[)]',
                            bool_pattern='bool[(].*?[)]', list_pattern='list[(].*[)]', dict_pattern='dict[(].*[)]'):
     """
     解析函数中传入的参数并返回解析后参数的元组
@@ -227,42 +230,35 @@ def str_to_number_and_bool(case_logs_obj, params_list, int_pattern='int[(].*?[)]
             if dict_match:
                 params_list[index] = ast.literal_eval(dict_match[0][5:-1])
         except Exception as e:
-            _e = traceback.format_exc()
-            case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
-            raise e
+            raise StrToObjectException()
 
     return params_list
 
 
-def run_func_return_value(match_value, case_logs_obj, inner_funcs, case_params):
+def run_func_return_value(match_value, inner_funcs):
     match_split = match_value[2:-1].split('|&|')
     match_func_name = match_split[0]
-    match_func_params = str_to_number_and_bool(case_logs_obj, match_split[1:])
+    match_func_params = str_to_number_and_bool(match_split[1:])
     # 函数执行匹配到内部函数
     if inner_funcs.get(match_func_name):
         params_value = inner_funcs[match_func_name](*match_func_params)
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name, is_delete=False):
         python_obj = PythonScript.objects.all().get(name=match_func_name)
-        params_value = exec_and_return(python_obj, case_logs_obj, formatter_log, case_params)[match_func_name](*match_func_params)
+        params_value = exec_and_return(python_obj)[match_func_name](*match_func_params)
     # 没有配置到函数,用户脚本错误
     else:
-        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', '函数不存在'), 'value': f'请检查函数名称->{match_func_name}'})
-        raise KeyError
+        raise UserFuncNotExistException()
     return params_value
 
 
-def replace_all_func_value(case_logs_obj, inner_funcs, params_value, case_params, f_pattern=r'f{.*}'):
+def replace_all_func_value(inner_funcs, params_value, f_pattern=r'f{.*}'):
 
     def inner_replace(match):
-        return str(run_func_return_value(match.group(0), case_logs_obj, inner_funcs, case_params))
+        return str(run_func_return_value(match.group(0), inner_funcs))
 
-    # if isinstance(params_value, str):
     return re.sub(f_pattern, inner_replace, params_value)
-    # else:
-    #     return ast.literal_eval(re.sub(f_pattern, inner_replace, str(params_value)))
+
 
 
 def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*}'):
@@ -282,10 +278,10 @@ def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_
             match_all = re.findall(f_pattern, params_value)
             # 只匹配到了一个执行函数并且匹配函数的字符串长度和原字符串长度相等
             if match_all and len(match_all) == 1 and len(params_value) == len(match_all[0]):
-                params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs, case_params)
+                params_value = run_func_return_value(match_all[0], inner_funcs)
             # 匹配到执行函数
             elif match_all:
-                params_value = replace_all_func_value(case_logs_obj, inner_funcs, params_value)
+                params_value = replace_all_func_value(inner_funcs, params_value)
             # 用户参数为固定值
             else:
                 params_value = params_value
