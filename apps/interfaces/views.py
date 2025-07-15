@@ -331,7 +331,7 @@ def api_mock_view(request: Request, sub_path=None):
     for api_mock_obj in api_mock_queryset:
         if not check_headers_condition(request.headers, api_mock_obj.headers):
             continue
-        if not check_body_condition(request.data, api_mock_obj.json):
+        if not check_body_condition(request.data, api_mock_obj):
             continue
         if not check_params_condition(request.query_params, api_mock_obj.params):
             continue
@@ -365,11 +365,46 @@ def check_headers_condition(act_headers, exp_headers, result=True):
     return result
 
 
-def check_body_condition(act_body, exp_body):
+def check_body_condition(act_body, api_mock_obj):
     """
     检查请求体的参数是否满足Mock条件
     """
-    return True
+    if api_mock_obj.body_type == ApiMock.BodyType.Json:
+        return check_json_condition(act_body, api_mock_obj.json)
+    else:
+        return check_data_condition(act_body, api_mock_obj.data)
+
+def check_json_condition(act_data, exp_data, result=True):
+    """
+    检查json参数是否满足Mock条件
+    """
+
+    for check_obj in exp_data:
+        check_str = check_obj['check_method']
+        check_func = CHECK_FUNC_MAP[check_str]
+        check_exp_value = check_obj['value']
+        check_act_value = act_data.get(check_obj['name'])
+        check_result = check_func(check_exp_value, check_act_value, raise_assert_error=False)
+        result = result and check_result
+        if not result:
+            break
+    return result
+
+def check_data_condition(act_data, exp_data, result=True):
+    """
+    检查Form-data参数是否满足Mock条件
+    """
+
+    for check_obj in exp_data:
+        check_str = check_obj['check_method']
+        check_func = CHECK_FUNC_MAP[check_str]
+        check_exp_value = check_obj['value']
+        check_act_value = act_data.get(check_obj['name'])
+        check_result = check_func(check_exp_value, check_act_value, raise_assert_error=False)
+        result = result and check_result
+        if not result:
+            break
+    return result
 
 
 def check_params_condition(act_params, exp_params, result=True):
