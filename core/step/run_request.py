@@ -17,7 +17,7 @@ from core.common import (
 )
 from utils.user_exception import EnvServiceNotExistException
 from core.com.check import loop_assert_by_check_list, CHECK_FUNC_MAP, CHECK_TEXT, CHECK_LOG_INFO
-from apps.tests.models import CaseRunLog
+from apps.tests.models import CaseRunLog, Step
 from core.step_model import StepModel, CaseParams, StepResponse
 from django.core.exceptions import ObjectDoesNotExist
 from core.system_function.faker import faker_function_map
@@ -32,6 +32,7 @@ class ApiModel:
                                                                       f'{title}'), 'value': f'{log_info}'})
 
     def __init__(self, host, url, method, step, case_params, case_logs_obj, env_headers):
+        self.request_data = {'verify': False, 'timeout': step['timeout']}
         step_id = step['id']
         replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
 
@@ -40,6 +41,7 @@ class ApiModel:
         case_params.stepResponse[f'{step_id}']['apiHost'] = self.host
         # 处理请求地址
         self.url = replace_request_data(url)
+        self.request_data['url'] = self.host + self.url
         case_params.stepResponse[f'{step_id}']['apiUri'] = self.url
         case_params.stepResponse[f'{step_id}']['apiUrl'] = self.host + self.url
         self.push_log_info('Request Url', self.host + self.url, case_logs_obj)
@@ -47,32 +49,41 @@ class ApiModel:
         # 处理请求方法
         self.method = method
         case_params.stepResponse[f'{step_id}']['apiMethod'] = self.method
+        self.request_data['method'] = self.method
         self.push_log_info('Request Method', self.method, case_logs_obj)
 
         # 处理拼接参数
         self.params = list_to_dict(step['api_params'], {}, case_params, case_logs_obj, step_id, 'apiRequestParams')
         case_params.stepResponse[f'{step_id}']['apiRequestParams'] = self.params
+        self.request_data['params'] = self.params
         self.push_log_info('Request Params', json.dumps(self.params, indent=4, ensure_ascii=False), case_logs_obj)
 
         # 处理请求体
-        self.json = list_to_dict(step['api_json_tree'], {} if step['api_json_type'] == 'object' else [], case_params, case_logs_obj, step_id, 'apiRequestBody')
-        self.data = list_to_dict(step['api_data_tree'], {} if step['api_data_type'] == 'object' else [], case_params, case_logs_obj, step_id, 'apiRequestBody')
-        body_data = self.json if self.json else self.data
-        self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
+        if step['body_type'] == Step.BodyType.Json:
+            self.json = list_to_dict(step['api_json_tree'], {} if step['api_json_type'] == 'object' else [],
+                                     case_params, case_logs_obj, step_id, 'apiRequestBody')
 
-        if self.json and step['json_body_deal']:
-            value = replace_request_data(step['json_body_deal'])
-            body_data = replace_all_func_value(faker_function_map, value)
-            self.json = body_data
-            self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
+            self.request_data['json'] = self.json
+            case_params.stepResponse[f'{step_id}']['apiRequestBody'] = self.json
+            self.push_log_info('Request Body', json.dumps(self.json, indent=4, ensure_ascii=False), case_logs_obj)
 
-        if self.data and step['data_body_deal']:
-            value = replace_request_data(step['data_body_deal'])
-            body_data = replace_all_func_value(faker_function_map, value)
-            self.data = body_data
-            self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
+        else:
+            self.data = list_to_dict(step['api_data'], {}, case_params, case_logs_obj, step_id, 'apiRequestBody')
+            self.request_data['data'] = self.data
+            case_params.stepResponse[f'{step_id}']['apiRequestBody'] = self.data
+            self.push_log_info('Request Body', json.dumps(self.data, indent=4, ensure_ascii=False), case_logs_obj)
 
-        case_params.stepResponse[f'{step_id}']['apiRequestBody'] = body_data
+        # if self.json and step['json_body_deal']:
+        #     value = replace_request_data(step['json_body_deal'])
+        #     body_data = replace_all_func_value(faker_function_map, value)
+        #     self.json = body_data
+        #     self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
+        #
+        # if self.data and step['data_body_deal']:
+        #     value = replace_request_data(step['data_body_deal'])
+        #     body_data = replace_all_func_value(faker_function_map, value)
+        #     self.data = body_data
+        #     self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
 
         # 处理请求头
         self.headers = step['api_headers']
@@ -83,6 +94,7 @@ class ApiModel:
             self.com_headers.update(self.headers)
             self.headers = self.com_headers
         case_params.stepResponse[f'{step_id}']['apiRequestHeaders'] = self.headers
+        self.request_data['headers'] = self.headers
 
         # 处理断言
         self.check = step['check']
@@ -121,14 +133,7 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
     exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
 
     api_request.push_log_info('Request Headers', json.dumps(api_request.headers, indent=4, ensure_ascii=False), case_logs_obj)
-    api_response = manager_obj.session_manager[api_request.host].request(method=api_request.method,
-                                                                         url=api_request.host + api_request.url,
-                                                                         data=api_request.data,
-                                                                         json=api_request.json,
-                                                                         params=api_request.params,
-                                                                         headers=api_request.headers,
-                                                                         verify=False,
-                                                                         timeout=step['timeout'])
+    api_response = manager_obj.session_manager[api_request.host].request(**api_request.request_data)
     try:
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:

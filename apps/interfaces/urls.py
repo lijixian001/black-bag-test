@@ -12,6 +12,7 @@ urlpatterns = [
     path('json_to_list/', views.json_obj_to_list),
     path('import_api/', views.import_api),
     path('api_run/', views.api_run),
+    path('mock_api_run/', views.mock_api_run),
 ]
 
 

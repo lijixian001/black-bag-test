@@ -45,6 +45,11 @@ class CaseSteps(BaseModel):
 
 
 class Step(BaseModel):
+
+    class BodyType(models.IntegerChoices):
+        Json = 1, 'JSON'
+        Data = 2, 'Form-data'
+
     desc = models.CharField(verbose_name='步骤描述', max_length=100)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     database_name = models.ForeignKey('envs.Db', on_delete=models.PROTECT, null=True, blank=True)
@@ -63,10 +68,9 @@ class Step(BaseModel):
     api_json_type = models.CharField(verbose_name='json请求的根模式', max_length=20, default='object')
     json_body_deal = models.CharField(verbose_name='json请求体处理', max_length=100, null=True, blank=True)
     api_json = models.JSONField(verbose_name='API的Json请求体')
+    body_type = models.IntegerField(verbose_name='body类型', default=BodyType.Json, choices=BodyType.choices)
     api_json_tree = models.JSONField(verbose_name='APIJson请求体结构树')
     api_data = models.JSONField(verbose_name='API请求体')
-    api_data_tree = models.JSONField(verbose_name='API请求体结构树')
-    api_data_type = models.CharField(verbose_name='data请求的根模式', max_length=20, default='object')
     data_body_deal = models.CharField(verbose_name='data请求体处理', max_length=100, null=True, blank=True)
     api_response = models.JSONField(verbose_name='API响应体')
     api_response_tree = models.JSONField(verbose_name='API响应体结构树')
