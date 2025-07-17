@@ -384,7 +384,7 @@ def set_step_params(case_params: CaseParams, case_logs_obj, step, inner_funcs, f
             match_all = re.findall(f_pattern, params_value)
             # 只匹配到了一个执行函数并且匹配函数的字符串长度和原字符串长度相等
             if match_all and len(match_all) == 1 and len(params_value) == len(match_all[0]):
-                params_value = run_func_return_value(match_all[0], case_logs_obj, inner_funcs, case_params)
+                params_value = run_func_return_value(match_all[0], inner_funcs)
             # 匹配到执行函数
             elif match_all:
                 params_value = replace_all_func_value(inner_funcs, params_value)
