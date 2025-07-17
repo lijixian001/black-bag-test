@@ -23,6 +23,7 @@ from apps.interfaces.serializers import ApiSerializers, ApiMockSerializers
 from rest_framework.permissions import IsAuthenticated
 from apps.interfaces.filters import ApiFilter, ApiMockFilter
 
+logger = logging.getLogger('api')
 
 class ApiViewSet(BaseModelViewSet):
     serializer_class = ApiSerializers
@@ -299,7 +300,7 @@ def api_run(request: Request):
 
 @api_view(['POST'])
 def mock_api_run(request: Request):
-    logging.info(request.data)
+    logger.info(request.data)
     headers = request.data.get('headers')
     params = request.data.get('params')
     json_body = request.data.get('json_tree')
@@ -309,7 +310,7 @@ def mock_api_run(request: Request):
     url = request.data.get('url')
     method = request.data.get('method')
     response = run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body)
-    logging.info(response, method, url)
+    logger.info(response)
     if isinstance(response, dict):
         response = json.dumps(response, indent=4, ensure_ascii=False)
     return Response(data=response, status=200)
