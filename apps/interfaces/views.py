@@ -300,20 +300,18 @@ def api_run(request: Request):
 
 @api_view(['POST'])
 def mock_api_run(request: Request):
-    logger.info(request.data)
-    headers = request.data.get('headers')
-    params = request.data.get('params')
-    json_body = request.data.get('json_tree')
-    data_body = request.data.get('data')
-    body_type = request.data.get('body_type')
-    api_json_type = request.data.get('api_json_type')
-    url = request.data.get('url')
-    method = request.data.get('method')
-    response = run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body)
-    logger.info(response)
-    if isinstance(response, dict):
-        response = json.dumps(response, indent=4, ensure_ascii=False)
-    return Response(data=response, status=200)
+    # headers = request.data.get('headers')
+    # params = request.data.get('params')
+    # json_body = request.data.get('json_tree')
+    # data_body = request.data.get('data')
+    # body_type = request.data.get('body_type')
+    # api_json_type = request.data.get('api_json_type')
+    # url = request.data.get('url')
+    # method = request.data.get('method')
+    # response = run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body)
+    # if isinstance(response, dict):
+    #     response = json.dumps(response, indent=4, ensure_ascii=False)
+    return Response(data={'msg': True}, status=200)
 
 
 def run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body):
