@@ -1,11 +1,11 @@
 import uuid
-import logging
 import json
 import jsonpath
 import requests
 import copy
 from datetime import datetime
 from celery import shared_task
+from django.test import Client
 from requests.sessions import Session
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -23,7 +23,6 @@ from apps.interfaces.serializers import ApiSerializers, ApiMockSerializers
 from rest_framework.permissions import IsAuthenticated
 from apps.interfaces.filters import ApiFilter, ApiMockFilter
 
-logger = logging.getLogger('api')
 
 class ApiViewSet(BaseModelViewSet):
     serializer_class = ApiSerializers
@@ -300,18 +299,18 @@ def api_run(request: Request):
 
 @api_view(['POST'])
 def mock_api_run(request: Request):
-    # headers = request.data.get('headers')
-    # params = request.data.get('params')
-    # json_body = request.data.get('json_tree')
-    # data_body = request.data.get('data')
-    # body_type = request.data.get('body_type')
-    # api_json_type = request.data.get('api_json_type')
-    # url = request.data.get('url')
-    # method = request.data.get('method')
-    # response = run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body)
-    # if isinstance(response, dict):
-    #     response = json.dumps(response, indent=4, ensure_ascii=False)
-    return Response(data={'msg': True}, status=200)
+    headers = request.data.get('headers')
+    params = request.data.get('params')
+    json_body = request.data.get('json_tree')
+    data_body = request.data.get('data')
+    body_type = request.data.get('body_type')
+    api_json_type = request.data.get('api_json_type')
+    url = request.data.get('url')
+    method = request.data.get('method')
+    response = run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body)
+    if isinstance(response, dict):
+        response = json.dumps(response, indent=4, ensure_ascii=False)
+    return Response(data=response, status=200)
 
 
 def run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body):
@@ -322,11 +321,11 @@ def run_mock_api_request(body_type, api_json_type, url, method, headers, params,
     if body_type == ApiMock.BodyType.Json:
         # 处理请求体
         json_body = api_list_to_dict(json_body, {} if api_json_type == 'object' else [])
-        api_response = Session().request(method=method, url=url, json=json_body, headers=headers,
+        api_response = requests.request(method=method, url='http://127.0.0.1:18000/api_mock/495/api/auth/admin/auth/login', json=json_body, headers=headers,
                                          params=params, verify=False)
     else:
         data_body = api_list_to_dict(data_body, {})
-        api_response = Session().request(method=method, url=url, data=data_body, headers=headers,
+        api_response = requests.request(method=method, url='127.0.0.1' + url, data=data_body, headers=headers,
                                          params=params, verify=False)
 
     try:
