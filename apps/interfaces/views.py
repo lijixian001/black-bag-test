@@ -3,6 +3,7 @@ import json
 import jsonpath
 import requests
 import copy
+import time
 from datetime import datetime
 from celery import shared_task
 from urllib.parse import urlparse
@@ -369,7 +370,8 @@ def _api_mock_view(request, sub_path):
 
     if match_mock_obj is None:
         return '该接口请求没有满足Mock触发条件', 200
-
+    # 设置响应延长时间
+    time.sleep(match_mock_obj.timeout / 1000)
     if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
         data_type = {} if match_mock_obj.api_response_type == 'object' else []
         data = api_list_to_dict(match_mock_obj.response_tree, data_type)
@@ -398,6 +400,8 @@ def api_mock_view(request: Request, sub_path=None):
 
     if match_mock_obj is None:
         return Response(data='该接口请求没有满足Mock触发条件', status=200)
+    # 设置响应延长时间
+    time.sleep(match_mock_obj.timeout / 1000)
 
     if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
         data_type = {} if match_mock_obj.api_response_type == 'object' else []
