@@ -299,6 +299,7 @@ def api_run(request: Request):
 
 @api_view(['POST'])
 def mock_api_run(request: Request):
+    logging.info(request.data)
     headers = request.data.get('headers')
     params = request.data.get('params')
     json_body = request.data.get('json_tree')
