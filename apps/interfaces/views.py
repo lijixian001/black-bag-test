@@ -5,7 +5,7 @@ import requests
 import copy
 from datetime import datetime
 from celery import shared_task
-from django.test import Client
+from urllib.parse import urlparse
 from requests.sessions import Session
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -22,6 +22,15 @@ from apps.users.models import User
 from apps.interfaces.serializers import ApiSerializers, ApiMockSerializers
 from rest_framework.permissions import IsAuthenticated
 from apps.interfaces.filters import ApiFilter, ApiMockFilter
+
+
+class UserRequest:
+
+    def __init__(self, headers, query_params, data, json):
+        self.headers = headers
+        self.query_params = query_params
+        self.data = data
+        self.json = json
 
 
 class ApiViewSet(BaseModelViewSet):
@@ -299,42 +308,20 @@ def api_run(request: Request):
 
 @api_view(['POST'])
 def mock_api_run(request: Request):
-    headers = request.data.get('headers')
-    params = request.data.get('params')
-    json_body = request.data.get('json_tree')
-    data_body = request.data.get('data')
-    body_type = request.data.get('body_type')
-    api_json_type = request.data.get('api_json_type')
-    url = request.data.get('url')
-    method = request.data.get('method')
-    response = run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body)
-    if isinstance(response, dict):
-        response = json.dumps(response, indent=4, ensure_ascii=False)
-    return Response(data=response, status=200)
-
-
-def run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body):
-    # 处理请求头和查询参数
-    headers = api_list_to_dict(headers, {})
-    params = api_list_to_dict(params, {})
-
-    if body_type == ApiMock.BodyType.Json:
-        # 处理请求体
-        json_body = api_list_to_dict(json_body, {} if api_json_type == 'object' else [])
-        api_response = requests.request(method=method, url=url, json=json_body, headers=headers,
-                                         params=params, verify=False)
+    user_request = UserRequest(headers={}, query_params={}, data={}, json={})
+    user_request.headers = api_list_to_dict(request.data.get('headers'), {})
+    user_request.query_params = api_list_to_dict(request.data.get('params'), {})
+    if request.data.get('body_type') == ApiMock.BodyType.Json:
+        json_body = api_list_to_dict(request.data.get('json_tree'), {} if  request.data.get('api_json_type') == 'object' else [])
+        user_request.json = json_body
     else:
-        data_body = api_list_to_dict(data_body, {})
-        api_response = requests.request(method=method, url=url, data=data_body, headers=headers,
-                                         params=params, verify=False)
+        data_body = api_list_to_dict(request.data.get('data'), {})
+        user_request.data = data_body
 
-    try:
-        response_body = api_response.json()
-    except requests.exceptions.JSONDecodeError:
-        response_body = api_response.text
-
-    return response_body
-
+    data, status_code = _api_mock_view(user_request, '/'.join(urlparse( request.data.get('url')).path.split('/')[2:]))
+    if isinstance(data, dict):
+        data = json.dumps(data, indent=4, ensure_ascii=False)
+    return Response(data=data, status=status_code)
 
 def run_api_request(env_id, service_id, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
     # 获取对应服务和请求域名
@@ -351,7 +338,7 @@ def run_api_request(env_id, service_id, headers, params, json_body, data_body, u
                                          params=params, verify=False)
     else:
         data_body = api_list_to_dict(data_body, {})
-        api_response = Session().request(method=method, url=url, data=data_body, headers=headers,
+        api_response = Session().request(method=method, url=host + uri, data=data_body, headers=headers,
                                          params=params, verify=False)
 
     try:
@@ -361,6 +348,34 @@ def run_api_request(env_id, service_id, headers, params, json_body, data_body, u
 
     return response_body
 
+
+def _api_mock_view(request, sub_path):
+    # 获取mock请求的api的接口ID
+    api_id = sub_path.strip('/').split('/')[0]
+    api_mock_queryset = ApiMock.objects.filter(is_delete=False, api=api_id, is_enable=True)
+    if not api_mock_queryset.exists():
+        return Response(data='该接口没有创建Mock规则或者没有启用', status=200)
+
+    match_mock_obj = None
+    for api_mock_obj in api_mock_queryset:
+        if not check_headers_condition(request.headers, api_mock_obj.headers):
+            continue
+        if not check_body_condition(request, api_mock_obj):
+            continue
+        if not check_params_condition(request.query_params, api_mock_obj.params):
+            continue
+        match_mock_obj = api_mock_obj
+        break
+
+    if match_mock_obj is None:
+        return '该接口请求没有满足Mock触发条件', 200
+
+    if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
+        data_type = {} if match_mock_obj.api_response_type == 'object' else []
+        data = api_list_to_dict(match_mock_obj.response_tree, data_type)
+        return data, match_mock_obj.status_code
+    else:
+        return '跟随API文档配置待实现', 200
 
 @api_view(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
 def api_mock_view(request: Request, sub_path=None):
@@ -374,7 +389,7 @@ def api_mock_view(request: Request, sub_path=None):
     for api_mock_obj in api_mock_queryset:
         if not check_headers_condition(request.headers, api_mock_obj.headers):
             continue
-        if not check_body_condition(request.data, api_mock_obj):
+        if not check_body_condition(request, api_mock_obj):
             continue
         if not check_params_condition(request.query_params, api_mock_obj.params):
             continue
@@ -408,16 +423,24 @@ def check_headers_condition(act_headers, exp_headers, result=True):
     return result
 
 
-def check_body_condition(act_body, api_mock_obj):
+def check_body_condition(request, api_mock_obj, content_type='application/json'):
     """
     检查请求体的参数是否满足Mock条件
     """
     if api_mock_obj.body_type == ApiMock.BodyType.Json:
+        if isinstance(request, UserRequest):
+            data = request.json
+        else:
+            data = request.data if content_type in request.content_type else {}
         json_data = {} if api_mock_obj.api_json_type == 'object' else []
         _, check_list = get_json_check_condition(api_mock_obj.json_tree, json_data, [])
-        return check_json_condition(check_list, act_body)
+        return check_json_condition(check_list, data)
     else:
-        return check_data_condition(act_body, api_mock_obj.data)
+        if isinstance(request, UserRequest):
+            data = request.data
+        else:
+            data = {} if content_type in request.content_type else request.data
+        return check_data_condition(data, api_mock_obj.data)
 
 
 def check_data_condition(act_data, exp_data, result=True):
