@@ -9,6 +9,13 @@ class CaseType:
 
 
 class Case(BaseModel):
+
+    class CaseResult(models.IntegerChoices):
+        SUCCESS = 1, '成功'
+        FAIL = 2, '失败'
+        ERROR = 3, '错误'
+        NoRUN = 4, '未执行'
+
     class CaseType(models.IntegerChoices):
         AutoTest = 1, '自动化用例'
         PerformerTest = 2, '性能用例'
@@ -23,6 +30,8 @@ class Case(BaseModel):
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     params = models.JSONField(verbose_name='用例全局变量设置', default=list)
     step = models.ManyToManyField('Step', help_text='步骤信息', through='CaseSteps')
+    recent_test_result = models.IntegerField(verbose_name='用例执行结果', default=CaseResult.NoRUN,
+                                             choices=CaseResult.choices, blank=True)
 
     class Meta:
         db_table = 'tb_case'

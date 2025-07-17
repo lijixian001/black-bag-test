@@ -343,6 +343,8 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             case_logs_obj.result = CaseRunLog.CaseResult.ERROR
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
     finally:
+        case.recent_test_result = case_logs_obj.result
+        case.save()
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         if report_id and is_async and case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:

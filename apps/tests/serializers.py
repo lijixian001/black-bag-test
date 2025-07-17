@@ -75,7 +75,7 @@ class CaseSerializer(BaseSerializer):
     all_success_times = serializers.SerializerMethodField()
     all_fail_times = serializers.SerializerMethodField()
     all_error_times = serializers.SerializerMethodField()
-    recent_test_result = serializers.SerializerMethodField()
+    recent_test_result_name = serializers.CharField(source='get_recent_test_result_display', read_only=True)
 
     class Meta:
         model = Case
@@ -92,12 +92,12 @@ class CaseSerializer(BaseSerializer):
     #     for case_type in obj.type:
     #         type_names.append()
 
-    def get_recent_test_result(self, obj):
-        log_obj = CaseRunLog.objects.filter(is_delete=False, case_id=obj.id).order_by('-create_time').first()
-        if log_obj:
-            return log_obj.get_result_display()
-        else:
-            return '未执行'
+    # def get_recent_test_result(self, obj):
+    #     log_obj = CaseRunLog.objects.filter(is_delete=False, case_id=obj.id).order_by('-create_time').first()
+    #     if log_obj:
+    #         return log_obj.get_result_display()
+    #     else:
+    #         return '未执行'
 
     def get_run_times(self, obj):
         return CaseRunLog.objects.filter(is_delete=False, is_data_factory=True, case_id=obj.id).count()

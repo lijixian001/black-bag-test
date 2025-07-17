@@ -15,7 +15,7 @@ class CaseFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Case
-        fields = ['name', 'module', 'tag', 'project', 'is_data_factory']
+        fields = ['name', 'module', 'tag', 'project', 'is_data_factory', 'recent_test_result']
 
 
 class TagFilter(rest_framework.FilterSet):
