@@ -1,4 +1,5 @@
 import uuid
+import logging
 import json
 import jsonpath
 import requests
@@ -307,6 +308,7 @@ def mock_api_run(request: Request):
     url = request.data.get('url')
     method = request.data.get('method')
     response = run_mock_api_request(body_type, api_json_type, url, method, headers, params, json_body, data_body)
+    logging.info(response, method, url)
     if isinstance(response, dict):
         response = json.dumps(response, indent=4, ensure_ascii=False)
     return Response(data=response, status=200)
