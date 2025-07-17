@@ -321,11 +321,11 @@ def run_mock_api_request(body_type, api_json_type, url, method, headers, params,
     if body_type == ApiMock.BodyType.Json:
         # 处理请求体
         json_body = api_list_to_dict(json_body, {} if api_json_type == 'object' else [])
-        api_response = requests.request(method=method, url='http://127.0.0.1:18000/api_mock/495/api/auth/admin/auth/login', json=json_body, headers=headers,
+        api_response = requests.request(method=method, url=url, json=json_body, headers=headers,
                                          params=params, verify=False)
     else:
         data_body = api_list_to_dict(data_body, {})
-        api_response = requests.request(method=method, url='127.0.0.1' + url, data=data_body, headers=headers,
+        api_response = requests.request(method=method, url=url, data=data_body, headers=headers,
                                          params=params, verify=False)
 
     try:
