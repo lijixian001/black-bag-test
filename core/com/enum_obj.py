@@ -8,6 +8,7 @@ class ParamsType:
     BOOL = 'Bool'
     DICT = 'Dict'
     LIST = "List"
+    TUPLE = 'Tuple'
     EleObject = 'EleObject'
 
 
@@ -27,6 +28,7 @@ ParamsTypeMap = {
     bool: ParamsType.BOOL,
     dict: ParamsType.DICT,
     list: ParamsType.LIST,
+    tuple: ParamsType.TUPLE,
     ElementSerializers:  ParamsType.EleObject
 
 }

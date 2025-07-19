@@ -207,7 +207,8 @@ def json_to_dict(json_str):
 
 
 def str_to_number_and_bool(params_list, int_pattern='int[(].*?[)]', float_pattern='float[(].*?[)]',
-                           bool_pattern='bool[(].*?[)]', list_pattern='list[(].*[)]', dict_pattern='dict[(].*[)]'):
+                           bool_pattern='bool[(].*?[)]', list_pattern='list[(].*[)]',
+                           dict_pattern='dict[(].*[)]', tuple_pattern='tuple[(].*[)]'):
     """
     解析函数中传入的参数并返回解析后参数的元组
     """
@@ -217,6 +218,7 @@ def str_to_number_and_bool(params_list, int_pattern='int[(].*?[)]', float_patter
         int_match = re.findall(int_pattern, var)
         list_match = re.findall(list_pattern, var)
         dict_match = re.findall(dict_pattern, var)
+        tuple_match = re.findall(tuple_pattern, var)
         try:
             if int_match:
                 params_list[index] = ast.literal_eval(int_match[0][4:-1])
@@ -228,6 +230,8 @@ def str_to_number_and_bool(params_list, int_pattern='int[(].*?[)]', float_patter
                 params_list[index] = ast.literal_eval(list_match[0][5:-1])
             if dict_match:
                 params_list[index] = ast.literal_eval(dict_match[0][5:-1])
+            if tuple_match:
+                params_list[index] = ast.literal_eval(tuple_match[0][6:-1])
         except Exception as e:
             raise StrToObjectException()
 
