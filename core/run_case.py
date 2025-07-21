@@ -501,7 +501,7 @@ def end_run_push_msg(env_obj, report_obj):
 
     if project_obj.msg_push_type == Project.MsgPushType.DingDing:
         send_dingtalk_message(webhook_url=project_obj.url,
-                              report_url=f'http://192.168.2.204:8080/#/report/listView?id={report_obj.id}',
+                              report_url=f'http://192.168.2.35:18080/#/report/listView?id={report_obj.id}',
                               case_rate=report_obj.success_case_number/report_obj.all_case_number,
                               case_all=report_obj.all_case_number, case_pass=report_obj.success_case_number,
                               case_fail=report_obj.fail_case_number + report_obj.error_case_number,
