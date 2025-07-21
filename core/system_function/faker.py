@@ -823,7 +823,8 @@ def faker_date_time(end_datetime: str = 'None', pattern: str = '%Y-%m-%d %H-%M-%
     return _faker.date_time(end_datetime=end_datetime).strftime(pattern)
 
 
-def faker_date_time_between(start_date: str = 'now', end_date: str = 'now', pattern: str = '%Y-%m-%d %H-%M-%S'):
+def faker_date_time_between(start_date: str = 'now', end_date: str = 'now',
+                            pattern: str = '%Y-%m-%d %H-%M-%S', return_type : str = 'str'):
     """
     功能: 获取 开始时间和结束时间之间随机时间，默认获取当前时间
     start_date: str 默认值 now
@@ -842,9 +843,15 @@ def faker_date_time_between(start_date: str = 'now', end_date: str = 'now', patt
         +2m = 加2分钟
         +1s = 加1s
         -1w = 减1周（过去1周）
+    return_type : str = 'str' 'ints‘ 返回秒的整数时间戳， ’intms' 返回微妙的整数时间戳
     返回值类型: Str, eg: 2025-08-18 07-54-21
     """
-    return _faker.date_time_between(start_date=start_date, end_date=end_date).strftime(pattern)
+    if return_type == 'str':
+        return _faker.date_time_between(start_date=start_date, end_date=end_date).strftime(pattern)
+    elif return_type == 'ints':
+        return int(_faker.date_time_between(start_date=start_date, end_date=end_date).timestamp)
+    else:
+        return int(_faker.date_time_between(start_date=start_date, end_date=end_date).timestamp * 1000)
 
 
 def faker_date_time_this_month(before_now: bool = True, after_now: bool = False, pattern: str = '%Y-%m-%d %H-%M-%S'):
