@@ -22,6 +22,27 @@ def _get_module_functions(module_path):
     return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
 
 
+def rsa_public_encrypt_pem(data: str ='pwd', base64_key: str ='key'):
+    """
+    函数作用: aes加密算法
+    函数参数名: data, 默认值: pwd, 入数类型: str
+    函数参数名: base64_key, 默认值: key, 入数类型: str
+    返回值类型: Str, 返回值样式: 1
+    """
+    base64_key = base64_key.strip()
+    key_der = b64decode(base64_key)
+    pem_key = (
+            "-----BEGIN PUBLIC KEY-----\n" +
+            b64encode(key_der).decode('utf-8') + "\n" +
+            "-----END PUBLIC KEY-----"
+    )
+    key = RSA.import_key(pem_key)
+    cipher = PKCS1_v1_5.new(key)
+    encrypted = cipher.encrypt(data.encode('utf-8'))
+
+    return b64encode(encrypted).decode('utf-8')
+
+
 def rsa_private_decrypt(private_key: str, data: str):
     """
     rsa使用私钥解密数据
