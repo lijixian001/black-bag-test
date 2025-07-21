@@ -1837,6 +1837,10 @@ faker_function_list = [
             {
                 "id": "rsa_private_sign",
                 "name": "rsa_private_sign"
+            },
+            {
+                "id": "rsa_public_encrypt_pem",
+                "name": "rsa_public_encrypt_pem"
             }
         ]
     }
