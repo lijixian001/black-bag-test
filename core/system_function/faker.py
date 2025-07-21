@@ -849,9 +849,9 @@ def faker_date_time_between(start_date: str = 'now', end_date: str = 'now',
     if return_type == 'str':
         return _faker.date_time_between(start_date=start_date, end_date=end_date).strftime(pattern)
     elif return_type == 'ints':
-        return int(_faker.date_time_between(start_date=start_date, end_date=end_date).timestamp)
+        return int(_faker.date_time_between(start_date=start_date, end_date=end_date).timestamp())
     else:
-        return int(_faker.date_time_between(start_date=start_date, end_date=end_date).timestamp * 1000)
+        return int(_faker.date_time_between(start_date=start_date, end_date=end_date).timestamp() * 1000)
 
 
 def faker_date_time_this_month(before_now: bool = True, after_now: bool = False, pattern: str = '%Y-%m-%d %H-%M-%S'):
