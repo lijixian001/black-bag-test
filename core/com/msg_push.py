@@ -11,7 +11,7 @@ def send_dingtalk_message(webhook_url: str, report_url: str, case_rate: float, c
     try:
         # 发送报告内容
         text = f"标题：{report_title}" \
-               f"\n用例通过率：{case_rate}%" \
+               f"\n用例通过率：{case_rate * 100}%" \
                f"\n执行用例数：{case_all}个" \
                f"\n成功用例数：{case_pass}个" \
                f"\n失败用例数：{case_fail}个" \
