@@ -10,7 +10,7 @@ class ApiFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Api
-        fields = ['name', 'project', 'url', 'method', 'service', 'module']
+        fields = ['name', 'project', 'url', 'method', 'service', 'module', 'create_by', 'update_by']
 
 
 class ApiMockFilter(rest_framework.FilterSet):
