@@ -69,7 +69,7 @@ class CaseSerializer(BaseSerializer):
     module_name = serializers.CharField(source='module.name', read_only=True)
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
-    step = serializers.ListSerializer(child=CaseStepSerializer(), required=False, read_only=True)
+    # step = serializers.ListSerializer(child=CaseStepSerializer(), required=False, read_only=True)
     run_times = serializers.SerializerMethodField()
     all_run_times = serializers.SerializerMethodField()
     all_success_times = serializers.SerializerMethodField()

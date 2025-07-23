@@ -11,7 +11,7 @@ from apps.scripts.models import PythonScript
 from apps.projects.models import Project
 from apps.interfaces.models import Api
 from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
-    CaseStepsSerializer, CaseDetailSerializer
+    CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module
 from core.run_case import run_one_case, StepType
@@ -56,21 +56,18 @@ class CaseViewSet(BaseModelViewSet):
     filterset_class = CaseFilter
 
     def retrieve(self, request, *args, **kwargs):
+        case_id = self.kwargs.get('pk')
         response = super().retrieve(request, *args, **kwargs)
-        for index in range(len(response.data['step']) - 1, -1, -1):
-            if response.data['step'][index]['is_delete']:
-                del response.data['step'][index]
+        response.data['step'] = []
+        case_step_set = CaseSteps.objects.filter(case_id=case_id, is_delete=False).order_by('step_index')
+        for case_step_obj in case_step_set:
+            step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
+                        'case_step_id': case_step_obj.id}
+            step_set = Step.objects.filter(id=case_step_obj.step_id, is_delete=False)
+            if not step_set.exists():
                 continue
-            case_id = response.data['id']
-            step_id = response.data['step'][index]['id']
-            case_steps_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id)
-            if case_steps_obj.is_delete:
-                del response.data['step'][index]
-                continue
-            response.data['step'][index]['step_index'] = case_steps_obj.step_index
-            response.data['step'][index]['step_params'] = case_steps_obj.step_params
-            response.data['step'][index]['case_step_id'] = case_steps_obj.id
-        response.data['step'].sort(key=lambda x: x['step_index'])
+            step_map.update(CaseStepSerializer(step_set[0]).data)
+            response.data['step'].append(step_map)
         return response
 
     def list(self, request, *args, **kwargs):
@@ -104,7 +101,7 @@ class CaseViewSet(BaseModelViewSet):
                 step_obj.update_by_id = user.id
                 step_obj.save()
             else:
-                if not CaseSteps.objects.filter(step_id=case_id, is_delete=False):
+                if not CaseSteps.objects.filter(step_id=step_id, is_delete=False).exists():
                     step_obj.is_delete = True
                     step_obj.update_by_id = user.id
                     step_obj.save()
@@ -153,19 +150,20 @@ class StepViewSet(BaseModelViewSet):
             return response
         else:
             response = super().update(request, *args, **kwargs)
-            if not CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False):
-                step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
-                CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
-                                         step_params=step_params, create_by_id=user.id, update_by_id=user.id)
+            # if not CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False):
+            step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
+            CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
+                                     step_params=step_params, create_by_id=user.id, update_by_id=user.id)
 
             return response
 
     def retrieve(self, request, *args, **kwargs):
         case_step_id = self.kwargs.get('pk')
-        case_id = case_step_id.split('_')[0]
-        step_id = case_step_id.split('_')[1]
+        ids = case_step_id.split('_')
+        case_id = ids[0]
+        step_id = ids[1]
         self.kwargs['pk'] = step_id
-        case_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=step_id, is_delete=False)
+        case_step_obj = CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False)[0]
         response = super().retrieve(request, *args, **kwargs)
         response.data['step_params'] = case_step_obj.step_params
         response.data['step_index'] = case_step_obj.step_index
@@ -191,12 +189,14 @@ class StepViewSet(BaseModelViewSet):
     def destroy(self, request, *args, **kwargs):
         user = self.request.user
         case_step_id = self.kwargs.get('pk')
-        case_id = case_step_id.split('_')[0]
-        step_id = case_step_id.split('_')[1]
+        ids = case_step_id.split('_')
+        case_id = ids[0]
+        step_id = ids[1]
+        step_index = ids[2]
         case_ids = CaseSteps.objects.filter(step_id=step_id, is_delete=False).values_list('case_id', flat=True)
         case_ids = list(set(case_ids))
         # case_ids 长度=1说明该步骤只有这个测试用例引用了可以删除了
-        case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False)
+        case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False, step_index=step_index)
         case_step_obj.is_delete = True
         case_step_obj.update_by_id = user
         case_step_obj.save()
@@ -322,9 +322,13 @@ def change_step_index(request: Request):
     case_id = request.data.get('case_id')
     old_step_id = request.data.get('old_step_id')
     new_step_id = request.data.get('new_step_id')
-    old_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=old_step_id, is_delete=False)
+    old_step_index = request.data.get('old_step_index')
+    new_step_index = request.data.get('new_step_index')
+    old_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=old_step_id, is_delete=False,
+                                         step_index=old_step_index)
     old_step_index = old_step_obj.step_index
-    new_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=new_step_id, is_delete=False)
+    new_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=new_step_id, is_delete=False,
+                                         step_index=new_step_index)
     new_step_index = new_step_obj.step_index
     case_step_query = CaseSteps.objects.filter(case_id=case_id, is_delete=False)
     if old_step_index < new_step_index:
@@ -407,11 +411,6 @@ def function_keys(request: Request):
             "id": StepType.UserCustomizeFunction,
             "children": user_customize_function
         },
-        # {
-        #     "name": 'PythonScript',
-        #     "id": StepType.PlatformSystemFunction,
-        #     "children": []
-        # }
     ]
     return Response(data=data, status=200)
 

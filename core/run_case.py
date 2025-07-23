@@ -11,7 +11,7 @@ from core.step.run_sql import run_step_sql
 from core.step_model import StepModel, StepResponse
 from apps.projects.models import Project
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps, CaseType
-from apps.tests.serializers import RunCaseSerializer
+from apps.tests.serializers import RunCaseSerializer, StepSerializer
 from core.system_function.faker import faker_function_map
 from core.com.msg_push import send_dingtalk_message
 from core.common import (
@@ -304,18 +304,16 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
 
     # 根据用例ID获取用例步骤
     case_data = RunCaseSerializer(case).data
-    for index in range(len(case_data['step']) - 1, -1, -1):
-        if case_data['step'][index]['is_delete']:
-            del case_data['step'][index]
+    case_data['step'] = []
+    case_step_set = CaseSteps.objects.filter(case_id=case_data['id'], is_delete=False).order_by('step_index')
+    for case_step_obj in case_step_set:
+        step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
+                    'case_step_id': case_step_obj.id}
+        step_set = Step.objects.filter(id=case_step_obj.step_id, is_delete=False)
+        if not step_set.exists():
             continue
-        step_id = case_data['step'][index]['id']
-        case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_data['id'])
-        if case_step_obj.is_delete:
-            del case_data['step'][index]
-            continue
-        case_data['step'][index]['step_index'] = case_step_obj.step_index
-        case_data['step'][index]['step_params'] = case_step_obj.step_params
-    case_data['step'].sort(key=lambda x: x['step_index'])
+        step_map.update(StepSerializer(step_set[0]).data)
+        case_data['step'].append(step_map)
 
     try:
         for step in case_data['step']:
