@@ -18,7 +18,7 @@ class PythonScript(BaseModel):
 
 
 class EnumScript(BaseModel):
-    name = models.CharField(verbose_name='枚举值名称', max_length=20)
+    name = models.CharField(verbose_name='枚举值名称', max_length=20, unique=True, error_messages={'unique': '枚举值类名不能重复'})
     desc = models.CharField(verbose_name='枚举值描述', max_length=300)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)

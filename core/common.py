@@ -9,8 +9,9 @@ import ast
 import inspect
 from functools import partial
 from core.com.enum_obj import ParamsType, ParamsTypeMap
-from utils.user_exception import UserFuncNotExistException, StrToObjectException
-from apps.scripts.models import PythonScript
+from utils.user_exception import UserFuncNotExistException, StrToObjectException, ParseParamsException
+from apps.scripts.models import PythonScript, EnumScript
+from apps.envs.models import Env
 from apps.tests.models import CaseRunLog
 from apps.envs.models import EnvGlobalParams
 from core.step_model import CaseParams
@@ -19,6 +20,17 @@ from core.system_function.faker import faker_function_map
 
 def get_module_functions(module_path):
     return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
+
+
+def get_enum_map(env_id):
+    project_id = Env.objects.get(env=env_id, is_delete=False).project
+    enum_query_set = EnumScript.objects.filter(is_delete=False, project=project_id)
+    enum_map = {}
+    for enum_obj in enum_query_set:
+        enum_map[enum_obj.name] = {}
+        for enum_params in enum_obj.value:
+            enum_map[enum_obj.name][enum_params.get('name')] = enum_params.get('value')
+    return enum_map
 
 
 def get_function_params(function_name):
@@ -251,7 +263,7 @@ def run_func_return_value(match_value, inner_funcs):
         params_value = exec_and_return(python_obj)[match_func_name](*match_func_params)
     # 没有配置到函数,用户脚本错误
     else:
-        raise UserFuncNotExistException()
+        raise UserFuncNotExistException(match_func_name)
     return params_value
 
 
@@ -323,13 +335,23 @@ def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_d
         start_position = 3 if '$1' in match_group else 2
         match_value = match_group[start_position: end_position]
         extra_json_path = '$.' + match_value
-        extra_result, extra_data = extract_by_jsonpath(case_params.__dict__, extra_json_path, case_logs_obj)
-        return str(extra_data)
-    # if isinstance(original_data, str):
+        extra_result, extra_data = extract_by_jsonpath(case_params.__dict__, extra_json_path, case_logs_obj, is_contains=True)
+        if extra_result:
+            return str(extra_data)
+        # 匹配枚举值
+        else:
+            try:
+                extra_json_list = extra_json_path.split('.')
+                enum_obj = EnumScript.objects.get(is_delete=False, name=extra_json_list[1])
+                for params in enum_obj.value:
+                    if params.get('name') == extra_json_list[2]:
+                        return params.get('value')
+                raise  ParseParamsException(extra_json_path)
+            except Exception:
+                raise  ParseParamsException(extra_json_path)
+
     return re.sub(r'\S1{.*?}', inner_replace, re.sub(pattern, inner_replace, original_data))
-    # else:
-    #     data = re.sub(pattern, inner_replace, str(original_data))
-    #     return ast.literal_eval(data)
+
 
 
 def set_func_extract(return_value, extract, case_logs_obj, params_class):
