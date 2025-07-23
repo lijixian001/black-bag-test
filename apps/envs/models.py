@@ -153,7 +153,7 @@ class Cookies(BaseModel):
     plant = models.ForeignKey('envs.Plant', verbose_name='所属平台的', on_delete=models.PROTECT)
     type = models.IntegerField(verbose_name='类型', default=CookieType.Cookie, choices=CookieType.choices)
     is_all_run = models.BooleanField(default=False, verbose_name='是否批跑的Cookie')
-    name = models.CharField(verbose_name='cookies名称', max_length=20)
+    name = models.CharField(verbose_name='cookies名称', max_length=50)
     value = models.JSONField(verbose_name='cookies名称值')
 
     class Meta:
