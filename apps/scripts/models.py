@@ -27,4 +27,5 @@ class EnumScript(BaseModel):
     class Meta:
         db_table = 'tb_script_enum'
         verbose_name = '枚举值表'
+        ordering = ['-create_time']
         verbose_name_plural = verbose_name

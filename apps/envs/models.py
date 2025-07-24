@@ -36,6 +36,7 @@ class EnvGlobalParams(BaseModel):
     class Meta:
         db_table = 'tb_env_params'
         verbose_name = '环境全局变量表'
+        ordering = ['-create_time']
         verbose_name_plural = verbose_name
 
 
@@ -141,6 +142,7 @@ class Headers(BaseModel):
     class Meta:
         db_table = 'tb_headers'
         verbose_name = '后端请求头配置'
+        ordering = ['-create_time']
         verbose_name_plural = verbose_name
 
 
@@ -159,6 +161,7 @@ class Cookies(BaseModel):
     class Meta:
         db_table = 'tb_cookies'
         verbose_name = '后端cookies配置'
+        ordering = ['-create_time']
         verbose_name_plural = verbose_name
 
 
