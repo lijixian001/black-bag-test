@@ -70,28 +70,28 @@ class DbSerializers(BaseSerializer):
 
 
 class HeadersSerializers(BaseSerializer):
-    service_name = serializers.CharField(source='service.name', read_only=True)
+    plant_name = serializers.CharField(source='plant.name', read_only=True)
     is_all_run_tag = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = Headers
-        fields = ['name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'value', 'service', 'project', 'is_all_run', 'is_all_run_tag']
+        fields = ['name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
+                  'value', 'plant', 'project', 'is_all_run', 'is_all_run_tag']
 
     def get_is_all_run_tag(self, obj):
         return '是' if obj.is_all_run else '否'
 
     def validate(self, attrs):
-        service = attrs.get('service')
+        plant = attrs.get('plant')
         is_all_run = attrs.get('is_all_run')
         user_id = self.context['request'].user.id
         # 新增
         if not self.instance:
-            if is_all_run and Headers.objects.filter(service=service, is_delete=False, is_all_run=is_all_run).exists():
-                raise serializers.ValidationError("该服务下已经存在批跑Headers")
-            elif not is_all_run and Headers.objects.filter(service=service, is_delete=False, is_all_run=is_all_run,
+            if is_all_run and Headers.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run).exists():
+                raise serializers.ValidationError("该平台下已经存在批跑Headers")
+            elif not is_all_run and Headers.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run,
                                                            create_by=user_id).exists():
-                raise serializers.ValidationError("您已经在该服务下存在非批跑Headers")
+                raise serializers.ValidationError("您已经在该平台下存在非批跑Headers")
         return attrs
 
 

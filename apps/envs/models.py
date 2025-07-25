@@ -134,7 +134,7 @@ class Service(BaseModel):
 
 class Headers(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
-    service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT)
+    plant = models.ForeignKey('envs.Plant', verbose_name='所属平台的', on_delete=models.PROTECT)
     is_all_run = models.BooleanField(default=False, verbose_name='是否批跑的headers')
     name = models.CharField(verbose_name='请求体配置名称', max_length=50)
     value = models.JSONField(verbose_name='请求头值')
