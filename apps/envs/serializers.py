@@ -72,11 +72,12 @@ class DbSerializers(BaseSerializer):
 class HeadersSerializers(BaseSerializer):
     plant_name = serializers.CharField(source='plant.name', read_only=True)
     is_all_run_tag = serializers.SerializerMethodField(read_only=True)
+    env_name = serializers.CharField(source='env.name', read_only=True)
 
     class Meta:
         model = Headers
         fields = ['name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'value', 'plant', 'project', 'is_all_run', 'is_all_run_tag']
+                  'value', 'plant', 'project', 'is_all_run', 'is_all_run_tag', 'env_name', 'env']
 
     def get_is_all_run_tag(self, obj):
         return '是' if obj.is_all_run else '否'
@@ -84,14 +85,15 @@ class HeadersSerializers(BaseSerializer):
     def validate(self, attrs):
         plant = attrs.get('plant')
         is_all_run = attrs.get('is_all_run')
+        env = attrs.get('env')
         user_id = self.context['request'].user.id
         # 新增
+        header_set = Headers.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run, env=env)
         if not self.instance:
-            if is_all_run and Headers.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run).exists():
-                raise serializers.ValidationError("该平台下已经存在批跑Headers")
-            elif not is_all_run and Headers.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run,
-                                                           create_by=user_id).exists():
-                raise serializers.ValidationError("您已经在该平台下存在非批跑Headers")
+            if is_all_run and header_set.exists():
+                raise serializers.ValidationError("同一平台,同一环境下只能存在一个批跑Headers")
+            elif not is_all_run and header_set.filter(create_by=user_id).exists():
+                raise serializers.ValidationError("同一用户,同一平台,同一环境下只能存在一个非批跑Headers")
         return attrs
 
 
@@ -99,11 +101,13 @@ class CookiesSerializers(BaseSerializer):
     plant_name = serializers.CharField(source='plant.name', read_only=True)
     type_name = serializers.CharField(source='get_type_display', read_only=True)
     is_all_run_tag = serializers.SerializerMethodField(read_only=True)
+    env_name = serializers.CharField(source='env.name', read_only=True)
 
     class Meta:
         model = Cookies
         fields = ['name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'value', 'plant', 'project', 'type_name', 'type', 'is_all_run', 'is_all_run_tag']
+                  'value', 'plant', 'project', 'type_name', 'type', 'is_all_run', 'is_all_run_tag',
+                  'env_name', 'env']
 
     def get_is_all_run_tag(self, obj):
         return '是' if obj.is_all_run else '否'
@@ -111,14 +115,15 @@ class CookiesSerializers(BaseSerializer):
     def validate(self, attrs):
         plant = attrs.get('plant')
         is_all_run = attrs.get('is_all_run')
+        env = attrs.get('env')
         user_id = self.context['request'].user.id
         # 新增
         if not self.instance:
-            if is_all_run and Cookies.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run).exists():
-                raise serializers.ValidationError("该平台下已经存在批跑Cookies")
+            if is_all_run and Cookies.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run, env=env).exists():
+                raise serializers.ValidationError("同一平台,同一环境下只能存在一个批跑Cookies")
             elif not is_all_run and Cookies.objects.filter(plant=plant, is_delete=False, is_all_run=is_all_run,
-                                                           create_by=user_id).exists():
-                raise serializers.ValidationError("您已经在该平台下存在非批跑Cookies")
+                                                           create_by=user_id, env=env).exists():
+                raise serializers.ValidationError("同一用户,同一平台,同一环境下只能存在一个非批跑")
         return attrs
 
 
@@ -130,6 +135,20 @@ class EnvServiceSerializers(BaseSerializer):
         model = EnvService
         fields = ['env_name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
                   'env', 'service', 'host']
+
+    def validate(self, attrs):
+        service = attrs.get('service')
+        env = attrs.get('env')
+        # 新增
+        env_service_set = EnvService.objects.filter(service=service, is_delete=False, env=env)
+        if not self.instance:
+            if env_service_set.exists():
+                raise serializers.ValidationError("同一环境下只能存在一个相同的服务")
+        # 编辑
+        else:
+            if env_service_set.exists() and env_service_set[0].id != self.instance.id:
+                raise serializers.ValidationError("同一环境下只能存在一个相同的服务")
+        return attrs
 
 
 class EnvDbSerializers(BaseSerializer):

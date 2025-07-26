@@ -69,6 +69,7 @@ class Step(BaseModel):
     timeout = models.IntegerField(verbose_name='步骤超时时间', default=7)
     com_step_type = models.IntegerField(verbose_name='共用步骤类型', default=5)
     keyword = models.CharField(verbose_name='步骤关键字', max_length=25, null=True, blank=True)
+    plant = models.ForeignKey('envs.Plant', verbose_name='步骤所属平台', on_delete=models.PROTECT)
     api_service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT, null=True, blank=True)
     api_method = models.CharField(max_length=10, verbose_name='请求方法', help_text='请求方法', null=True, blank=True)
     api_uri = models.CharField(max_length=100, verbose_name='请求uri', help_text='请求uri', null=True, blank=True)

@@ -315,9 +315,10 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         step_map.update(StepSerializer(step_set[0]).data)
         case_data['step'].append(step_map)
 
-    try:
-        for step in case_data['step']:
-            step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={}, apiRequestHeaders={},
+    for step in case_data['step']:
+        try:
+            step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={},
+                                         apiRequestHeaders={},
                                          apiRequestParams={}, apiRequestBody={}, apiStatusCode=None,
                                          apiResponseHeaders={}, apiResponseCookies={}, apiResponseBody={},
                                          funcReturn=None, runTimes=0)
@@ -325,6 +326,15 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
             set_step_params(case_params, case_logs_obj, step, faker_function_map)
             run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+
+        except Exception as e:
+            _e = traceback.format_exc()
+            if type(e) == AssertionError:
+                case_logs_obj.result = CaseRunLog.CaseResult.FAIL
+            else:
+                case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+        finally:
             # 判断步骤是否继续执行还是停止
             if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
                 if step['fail_is_continue']:
@@ -333,20 +343,12 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
                                                            'value': '步骤执行失败继续执行'})
                 else:
                     break
-    except Exception as e:
-        _e = traceback.format_exc()
-        if type(e) == AssertionError:
-            case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-        else:
-            case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
-    finally:
-        case.recent_test_result = case_logs_obj.result
-        case.save()
-        save_test_log(run_start_time, case_logs_obj)
-        manager_obj.close_all()
-        if report_id and is_async and case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
-            self.retry(countdown=3, max_retries=rerun_times)
+    case.recent_test_result = case_logs_obj.result
+    case.save()
+    save_test_log(run_start_time, case_logs_obj)
+    manager_obj.close_all()
+    if report_id and is_async and case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
+        self.retry(countdown=3, max_retries=rerun_times)
 
 
 # 统计已执行完用例的情况

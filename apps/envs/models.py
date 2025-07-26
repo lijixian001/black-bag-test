@@ -9,6 +9,8 @@ class Env(BaseModel):
     service = models.ManyToManyField('Service', through='EnvService')
     plant = models.ManyToManyField('Plant', through='EnvPlant')
     db = models.ManyToManyField('Db', through='EnvDb')
+    setup = models.TextField(verbose_name='前置python脚本', null=True, blank=True, default='')
+    teardown = models.TextField(verbose_name='后置python脚本', null=True, blank=True, default='')
 
     class Meta:
         db_table = 'tb_env'
@@ -134,6 +136,7 @@ class Service(BaseModel):
 
 class Headers(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
+    env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境')
     plant = models.ForeignKey('envs.Plant', verbose_name='所属平台的', on_delete=models.PROTECT)
     is_all_run = models.BooleanField(default=False, verbose_name='是否批跑的headers')
     name = models.CharField(verbose_name='请求体配置名称', max_length=50)
@@ -153,6 +156,7 @@ class Cookies(BaseModel):
         LocalStorage = 3, 'LocalStorage'
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     plant = models.ForeignKey('envs.Plant', verbose_name='所属平台的', on_delete=models.PROTECT)
+    env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境')
     type = models.IntegerField(verbose_name='类型', default=CookieType.Cookie, choices=CookieType.choices)
     is_all_run = models.BooleanField(default=False, verbose_name='是否批跑的Cookie')
     name = models.CharField(verbose_name='cookies名称', max_length=50)

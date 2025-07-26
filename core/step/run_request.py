@@ -100,9 +100,9 @@ def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
     env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'], is_delete=False)
 
     if manager_obj.report_id:
-        env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False, is_all_run=True)
+        env_headers_query = Headers.objects.filter(plant=step['plant'], is_delete=False, is_all_run=True, env=env_id)
     else:
-        env_headers_query = Headers.objects.filter(service=env_service.service, is_delete=False, is_all_run=False,
+        env_headers_query = Headers.objects.filter(plant=step['plant'], is_delete=False, is_all_run=False, env=env_id,
                                                    create_by=manager_obj.user_id)
     env_headers_obj = env_headers_query[0] if env_headers_query else None
 

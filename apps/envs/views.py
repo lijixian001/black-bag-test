@@ -181,6 +181,7 @@ class PageViewSet(BaseModelViewSet):
 @api_view(['GET'])
 def get_all_plant_module(request):
     project_id = request.query_params.get('project')
+    disabled = request.query_params.get('disabled')
     all_plant = []
     plants = Plant.objects.all().filter(is_delete=False, project=project_id).values()
     for plant in plants:
@@ -190,8 +191,10 @@ def get_all_plant_module(request):
                 module['children'].extend(get_children(plant['id'], module['id']))
             else:
                 module['children'] = get_children(plant['id'], module['id'])
+        plant['id'] = -plant['id']
         all_plant.append(plant)
     return Response(all_plant)
+
 
 @api_view(['GET'])
 def get_all_service_module(request):
@@ -239,6 +242,7 @@ def get_all_plant_module_two(request):
         all_plant.append(plant)
     return Response(all_plant)
 
+
 @api_view(['GET'])
 def get_all_service_module_two(request):
     """
@@ -257,7 +261,6 @@ def get_all_service_module_two(request):
         service['id'] = -service['id']
         all_service.append(service)
     return Response(all_service)
-
 
 
 @api_view(['GET'])
