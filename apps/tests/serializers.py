@@ -30,11 +30,12 @@ class CaseNameSerializer(BaseSerializer):
 
 class CaseStepSerializer(BaseSerializer):
     id = serializers.IntegerField(required=False)
+    plant_name = serializers.CharField(source='plant.name', read_only=True)
 
     class Meta:
         model = Step
         fields = ['id', 'create_time', 'update_time', 'desc', 'is_run', 'fail_is_continue', 'type', 'keyword',
-                  'update_by_name', 'create_by_name', 'is_delete', 'com_step_type']
+                  'update_by_name', 'create_by_name', 'is_delete', 'com_step_type', 'plant_name']
 
 
 class StepSerializer(BaseSerializer):
@@ -92,13 +93,6 @@ class CaseSerializer(BaseSerializer):
     #     type_names = []
     #     for case_type in obj.type:
     #         type_names.append()
-
-    # def get_recent_test_result(self, obj):
-    #     log_obj = CaseRunLog.objects.filter(is_delete=False, case_id=obj.id).order_by('-create_time').first()
-    #     if log_obj:
-    #         return log_obj.get_result_display()
-    #     else:
-    #         return '未执行'
 
     def get_run_times(self, obj):
         return CaseRunLog.objects.filter(is_delete=False, is_data_factory=True, case_id=obj.id).count()
