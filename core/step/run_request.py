@@ -31,15 +31,32 @@ class ApiModel:
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO',
                                                                       f'{title}'), 'value': f'{log_info}'})
 
-    def __init__(self, host, url, method, step, case_params, case_logs_obj, env_headers):
+    @staticmethod
+    def get_api_host(uri, host_rules):
+        """
+        根据接口请求路径匹配对应的规则
+        """
+        for rules_index in range(len(host_rules) - 1, -1, -1):
+            method = host_rules[rules_index]['method']
+            rule = host_rules[rules_index]['rule']
+            host = host_rules[rules_index]['host']
+            if method == '任意匹配':
+                return host
+            elif method == '前缀匹配' and uri.startswith(rule):
+                return host
+            elif method == '精准匹配' and uri == rule:
+                return host
+        return '127.0.0.1'
+
+    def __init__(self, host_rules, url, method, step, case_params, case_logs_obj, env_headers):
         step_id = step['id']
         replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
 
         # 处理域名和请求地址
-        self.host = host
+        self.url = replace_request_data(url)
+        self.host = self.get_api_host(self.url, host_rules)
         case_params.stepResponse[f'{step_id}']['apiHost'] = self.host
         # 处理请求地址
-        self.url = replace_request_data(url)
         case_params.stepResponse[f'{step_id}']['apiUri'] = self.url
         case_params.stepResponse[f'{step_id}']['apiUrl'] = self.host + self.url
         self.push_log_info('Request Url', self.host + self.url, case_logs_obj)
@@ -95,9 +112,11 @@ class ApiModel:
 
 
 def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
-    if not EnvService.objects.all().filter(env=env_id, service=step['api_service'], is_delete=False).exists():
+    if not EnvService.objects.all().filter(env=env_id, service=step['api_service'], is_delete=False,
+                                           plant=step['plant']).exists():
         raise EnvServiceNotExistException()
-    env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'], is_delete=False)
+    env_service = EnvService.objects.all().get(env=env_id, service=step['api_service'], plant=step['plant'],
+                                               is_delete=False)
 
     if manager_obj.report_id:
         env_headers_query = Headers.objects.filter(plant=step['plant'], is_delete=False, is_all_run=True, env=env_id)
@@ -106,7 +125,7 @@ def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
                                                    create_by=manager_obj.user_id)
     env_headers_obj = env_headers_query[0] if env_headers_query else None
 
-    return ApiModel(host=env_service.host, url=step['api_uri'], method=step['api_method'], step=step,
+    return ApiModel(host_rules=env_service.host_rules, url=step['api_uri'], method=step['api_method'], step=step,
                     case_params=case_params, case_logs_obj=case_logs_obj, env_headers=env_headers_obj)
 
 

@@ -130,24 +130,26 @@ class CookiesSerializers(BaseSerializer):
 class EnvServiceSerializers(BaseSerializer):
     env_name = serializers.CharField(source='env.name', read_only=True)
     service_name = serializers.CharField(source='service.name', read_only=True)
+    plant_name = serializers.CharField(source='plant.name', read_only=True)
 
     class Meta:
         model = EnvService
         fields = ['env_name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'env', 'service', 'host']
+                  'env', 'service', 'host_rules', 'plant', 'plant_name']
 
     def validate(self, attrs):
         service = attrs.get('service')
         env = attrs.get('env')
+        plant = attrs.get('plant')
         # 新增
-        env_service_set = EnvService.objects.filter(service=service, is_delete=False, env=env)
+        env_service_set = EnvService.objects.filter(service=service, is_delete=False, env=env, plant=plant)
         if not self.instance:
             if env_service_set.exists():
-                raise serializers.ValidationError("同一环境下只能存在一个相同的服务")
+                raise serializers.ValidationError("同一环境下,同一服务,同一平台下只能有一个接口域名匹配规则")
         # 编辑
         else:
             if env_service_set.exists() and env_service_set[0].id != self.instance.id:
-                raise serializers.ValidationError("同一环境下只能存在一个相同的服务")
+                raise serializers.ValidationError("同一环境下,同一服务,同一平台下只能有一个接口域名匹配规则")
         return attrs
 
 
@@ -162,6 +164,7 @@ class EnvDbSerializers(BaseSerializer):
 
 
 class PlantSerializers(BaseSerializer):
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
 
     class Meta:
         model = Plant

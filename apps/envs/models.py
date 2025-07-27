@@ -93,10 +93,12 @@ class EnvAppExecutor(BaseModel):
 class EnvService(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_service')
     service = models.ForeignKey('Service', on_delete=models.PROTECT, verbose_name='所属后端服务', related_name='env_service')
-    host = models.URLField(verbose_name='后端域名')
+    plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属平台')
+    host_rules = models.JSONField(verbose_name='规则匹配域名', default=[])
 
     class Meta:
         db_table = 'tb_env_service'
+        ordering = ['-update_time']
         verbose_name = '环境服务表'
         verbose_name_plural = verbose_name
 
@@ -170,8 +172,16 @@ class Cookies(BaseModel):
 
 
 class Plant(BaseModel):
+    class PlantType(models.IntegerChoices):
+        WEB = 1, 'WEB'
+        PHONE_APP = 2, 'PHONE_APP'
+        H5 = 3, 'H5'
+        MINI = 4, 'MINI'
+        DESKTOP_APP = 5, 'DESKTOP_APP'
+
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     name = models.CharField(verbose_name='平台名称', max_length=20)
+    type = models.IntegerField(verbose_name='平台类型', default=PlantType.WEB, choices=PlantType.choices)
 
     class Meta:
         db_table = 'tb_plant'

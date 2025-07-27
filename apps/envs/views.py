@@ -205,11 +205,23 @@ def get_all_service_module(request):
         service['children'] = ServiceModule.objects.all().filter(is_delete=False, service=service['id'], parent_id=None).values()
         for module in service['children']:
             if module.get('children'):
-                module['children'].extend(get_children(service['id'], module['id']))
+                module['children'].extend(get_service_children(service['id'], module['id']))
             else:
-                module['children'] = get_children(service['id'], module['id'])
+                module['children'] = get_service_children(service['id'], module['id'])
+        service['id'] = -service['id']
         all_service.append(service)
     return Response(all_service)
+
+
+def get_service_children(plant_id, module_id):
+    # 递归获取子节点
+    children = ServiceModule.objects.all().filter(is_delete=False, service=plant_id, parent_id=module_id).values()
+    for child in children:
+        if child.get('children'):
+            child['children'].extend(get_children(plant_id, child['id']))
+        else:
+            child['children'] = get_children(plant_id, child['id'])
+    return children
 
 
 def get_children(plant_id, module_id):

@@ -86,12 +86,11 @@ class CookiesFilter(rest_framework.FilterSet):
 
 
 class EnvServiceFilter(rest_framework.FilterSet):
-    host = rest_framework.CharFilter(lookup_expr='contains')
     project = rest_framework.CharFilter(field_name='env__project')
 
     class Meta:
         model = EnvService
-        fields = '__all__'
+        fields = ['plant', 'service', 'create_by', 'update_by', 'env']
 
 
 class EnvDbFilter(rest_framework.FilterSet):
@@ -134,7 +133,6 @@ class ServiceModuleFilter(rest_framework.FilterSet):
     class Meta:
         model = ServiceModule
         fields = '__all__'
-
 
 
 class PageFilter(rest_framework.FilterSet):

@@ -2,9 +2,9 @@
 
 class EnvServiceNotExistException(Exception):
     def __init__(self):
-        error_msg = '请在【环境管理->服务列表->服务环境列表】下添加对应的服务域名和环境的映射'
+        error_msg = '请在【环境管理->服务列表->接口域名配置】下添加对应的服务和平台在环境下域名映射规则'
         super().__init__(error_msg)
-        self.__doc__ = '该服务对应的环境不存在'
+        self.__doc__ = '该服务,平台,环境对应的接口域名配置不存在'
 
 
 class UserFuncNotExistException(Exception):
