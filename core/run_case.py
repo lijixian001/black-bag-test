@@ -460,7 +460,8 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async):
                                        detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
                                                'module': {}, 'tag': {}})
     run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async)
-    end_run_push_msg(env_obj, report_obj)
+    if suite_obj.push_msg:
+        end_run_push_msg(env_obj, report_obj)
 
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
