@@ -12,6 +12,7 @@ class Suite(BaseModel):
     web_executor = models.ForeignKey('envs.EnvWebExecutor', verbose_name='所属web执行器节点', on_delete=models.DO_NOTHING, null=True, blank=True, default=None)
     app_executor = models.ForeignKey('envs.EnvAppExecutor', verbose_name='所属app执行器节点', on_delete=models.DO_NOTHING, null=True, blank=True, default=None)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    push_msg = models.BooleanField(default=True, verbose_name='用例执行完是否推送消息', help_text='用例执行完是否推送消息')
     conditions = models.JSONField(verbose_name='套件条件')
 
     class Meta:
