@@ -251,19 +251,18 @@ def str_to_number_and_bool(params_list, int_pattern='int[(].*?[)]', float_patter
 
 
 def run_func_return_value(match_value, inner_funcs):
-    match_split = match_value[2:-1].split('|&|')
-    match_func_name = match_split[0]
-    match_func_params = str_to_number_and_bool(match_split[1:])
+    func = match_value[2:-1]
+    match_func_name = func[:func.find('(')]
     # 函数执行匹配到内部函数
     if inner_funcs.get(match_func_name):
-        params_value = inner_funcs[match_func_name](*match_func_params)
+        params_value = eval(match_value[2:-1], inner_funcs)
     # 函数执行匹配到用户自定义函数
     elif PythonScript.objects.all().filter(name=match_func_name, is_delete=False):
         python_obj = PythonScript.objects.all().get(name=match_func_name)
-        params_value = exec_and_return(python_obj)[match_func_name](*match_func_params)
+        params_value = eval(match_value[2:-1], exec_and_return(python_obj))
     # 没有配置到函数,用户脚本错误
     else:
-        raise UserFuncNotExistException(match_func_name)
+        raise UserFuncNotExistException(func)
     return params_value
 
 
@@ -273,7 +272,6 @@ def replace_all_func_value(inner_funcs, params_value, f_pattern=r'f{.*}'):
         return str(run_func_return_value(match.group(0), inner_funcs))
 
     return re.sub(f_pattern, inner_replace, params_value)
-
 
 
 def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_funcs, f_pattern=r'f{.*}'):
