@@ -1,36 +1,51 @@
+import ast
+import re
 import os
 import inspect
 import time
 import json
 import uuid
+import core.system_function.faker as sys_function
+from openai import OpenAI
 from functools import partial
 from core.common import (
     formatter_log,
-    extract_by_jsonpath,
+    get_function_params,
     replace_params_class_data,
-    json_to_dict,
     list_to_dict,
     replace_all_func_value,
 )
 from selenium import webdriver
 from selenium.webdriver.support.select import Select
-from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver import ActionChains
 from selenium.webdriver.support.wait import WebDriverWait
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import TimeoutException, NoSuchElementException
 from selenium.webdriver.support import expected_conditions
 from webdriver_manager.chrome import ChromeDriverManager
 from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant, EnvWebExecutor, Cookies
 from apps.elements.models import Element
-from core.common import formatter_log, get_function_params, replace_params_class_data, replace_all_func_value
 from core.step_model import StepModel, StepResponse
-from core.common import single_replace_data, set_func_extract, get_function_params
 from core.com.check import loop_assert_by_check_list
 from black_bag import settings
 from core.system_function.faker import faker_function_map
 from core.step.run_python_script import exec_and_return
 
+
+
+def generate_loc_path_by_ai(desc, code, case_logs_obj):
+    content = '请帮我根据下面的代码, 自动生成{desc}定位表达式并只返回表达式且返回格式为字典对象,格式为"by": "xpath", "value": ""\n{code}'.format(desc=desc, code=code)
+    client = OpenAI(api_key='sk-9654aece245c4f9884f23ed3b2a13efe',
+                    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1")
+
+    completion = client.chat.completions.create(model="qwen-plus", messages=[{"role": "user", "content": content}])
+    ai_response =  json.loads(completion.model_dump_json())
+    ai_loc_obj = json.loads(ai_response['choices'][0]['message']['content'])
+    case_logs_obj.logs[-1]['logs'].append(
+        {'title': formatter_log('INFO', 'AI原始返回'), 'value': completion.model_dump_json()})
+    case_logs_obj.logs[-1]['logs'].append(
+        {'title': formatter_log('INFO', 'AI自动识别元素'), 'value': f'AI生成定位表达式为：{str(ai_loc_obj)}'})
+    return ai_loc_obj
 
 class SeleniumBaseAction:
 
@@ -48,6 +63,7 @@ class SeleniumBaseAction:
         self.case_params = case_params
         self.case_logs_obj = case_logs_obj
         self.host = host
+        self.code = None
 
     def __deal_cookies(self):
         if self.manager_obj.report_id:
@@ -117,6 +133,22 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(
             expected_conditions.visibility_of_element_located((loc_method, loc_value)))
 
+    def _update_loc(self, obj, web_loc_list, ai_loc_by, ai_loc_value):
+        web_loc_list.append({'by': ai_loc_by, 'value': ai_loc_value})
+        element_obj = Element.objects.get(id=obj['id'])
+        element_obj.web = web_loc_list
+        element_obj.save()
+
+    def _get_driver_by_ai(self, obj, web_loc_list):
+        try:
+            ai_loc_obj = generate_loc_path_by_ai(obj['name'], self.code, self.case_logs_obj)
+            ai_loc_by, ai_loc_value = ai_loc_obj['by'],  ai_loc_obj['value']
+            driver_obj = self.driver.find_element(ai_loc_by, ai_loc_value)
+            self._update_loc(obj, web_loc_list, ai_loc_by, ai_loc_value)
+            return driver_obj
+        except Exception:
+            raise NoSuchElementException
+
     def find_element(self, obj: ElementSerializers, timeout: int = 5):
         """
         查找元素
@@ -125,14 +157,15 @@ class SeleniumBaseAction:
         return None
         """
         web_loc_list = obj['web']
-        for obj in web_loc_list:
+        for web_obj in web_loc_list:
             try:
-                self.wait_element_located(obj, timeout)
+                self.wait_element_located(web_obj, timeout)
+                return self.driver.find_element(web_obj['by'], web_obj['value'])
             except TimeoutException:
+                self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'等待{obj["name"]}元素出现失败'), 'value': f'定位方式：{web_obj["by"]}, 定位值：{web_obj["value"]}'})
                 continue
-            return self.driver.find_element(obj['by'], obj['value'])
-        else:
-            raise TimeoutException()
+        # return self._get_driver_by_ai(obj, web_loc_list)
+
 
     def get(self, obj: ElementSerializers, need_add_cookie: bool = False):
         """
@@ -147,6 +180,8 @@ class SeleniumBaseAction:
             self.driver.get(url)
             self.__deal_cookies()
         self.driver.get(url)
+        self.code = self.driver.page_source
+        self.code = re.search(r'<body.*?>.*?</body>', self.code, re.DOTALL).group()
         self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get】执行成功'),
                                                     'value': f'访问网址：{url}', 'uri': uri})
 
@@ -644,18 +679,30 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run
             host, obj, plant_id = get_obj_params_value(params_obj['value'], env_id)
             params_list.append(obj)
         else:
-            value = replace_request_data(params_obj['value'])
+            value = replace_request_data(str(params_obj['value']))
             value = replace_all_func_value(faker_function_map, value)
+            if params_obj['type'] == 'Str':
+                value = value
+            elif params_obj['type'] == 'Int':
+                value = int(value)
+            elif params_obj['type'] == 'Float':
+                value = float(value)
+            elif params_obj['type'] == 'Bool':
+                if value.upper() == "TRUE":
+                    value = True
+                else:
+                    value = False
+            else:
+                value = ast.literal_eval(value)
             params_list.append(value)
 
     if host not in manager_obj.driver_manager and host is not None:
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host,
                                                               manager_obj.web_executor_id, plant_id, manager_obj)
-
-    exec_and_return(manager_obj, env_id, step['setup'], case_params, case_logs_obj)
+    exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
-    exec_and_return(manager_obj, env_id, step['teardown'], case_params, case_logs_obj)
+    exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
     loop_assert_by_check_list(step['check'], case_params, case_logs_obj)
