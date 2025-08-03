@@ -54,7 +54,7 @@ permissions = [
                 'parent': 1,
             },
             {
-                'name': '平台列表',
+                'name': '产品列表',
                 'level': 2,
                 'path': '/env/plant',
                 'icon': 'Box',
