@@ -34,15 +34,21 @@ from core.step.run_python_script import exec_and_return
 
 
 def generate_loc_path_by_ai(desc, code, case_logs_obj):
-    content = '请帮我根据下面的代码, 自动生成{desc}定位表达式并只返回表达式且返回格式为字典对象,格式为"by": "xpath", "value": ""\n{code}'.format(desc=desc, code=code)
-    client = OpenAI(api_key='sk-9654aece245c4f9884f23ed3b2a13efe',
-                    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1")
+    system_role_msg = '你是一个资深的自动化测试工程师,擅长网页HTML元素定位分析,请帮我分析网页并提取元素定位表达式,并以json格式返回'
+    content = '请帮我根据下面的代码, 自动生成{desc}元素定位表达式并以json格式返回,格式为"by": "xpath", "value": ""\n{code}'.format(desc=desc, code=code)
+    client = OpenAI(api_key='',
+                    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+                    )
 
-    completion = client.chat.completions.create(model="qwen-plus", messages=[{"role": "user", "content": content}])
-    ai_response =  json.loads(completion.model_dump_json())
-    ai_loc_obj = json.loads(ai_response['choices'][0]['message']['content'])
+    completion = client.chat.completions.create(model="qwen-plus",
+                                                messages=[
+                                                    {"role": "system", "content": system_role_msg},
+                                                    {"role": "user", "content": content}],
+                                                response_format={"type": "json_object"})
     case_logs_obj.logs[-1]['logs'].append(
         {'title': formatter_log('INFO', 'AI原始返回'), 'value': completion.model_dump_json()})
+    ai_response = json.loads(completion.model_dump_json())
+    ai_loc_obj = json.loads(ai_response['choices'][0]['message']['content'])
     case_logs_obj.logs[-1]['logs'].append(
         {'title': formatter_log('INFO', 'AI自动识别元素'), 'value': f'AI生成定位表达式为：{str(ai_loc_obj)}'})
     return ai_loc_obj
@@ -133,6 +139,7 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(
             expected_conditions.visibility_of_element_located((loc_method, loc_value)))
 
+
     def _update_loc(self, obj, web_loc_list, ai_loc_by, ai_loc_value):
         web_loc_list.append({'by': ai_loc_by, 'value': ai_loc_value})
         element_obj = Element.objects.get(id=obj['id'])
@@ -157,6 +164,7 @@ class SeleniumBaseAction:
         return None
         """
         web_loc_list = obj['web']
+        self._update_page_content()
         for web_obj in web_loc_list:
             try:
                 self.wait_element_located(web_obj, timeout)
@@ -164,8 +172,11 @@ class SeleniumBaseAction:
             except TimeoutException:
                 self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'等待{obj["name"]}元素出现失败'), 'value': f'定位方式：{web_obj["by"]}, 定位值：{web_obj["value"]}'})
                 continue
-        # return self._get_driver_by_ai(obj, web_loc_list)
+        return self._get_driver_by_ai(obj, web_loc_list)
 
+    def _update_page_content(self):
+        self.code = self.driver.page_source
+        self.code = re.search(r'<body.*?>.*?</body>', self.code, re.DOTALL).group()
 
     def get(self, obj: ElementSerializers, need_add_cookie: bool = False):
         """
@@ -180,8 +191,6 @@ class SeleniumBaseAction:
             self.driver.get(url)
             self.__deal_cookies()
         self.driver.get(url)
-        self.code = self.driver.page_source
-        self.code = re.search(r'<body.*?>.*?</body>', self.code, re.DOTALL).group()
         self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get】执行成功'),
                                                     'value': f'访问网址：{url}', 'uri': uri})
 
