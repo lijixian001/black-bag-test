@@ -27,7 +27,7 @@ def get_loop_number(step, case_params, case_logs_obj) -> int:
     获取循环执行的次数，返回一个数字
     """
     if not step['loop']:
-        return False
+        return 0
 
     row_loop_times = step['loop'][0]['loop_times']
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)

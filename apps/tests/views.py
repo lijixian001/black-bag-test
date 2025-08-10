@@ -62,7 +62,7 @@ class CaseViewSet(BaseModelViewSet):
         case_step_set = CaseSteps.objects.filter(case_id=case_id, is_delete=False).order_by('step_index')
         for case_step_obj in case_step_set:
             step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
-                        'case_step_id': case_step_obj.id}
+                        'case_step_id': case_step_obj.id, 'parent_id': case_step_obj.parent_id}
             step_set = Step.objects.filter(id=case_step_obj.step_id, is_delete=False)
             if not step_set.exists():
                 continue
@@ -193,14 +193,14 @@ class StepViewSet(BaseModelViewSet):
         case_id = ids[0]
         step_id = ids[1]
         step_index = ids[2]
-        case_ids = CaseSteps.objects.filter(step_id=step_id, is_delete=False).values_list('case_id', flat=True)
-        case_ids = list(set(case_ids))
+        step_number = len(CaseSteps.objects.filter(step_id=step_id, is_delete=False))
+        # case_ids = list(set(case_ids))
         # case_ids 长度=1说明该步骤只有这个测试用例引用了可以删除了
         case_step_obj = CaseSteps.objects.get(step_id=step_id, case_id=case_id, is_delete=False, step_index=step_index)
         case_step_obj.is_delete = True
         case_step_obj.update_by_id = user
         case_step_obj.save()
-        if len(case_ids) == 1:
+        if step_number == 1:
             step_obj = Step.objects.get(id=step_id, is_delete=False)
             step_obj.is_delete = True
             step_obj.update_by_id = user
@@ -319,31 +319,25 @@ def update_step_is_run(request: Request):
 
 @api_view(['POST'])
 def change_step_index(request: Request):
-    case_id = request.data.get('case_id')
-    old_step_id = request.data.get('old_step_id')
-    new_step_id = request.data.get('new_step_id')
-    old_step_index = request.data.get('old_step_index')
-    new_step_index = request.data.get('new_step_index')
-    old_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=old_step_id, is_delete=False,
-                                         step_index=old_step_index)
-    old_step_index = old_step_obj.step_index
-    new_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=new_step_id, is_delete=False,
-                                         step_index=new_step_index)
-    new_step_index = new_step_obj.step_index
-    case_step_query = CaseSteps.objects.filter(case_id=case_id, is_delete=False)
-    if old_step_index < new_step_index:
-        for case_step_obj in case_step_query[old_step_index + 1: new_step_index + 1]:
-            case_step_obj.step_index = case_step_obj.step_index - 1
-            case_step_obj.save()
-        old_step_obj.step_index = new_step_index
-        old_step_obj.save()
-    else:
-        for case_step_obj in case_step_query[new_step_index: old_step_index]:
-            case_step_obj.step_index = case_step_obj.step_index + 1
-            case_step_obj.save()
-        old_step_obj.step_index = new_step_index
-        old_step_obj.save()
+    data = request.data.get('data')
+    save_case_step(data)
     return Response(data='成功', status=200)
+
+
+def save_case_step(data, parent_id=None, step_index=0):
+    """
+    全量保存排序后的数据
+    """
+    for step_obj in data:
+        case_step_obj = CaseSteps.objects.get(id=step_obj.get('case_step_id'), is_delete=False)
+        case_step_obj.step_index = step_index
+        case_step_obj.parent_id = parent_id
+        case_step_obj.save()
+        step_index = step_index + 1
+        if step_obj.get('children'):
+            step_index = save_case_step(step_obj.get('children'), parent_id=step_obj.get('case_step_id'),
+                                        step_index=step_index)
+    return step_index
 
 
 @api_view(['GET'])

@@ -45,6 +45,7 @@ class CaseSteps(BaseModel):
     step = models.ForeignKey('Step', on_delete=models.DO_NOTHING, related_name='case_steps')
     step_index = models.IntegerField(verbose_name='所属用例的第几步')
     step_params = models.JSONField(verbose_name='步骤变量参数')
+    parent_id = models.IntegerField(verbose_name='父步骤的ID', null=True, default=None)
 
     class Meta:
         db_table = 'tb_case_steps'
@@ -64,6 +65,7 @@ class Step(BaseModel):
     database_name = models.ForeignKey('envs.Db', on_delete=models.PROTECT, null=True, blank=True)
     step_active_tab = models.CharField(max_length=30, help_text='测试步骤默认的Tab页')
     is_run = models.BooleanField(default=True, help_text='是否执行该步骤', verbose_name='是否执行该步骤')
+    is_check = models.BooleanField(default=False, help_text='是否校验JSON文档结构', verbose_name='是否校验JSON文档结构')
     fail_is_continue = models.BooleanField(verbose_name='步骤执行失败是否继续下一步并忽略失败', default=False)
     type = models.IntegerField(verbose_name='步骤类型')
     timeout = models.IntegerField(verbose_name='步骤超时时间', default=7)

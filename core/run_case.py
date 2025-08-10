@@ -81,7 +81,14 @@ class StepType:
     Appium = 7  # Appium 类型的步骤
     ComStep = 3  # 用户定义的公共步骤
     UserCustomizeScript = 4  # 用户定义一次性脚本
-    SQL = 8 # mysql和postgresql操作
+    SQL = 8  # mysql和postgresql操作
+    Control = 9  # 逻辑控制器
+
+
+class ControlType:
+    IF = '1'     # IF 条件控制器
+    FOR = '2'     # 循环控制器
+    WHILE = '3'   # While 条件控制器
 
 
 success_case_filter = {
@@ -213,42 +220,54 @@ def step_type_function(step_type, com_step_type):
         return step_type_map.get(step_type)
 
 
-def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step):
+def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_times=0):
     """
     执行一个测试步骤
     """
-    # 获取步骤类型
-    step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), manager_obj, env_id,
-                                      step, case_params, case_logs_obj)
+    step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={},
+                                 apiRequestHeaders={}, apiRequestParams={}, apiRequestBody={},
+                                 apiStatusCode=None, apiResponseHeaders={}, apiResponseCookies={},
+                                 apiResponseBody={}, funcReturn=None, runTimes=0)
+    case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
+    case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
+    set_step_params(case_params, case_logs_obj, step, faker_function_map)
+
     # 判断是否执行该步骤
     if not step['is_run']:
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'step.is_run=False'), 'value': '该步骤已跳过'})
         return None
-    # IF表达式返回True才执行步骤
-    if is_run_step(step['run_params'], case_params, case_logs_obj):
-        # 循环执行
-        is_for_run = get_loop_number(step, case_params, case_logs_obj)
-        if is_for_run:
-            [step_run_func(index) for index in range(is_for_run)]
-        # while 执行
-        elif step['until']:
+    # 判断该步骤是否是逻辑控制器
+    if step['type'] == StepType.Control:
+        # 执行IF控制器
+        if step['keyword'] == ControlType.IF and is_run_step(step['run_params'], case_params, case_logs_obj):
+            for children_step in step['children']:
+                run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, run_times)
+        # 执行FOR控制器
+        elif step['keyword'] == ControlType.FOR:
+            for_run_times = get_loop_number(step, case_params, case_logs_obj)
+            for run_index in range(for_run_times):
+                for children_step in step['children']:
+                    run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, run_index)
+        # 执行WHILE控制器
+        elif step['keyword'] == ControlType.WHILE:
+            times = 0
             max_loop_times = int(step['until'][0]['max_loop_times'])
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '开始一直循环执行'),
                                                    'value': f'最大循环次数->{max_loop_times}'})
-            run_times = 0
-            while True:
-                step_run_func(run_times)
-                run_times = run_times + 1
-                if run_times == max_loop_times:
+            while is_run_step(step['until'], case_params, case_logs_obj, is_if=False):
+                for children_step in step['children']:
+                    run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, times)
+                times = times + 1
+                if times == max_loop_times:
                     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'),
                                                            'value': '超过最大循环次数'})
                     break
-                if is_run_step(step['until'], case_params, case_logs_obj, is_if=False):
-                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'),
-                                                           'value': '满足退出一直循环条件'})
-                    break
-        else:
-            step_run_func(0)
+
+    else:
+        # 获取步骤类型
+        step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), manager_obj, env_id,
+                                          step, case_params, case_logs_obj)
+        step_run_func(run_times)
 
 
 @shared_task(bind=True)
@@ -303,30 +322,15 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         return case, case_logs_obj
 
     # 根据用例ID获取用例步骤
-    case_data = RunCaseSerializer(case).data
-    case_data['step'] = []
-    case_step_set = CaseSteps.objects.filter(case_id=case_data['id'], is_delete=False).order_by('step_index')
-    for case_step_obj in case_step_set:
-        step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
-                    'case_step_id': case_step_obj.id}
-        step_set = Step.objects.filter(id=case_step_obj.step_id, is_delete=False)
-        if not step_set.exists():
-            continue
-        step_map.update(StepSerializer(step_set[0]).data)
-        case_data['step'].append(step_map)
+    steps = get_run_step_data(case)
+    print(len(steps), 'data')
+    steps = build_tree(steps)
+    with open('a.json', 'w', encoding='utf-8') as f:
+        json.dump(steps, f, ensure_ascii=True, indent=4)
 
-    for step in case_data['step']:
+    for step in steps:
         try:
-            step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={},
-                                         apiRequestHeaders={},
-                                         apiRequestParams={}, apiRequestBody={}, apiStatusCode=None,
-                                         apiResponseHeaders={}, apiResponseCookies={}, apiResponseBody={},
-                                         funcReturn=None, runTimes=0)
-            case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
-            case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
-            set_step_params(case_params, case_logs_obj, step, faker_function_map)
             run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
-
         except Exception as e:
             _e = traceback.format_exc()
             if type(e) == AssertionError:
@@ -351,7 +355,60 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         self.retry(countdown=3, max_retries=rerun_times)
 
 
-# 统计已执行完用例的情况
+def get_run_step_data(case):
+    """
+    获取平级的执行步骤数据
+    """
+    case_data = RunCaseSerializer(case).data
+    case_data['step'] = []
+    case_step_set = CaseSteps.objects.filter(case_id=case_data['id'], is_delete=False).order_by('step_index')
+    for case_step_obj in case_step_set:
+        step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
+                    'case_step_id': case_step_obj.id, 'parent_id': case_step_obj.parent_id, 'children': []}
+        step_set = Step.objects.filter(id=case_step_obj.step_id, is_delete=False)
+        if not step_set.exists():
+            continue
+        step_map.update(StepSerializer(step_set[0]).data)
+        case_data['step'].append(step_map)
+    return case_data['step']
+
+
+def build_tree(data, id_key='case_step_id', parent_key='parent_id', children_key='children'):
+    """
+    将平级数据结构转换为多层树形结构
+
+    参数:
+        data: 列表，包含字典元素
+        id_key: 节点ID的键名 (默认为 'id')
+        parent_key: 父节点ID的键名 (默认为 'parent_id')
+        children_key: 子节点列表的键名 (默认为 'children')
+
+    返回:
+        树形结构列表（森林），只包含根节点
+    """
+    # 创建节点字典和根节点列表
+    nodes = {item[id_key]: item.copy() for item in data}
+    roots = []
+
+    # 构建树结构
+    for item_id, node in nodes.items():
+        parent_id = node.get(parent_key)
+
+        # 根节点直接添加到结果
+        if parent_id is None:
+            roots.append(node)
+        else:
+            # 找到父节点并添加当前节点到其子节点列表
+            parent = nodes.get(parent_id)
+            if parent:
+                # 初始化父节点的children列表（如果不存在）
+                if children_key not in parent:
+                    parent[children_key] = []
+                parent[children_key].append(node)
+
+    return roots
+
+
 def get_all_type_case_number(report_obj):
     report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
     report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
