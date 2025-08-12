@@ -135,11 +135,12 @@ class StepViewSet(BaseModelViewSet):
     def update(self, request, *args, **kwargs):
         step_type = request.data['type']
         com_step_type = request.data['com_step_type']
+        case_step_id = request.data.pop('case_step_id')
         step_params = request.data.pop('step_params')
         user = self.request.user
-        case_step_id = self.kwargs.get('pk')
-        case_id = case_step_id.split('_')[0]
-        step_id = case_step_id.split('_')[1]
+        case_step_ids = self.kwargs.get('pk')
+        case_id = case_step_ids.split('_')[0]
+        step_id = case_step_ids.split('_')[1]
         self.kwargs['pk'] = step_id
         if step_type != StepType.ComStep:
             case_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=step_id, is_delete=False)
@@ -150,10 +151,10 @@ class StepViewSet(BaseModelViewSet):
             return response
         else:
             response = super().update(request, *args, **kwargs)
-            # if not CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False):
-            step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
-            CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
-                                     step_params=step_params, create_by_id=user.id, update_by_id=user.id)
+            if not CaseSteps.objects.filter(case_id=case_id, step_id=step_id, id=case_step_id, is_delete=False):
+                step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
+                CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
+                                         step_params=step_params, create_by_id=user.id, update_by_id=user.id)
 
             return response
 
@@ -166,6 +167,7 @@ class StepViewSet(BaseModelViewSet):
         case_step_obj = CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False)[0]
         response = super().retrieve(request, *args, **kwargs)
         response.data['step_params'] = case_step_obj.step_params
+        response.data['case_step_id'] = case_step_obj.id
         response.data['step_index'] = case_step_obj.step_index
         return response
 
