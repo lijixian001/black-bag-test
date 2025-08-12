@@ -173,40 +173,17 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
         extract_response_set_params(response_body, api_response, case_params, step)
         # 执行后置脚本
         exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
-
+        push_api_request_logs(case_logs_obj, api_response, api_request, response_body)
         # 校验JSON文档结构
         if step['is_check']:
             json_data = {} if step['api_response_type'] == 'object' else []
             request_response, check_required_list, check_type_list,\
                 check_value_list = response_list_to_dict(step['api_response_tree'], json_data, [], [],
                                                          [], case_params, case_logs_obj, response_body)
-            push_api_request_logs(case_logs_obj, api_response, api_request, response_body)
             check_value(request_response, response_body, check_value_list, case_logs_obj)
             check_type(request_response, response_body, check_type_list, case_logs_obj)
             check_required(request_response, response_body, check_required_list, case_logs_obj)
     else:
-        # 暂时去掉通过表格方式去替换响应体
-        # deal_response_function = step['response_body_deal']
-        # if deal_response_function:
-        #     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Response Body'), 'value': response_body})
-        #     extract_response_set_params(response_body, api_response, case_params, step)
-        #     # 执行后置脚本
-        #     exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
-        #
-        #     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
-        #     value = replace_request_data(deal_response_function)
-        #     response_body = replace_all_func_value(faker_function_map, value)
-        #     response_body = ast.literal_eval(response_body)
-        #     extract_response_set_params(response_body, api_response, case_params, step)
-        #     json_data = {} if step['api_response_type'] == 'object' else []
-        #     request_response, check_required_list, check_type_list, \
-        #         check_value_list = response_list_to_dict(step['api_response_tree'], json_data, [], [],
-        #                                                  [], case_params, case_logs_obj, response_body)
-        #     push_api_request_logs(case_logs_obj, api_response, api_request, response_body)
-        #     check_value(request_response, response_body, check_value_list, case_logs_obj)
-        #     check_type(request_response, response_body, check_type_list, case_logs_obj)
-        #     check_required(request_response, response_body, check_required_list, case_logs_obj)
-        # else:
         # 执行后置脚本
         extract_response_set_params(response_body, api_response, case_params, step)
         exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
