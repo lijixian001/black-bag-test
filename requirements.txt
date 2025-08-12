@@ -25,5 +25,9 @@ mysqlclient~=2.2.0
 webdriver-manager~=4.0.1
 jsonpath-ng==1.7.0
 pycryptodome==3.23.0
+openai==1.98.0
+openapi-core==0.19.5
+openapi-schema-validator==0.6.3
+openapi-spec-validator==0.7.2
 
 

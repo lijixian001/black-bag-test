@@ -172,6 +172,7 @@ class SeleniumBaseAction:
             except TimeoutException:
                 self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'等待{obj["name"]}元素出现失败'), 'value': f'定位方式：{web_obj["by"]}, 定位值：{web_obj["value"]}'})
                 continue
+
         return self._get_driver_by_ai(obj, web_loc_list)
 
     def _update_page_content(self):
