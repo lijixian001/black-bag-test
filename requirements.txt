@@ -30,4 +30,9 @@ openapi-core==0.19.5
 openapi-schema-validator==0.6.3
 openapi-spec-validator==0.7.2
 redis==6.4.0
-
+pillow==11.3.0
+propcache==0.3.2
+pycares==4.10.0
+pycparser==2.22
+pytesseract==0.3.13
+python-dateutil==2.9.0.post0
