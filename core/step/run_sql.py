@@ -1,4 +1,5 @@
 import json
+import redis
 from functools import partial
 
 import pymysql
@@ -43,6 +44,17 @@ class PgClient(SQLClient):
         self.sql_cursor = self.sql_connect.cursor(cursor_factory=RealDictCursor)
 
 
+class RedisClient(SQLClient):
+
+    def __init__(self, host: str, port: int, database: str, user: str, password: str):
+        self.sql_connect = redis.Redis(host=host, port=port, password=password, db=int(database), decode_responses=True)
+
+    def get(self, key):
+        return  json.loads(self.sql_connect.get(key))
+
+    def close(self):
+       pass
+
 def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
@@ -51,9 +63,12 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
     if env_db_obj.type == EnvDb.SQLType.MYSQL:
         sql_client = MysqlClient(host=env_db_obj.host, port=env_db_obj.port, database=env_db_obj.name,
                                    user=env_db_obj.username, password=env_db_obj.password)
-    else:
+    elif env_db_obj.type == EnvDb.SQLType.POSTGRESQL:
         sql_client = PgClient(host=env_db_obj.host, port=env_db_obj.port, database=env_db_obj.name,
                               user=env_db_obj.username, password=env_db_obj.password)
+    elif env_db_obj.type == EnvDb.SQLType.REDIS:
+        sql_client = RedisClient(host=env_db_obj.host, port=env_db_obj.port, database=env_db_obj.name,
+                                 user=env_db_obj.username, password=env_db_obj.password)
     step_keyword : str =  step['keyword']
     step_id : int = step['id']
     sql_script : str = step['script']
@@ -66,6 +81,8 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
     elif step_keyword == 'SelectFetchall':
         sql_client.run_sql_script(sql_script)
         case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.fetchall(sql_script)
+    elif step_keyword == 'RedisGet':
+        case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.get(sql_script)
     else:
         pass
     result = json.dumps(case_params.stepResponse[f'{step_id}']['funcReturn'], indent=4, ensure_ascii=False)
