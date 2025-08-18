@@ -236,9 +236,10 @@ class EnvDb(BaseModel):
     class SQLType(models.IntegerChoices):
         MYSQL = 1, 'MySQL'
         POSTGRESQL = 2, 'PostgreSQL'
+        REDIS = 3, 'REDIS'
     env = models.ForeignKey(Env, on_delete=models.CASCADE, verbose_name='所属环境')
     db = models.ForeignKey('Db', on_delete=models.CASCADE, verbose_name='所属数据库')
-    host = models.CharField(verbose_name='数据库地址', max_length=30)
+    host = models.CharField(verbose_name='数据库地址', max_length=100)
     username = models.CharField(verbose_name='数据库用户名', max_length=20)
     password = models.CharField(verbose_name='数据库密码', max_length=20)
     port = models.IntegerField(verbose_name='数据库端口号')
