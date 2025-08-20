@@ -1,5 +1,5 @@
 import json
-import traceback
+import base64
 
 import jsonpath
 import time
@@ -117,13 +117,6 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
             if isinstance(json_data, dict):
                 json_data[name] = dict()
                 list_to_dict(children, json_data[name], case_params, case_logs_obj, step_id, data_type, root_data)
-                # 如果字典有对应的函数,进行函数运算
-                if value:
-                    request_body = json.dumps(json_data[name], indent=4, ensure_ascii=False)
-                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Request Body'), 'value': request_body})
-                    case_params.stepResponse[f'{step_id}'][data_type] = root_data
-                    value = replace_request_data(value)
-                    json_data[name] = replace_all_func_value(faker_function_map, value)
             else:
                 json_data.append(dict())
                 list_to_dict(children, json_data[-1], case_params, case_logs_obj, step_id, data_type, root_data)
@@ -161,6 +154,28 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
             json_data.append(value)
         case_params.stepResponse[f'{step_id}'][data_type] = root_data
     return json_data
+
+
+
+def lis2dict(list_obj: list, case_params, case_logs_obj, step_id, data_type):
+    """
+    将列表嵌套字典转换成dict，不带子级的数据结构
+    """
+    json_data = {}
+    file_data = {}
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+    for obj in list_obj:
+        name, value, obj_type, children = obj['name'], str(obj['value']), obj['type'], obj.get('children', [])
+        if obj_type == 'string':
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
+            json_data[name] = value
+        elif obj_type == 'file':
+            file_data[name] = base64.b64decode(value)
+        else:
+            value = None
+            json_data[name] = value
+        case_params.stepResponse[f'{step_id}'][data_type] = json_data
+    return json_data, file_data
 
 
 def api_list_to_dict(list_obj: list, json_data):

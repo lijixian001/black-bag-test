@@ -13,6 +13,7 @@ from core.common import (
     replace_params_class_data,
     json_to_dict,
     list_to_dict,
+    lis2dict,
     replace_all_func_value,
 )
 from utils.user_exception import EnvServiceNotExistException
@@ -67,7 +68,7 @@ class ApiModel:
         self.push_log_info('Request Method', self.method, case_logs_obj)
 
         # 处理拼接参数
-        self.params = list_to_dict(step['api_params'], {}, case_params, case_logs_obj, step_id, 'apiRequestParams')
+        self.params, _ = lis2dict(step['api_params'], case_params, case_logs_obj, step_id, 'apiRequestParams')
         case_params.stepResponse[f'{step_id}']['apiRequestParams'] = self.params
         self.push_log_info('Request Params', json.dumps(self.params, indent=4, ensure_ascii=False), case_logs_obj)
 
@@ -80,29 +81,16 @@ class ApiModel:
             self.push_log_info('Request Body', json.dumps(self.json, indent=4, ensure_ascii=False), case_logs_obj)
 
         else:
-            self.data = list_to_dict(step['api_data'], {}, case_params, case_logs_obj, step_id, 'apiRequestBody')
+            self.data, self.file = lis2dict(step['api_data'], case_params, case_logs_obj, step_id, 'apiRequestBody')
             case_params.stepResponse[f'{step_id}']['apiRequestBody'] = self.data
             self.push_log_info('Request Body', json.dumps(self.data, indent=4, ensure_ascii=False), case_logs_obj)
 
-        # 暂时去掉通过表格函数方式去替换请求体
-        # if self.json and step['json_body_deal']:
-        #     value = replace_request_data(step['json_body_deal'])
-        #     body_data = replace_all_func_value(faker_function_map, value)
-        #     self.json = body_data
-        #     self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
-        #
-        # if self.data and step['data_body_deal']:
-        #     value = replace_request_data(step['data_body_deal'])
-        #     body_data = replace_all_func_value(faker_function_map, value)
-        #     self.data = body_data
-        #     self.push_log_info('Request Body', json.dumps(body_data, indent=4, ensure_ascii=False), case_logs_obj)
-
         # 处理请求头
         self.headers = step['api_headers']
-        self.headers = list_to_dict(self.headers, {}, case_params, case_logs_obj, step_id, 'apiRequestHeaders')
+        self.headers, _ = lis2dict(self.headers, case_params, case_logs_obj, step_id, 'apiRequestHeaders')
         if env_headers is not None:
             self.com_headers = env_headers.value
-            self.com_headers = list_to_dict(self.com_headers, {}, case_params, case_logs_obj, step_id, 'apiRequestHeaders')
+            self.com_headers, _ = lis2dict(self.com_headers, case_params, case_logs_obj, step_id, 'apiRequestHeaders')
             self.com_headers.update(self.headers)
             self.headers = self.com_headers
         case_params.stepResponse[f'{step_id}']['apiRequestHeaders'] = self.headers
@@ -158,6 +146,11 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
                                                                              headers=headers,
                                                                              verify=False,
                                                                              timeout=step['timeout'])
+    elif api_request.file:
+        api_response = manager_obj.session_manager[api_request.host].request(url=url, method=method, data=body,
+                                                                             params=params, headers=headers,
+                                                                             files=api_request.file,
+                                                                             verify=False, timeout=step['timeout'])
     else:
         api_response = manager_obj.session_manager[api_request.host].request(url=url, method=method, data=body,
                                                                              params=params, headers=headers,
