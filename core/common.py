@@ -163,10 +163,10 @@ def lis2dict(list_obj: list, case_params, case_logs_obj, step_id, data_type):
     """
     json_data = {}
     file_data = {}
-    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     for obj in list_obj:
         name, value, obj_type, children = obj['name'], str(obj['value']), obj['type'], obj.get('children', [])
         if obj_type == 'string':
+            replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
             value = replace_all_func_value(faker_function_map, replace_request_data(value))
             json_data[name] = value
         elif obj_type == 'file':
