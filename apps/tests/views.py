@@ -14,14 +14,14 @@ from black_bag.settings import BASE_DIR
 from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
     CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer, RunCaseSerializer
 from utils.base_view import BaseModelViewSet
-from apps.envs.models import Plant, Module, Headers, EnvService
+from apps.envs.models import Plant, Module, Headers, EnvService, EnvGlobalParams
 from core.run_case import run_one_case, StepType
 from core.com.check import CHECK_FUNC_MAP
 from core.com.enum_obj import StepType
 from core.step.run_appium import appium_actions
 from core.step.run_selenium import selenium_actions
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
-from core.common import get_function_params, get_env_params_by_env_id
+from core.common import get_function_params
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 
 
@@ -55,6 +55,13 @@ class CaseViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = CaseFilter
+
+    def create(self, request, *args, **kwargs):
+        is_performance = request.data.get('is_performance')
+        response = super(CaseViewSet, self).create(request, *args, **kwargs)
+        if is_performance:
+            pass
+        return response
 
     def retrieve(self, request, *args, **kwargs):
         case_id = self.kwargs.get('pk')
@@ -300,6 +307,18 @@ def case_run(request: Request):
 
 
 @api_view(['POST'])
+def get_init_data(request: Request):
+    case_id = request.data.get('case_id')
+    env_id = request.data.get('env_id')
+    user_id = request.data.get('user_id')
+    response_data = {'steps': None, 'env_params': None}
+    case = Case.objects.all().get(id=case_id)
+    response_data['steps'] = build_tree(get_run_step_data(case, env_id=env_id, user_id=user_id))
+    response_data['env_params'] = get_env_params_by_env_id(env_id=env_id)
+    return Response(response_data, status=200)
+
+
+@api_view(['POST'])
 def copy_case(request: Request):
     user = request.user
     case_id = request.data.get('case_id')
@@ -514,6 +533,19 @@ def action_keys(request: Request):
         }
     )
     return Response(data=data, status=200)
+
+
+def get_env_params_by_env_id(env_id):
+    """
+    通过项目ID和环境ID获取环境下所有变量
+    """
+    env_params_map = {}
+    env_params_set = EnvGlobalParams.objects.all().filter(env=env_id, is_delete=False)
+    if env_params_set:
+        for env_params_obj in env_query_set:
+            env_params_map[env_params_obj.name] = env_params_obj.value
+
+    return env_params_map
 
 
 def get_run_step_data(case, env_id, user_id):
