@@ -35,4 +35,3 @@ pycares==4.10.0
 pycparser==2.22
 pytesseract==0.3.13
 python-dateutil==2.9.0.post0
-locust==2.34.0
