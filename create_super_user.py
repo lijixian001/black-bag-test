@@ -173,17 +173,24 @@ permissions = [
                 'parent': 1,
             },
             {
-                'name': '用例列表',
+                'name': '功能用例',
                 'level': 2,
                 'path': '/test/case',
                 'icon': 'Coin',
                 'parent': 1,
             },
             {
-                'name': '造数列表',
+                'name': '造数平台',
                 'level': 2,
                 'path': '/test/factory',
                 'icon': 'Printer',
+                'parent': 1
+            },
+            {
+                'name': '性能用例',
+                'level': 2,
+                'path': '/test/performance',
+                'icon': 'MostlyCloudy',
                 'parent': 1
             },
         ]
@@ -196,7 +203,7 @@ permissions = [
         'parent': 0,
         'children': [
             {
-                'name': '套件列表',
+                'name': '功能套件',
                 'level': 2,
                 'path': '/suite/list',
                 'icon': 'Orange',
@@ -219,7 +226,7 @@ permissions = [
         'parent': 0,
         'children': [
             {
-                'name': '报告列表',
+                'name': '功能报告',
                 'level': 2,
                 'path': '/report/list',
                 'icon': 'PieChart',

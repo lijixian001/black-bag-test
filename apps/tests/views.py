@@ -10,17 +10,18 @@ from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
 from apps.scripts.models import PythonScript
 from apps.projects.models import Project
 from apps.interfaces.models import Api
+from black_bag.settings import BASE_DIR
 from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
-    CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer
+    CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer, RunCaseSerializer
 from utils.base_view import BaseModelViewSet
-from apps.envs.models import Plant, Module
+from apps.envs.models import Plant, Module, Headers, EnvService
 from core.run_case import run_one_case, StepType
 from core.com.check import CHECK_FUNC_MAP
 from core.com.enum_obj import StepType
 from core.step.run_appium import appium_actions
 from core.step.run_selenium import selenium_actions
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
-from core.common import get_function_params
+from core.common import get_function_params, get_env_params_by_env_id
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 
 
@@ -515,3 +516,86 @@ def action_keys(request: Request):
     return Response(data=data, status=200)
 
 
+def get_run_step_data(case, env_id, user_id):
+    """
+    获取平级的执行步骤数据
+    """
+    case_data = RunCaseSerializer(case).data
+    case_data['step'] = []
+    case_step_set = CaseSteps.objects.filter(case_id=case_data['id'], is_delete=False).order_by('step_index')
+    for case_step_obj in case_step_set:
+        step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
+                    'case_step_id': case_step_obj.id, 'parent_id': case_step_obj.parent_id, 'children': []}
+        step_set = Step.objects.filter(id=case_step_obj.step_id, is_delete=False)
+        if not step_set.exists():
+            continue
+        step = StepSerializer(step_set[0]).data
+
+        env_headers_query = Headers.objects.filter(plant=step['plant'], is_delete=False, is_all_run=False, env=env_id,
+                                                   create_by=user_id)
+
+        host, step['api_uri'] = get_api_host(step['api_uri'], env_id, step['api_service'], step['plant'],
+                                             case_step_obj.step_index)
+
+        step['plant_headers'] = env_headers_query[0].value if env_headers_query else []
+        step_map.update(step)
+        case_data['step'].append(step_map)
+    return case_data['step']
+
+
+def get_api_host(uri, env_id, service, plant, step_index, local_host='127.0.0.1'):
+    """
+    根据接口请求路径匹配对应的规则
+    """
+    if service:
+        env_service_obj = EnvService.objects.all().filter(env=env_id, service=service, plant=plant, is_delete=False)
+        if not env_service_obj.exists():
+            raise EnvServiceNotExistException(step_index + 1)
+        host_rules = env_service_obj[0].host_rules
+        for rules_index in range(len(host_rules) - 1, -1, -1):
+            method = host_rules[rules_index]['method']
+            rule = host_rules[rules_index]['rule']
+            host = host_rules[rules_index]['host']
+            if method == '任意匹配':
+                return host, host + uri
+            elif method == '前缀匹配' and uri.startswith(rule):
+                return host, host + uri
+            elif method == '精准匹配' and uri == rule:
+                return host, host + uri
+        return local_host, local_host + uri
+
+
+def build_tree(data, id_key='case_step_id', parent_key='parent_id', children_key='children'):
+    """
+    将平级数据结构转换为多层树形结构
+
+    参数:
+        data: 列表，包含字典元素
+        id_key: 节点ID的键名 (默认为 'id')
+        parent_key: 父节点ID的键名 (默认为 'parent_id')
+        children_key: 子节点列表的键名 (默认为 'children')
+
+    返回:
+        树形结构列表（森林），只包含根节点
+    """
+    # 创建节点字典和根节点列表
+    nodes = {item[id_key]: item.copy() for item in data}
+    roots = []
+
+    # 构建树结构
+    for item_id, node in nodes.items():
+        parent_id = node.get(parent_key)
+
+        # 根节点直接添加到结果
+        if parent_id is None:
+            roots.append(node)
+        else:
+            # 找到父节点并添加当前节点到其子节点列表
+            parent = nodes.get(parent_id)
+            if parent:
+                # 初始化父节点的children列表（如果不存在）
+                if children_key not in parent:
+                    parent[children_key] = []
+                parent[children_key].append(node)
+
+    return roots

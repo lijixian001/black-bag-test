@@ -1,0 +1,84 @@
+from functools import partial
+from core.locust.locust_com import (
+    replace_params_class_data,
+    replace_all_func_value,
+    CaseParams,
+    StepType,
+    StepResponse
+)
+from core.locust.locust_com import get_loop_number, is_run_step, set_user_params, set_step_params
+from core.locust.run_locust_request import run_step_request, run_python_script
+from core.system_function.faker import faker_function_map
+
+step_type_map = {
+    StepType.Request: run_step_request,
+    StepType.UserCustomizeScript: run_python_script,
+    StepType.ComStep: False,
+}
+
+
+def step_type_function(step_type, com_step_type):
+    if step_type == StepType.ComStep:
+        return step_type_map.get(com_step_type)
+    else:
+        return step_type_map.get(step_type)
+
+
+def run_locust_one_step(locust_client_mng, case_params, step, locust_obj, run_times=0):
+    """
+    执行一个测试步骤
+    """
+    step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={},
+                                 apiRequestHeaders={}, apiRequestParams={}, apiRequestBody={},
+                                 apiStatusCode=None, apiResponseHeaders={}, apiResponseCookies={},
+                                 apiResponseBody={}, funcReturn=None, runTimes=0)
+    case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
+    set_step_params(case_params, step, faker_function_map)
+
+    # 替换步骤描述
+    replace_request_data = partial(replace_params_class_data, case_params)
+    desc = replace_request_data(step['desc'])
+    step['desc'] = replace_all_func_value(faker_function_map, desc)
+
+    # 判断是否执行该步骤
+    if not step['is_run']:
+        return None
+    # 判断该步骤是否是逻辑控制器
+    if step['type'] == StepType.Control:
+        # 执行IF控制器
+        if step['keyword'] == ControlType.IF and is_run_step(step['run_params'], case_params, False):
+            for children_step in step['children']:
+                run_locust_one_step(locust_client_mng, case_params, children_step, locust_obj, run_times)
+        # 执行FOR控制器
+        elif step['keyword'] == ControlType.FOR:
+            for_run_times = get_loop_number(step, case_params)
+            for run_index in range(for_run_times):
+                for children_step in step['children']:
+                    run_locust_one_step(locust_client_mng, case_params, children_step, locust_obj, run_index)
+        # 执行WHILE控制器
+        elif step['keyword'] == ControlType.WHILE:
+            times = 0
+            max_loop_times = int(step['until'][0]['max_loop_times'])
+            while is_run_step(step['until'], case_params, False):
+                for children_step in step['children']:
+                    run_locust_one_step(locust_client_mng, case_params, children_step, locust_obj, times)
+                times = times + 1
+                if times == max_loop_times:
+                    break
+
+    else:
+        # 获取步骤类型
+        step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), locust_client_mng,
+                                          step, case_params, locust_obj)
+        step_run_func(run_times)
+
+
+def run_locust_case(steps, locust_client_mng, env_params_map, locust_obj):
+
+    # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
+    case_params = CaseParams(envParams=env_params_map, caseParams={}, stepResponse={})
+
+    set_user_params(case_params, [], faker_function_map)
+
+    for step in steps:
+        run_locust_one_step(locust_client_mng, case_params, step, locust_obj)
