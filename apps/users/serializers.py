@@ -108,7 +108,8 @@ class UserNameSerializers(BaseSerializer):
 class UserSerializers(BaseSerializer):
     password_confirm = serializers.CharField(label='确认密码', help_text='确认密码', write_only=True, required=True)
     role_name = serializers.CharField(source='role.name', read_only=True)
-    role_info = RoleSerializer(source='role', read_only=True)
+    # role_info = RoleSerializer(source='role', read_only=True)
+    role_info = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = User
@@ -117,16 +118,13 @@ class UserSerializers(BaseSerializer):
                   'menu_text_color', 'active_text_color', 'tag_background_color', 'body_background_color',
                   'el_tag_background_color', 'tag_text_color', 'height_tag_background_color']
 
-    def to_representation(self, instance):
-        representation = super().to_representation(instance)
-
-        # 判断是否是列表请求（通过context判断）
+    def get_role_info(self, obj):
+        # 只有在详情请求时才序列化role_info
         request = self.context.get('request')
-        if request and request.method == 'GET' and not request.parser_context.get('kwargs'):
-            # 列表请求，移除role_info字段
-            representation.pop('role_info', None)
-
-        return representation
+        if request and hasattr(request, 'parser_context') and request.parser_context.get('kwargs'):
+            return RoleSerializer(obj.role).data
+        # 列表请求时返回None，避免序列化开销
+        return None
 
     def validate(self, attrs):
         password = attrs.get('password')
