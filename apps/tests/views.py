@@ -542,7 +542,7 @@ def get_env_params_by_env_id(env_id):
     env_params_map = {}
     env_params_set = EnvGlobalParams.objects.all().filter(env=env_id, is_delete=False)
     if env_params_set:
-        for env_params_obj in env_query_set:
+        for env_params_obj in env_params_set:
             env_params_map[env_params_obj.name] = env_params_obj.value
 
     return env_params_map
