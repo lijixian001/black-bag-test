@@ -232,6 +232,13 @@ permissions = [
                 'icon': 'PieChart',
                 'parent': 1
              },
+            {
+                'name': '性能报告',
+                'level': 2,
+                'path': '/report/locust',
+                'icon': 'TrendCharts',
+                'parent': 1
+             },
         ]
     },
 ]

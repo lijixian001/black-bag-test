@@ -2,7 +2,6 @@ import requests
 import json
 
 
-
 def send_dingtalk_message(webhook_url: str, report_url: str, case_rate: float, case_all: int, case_pass: int,
                           case_fail: int, case_skip: int, report_title):
     """
@@ -16,8 +15,7 @@ def send_dingtalk_message(webhook_url: str, report_url: str, case_rate: float, c
                f"\n成功用例数：{case_pass}个" \
                f"\n失败用例数：{case_fail}个" \
                f"\n跳过用例数：{case_skip}个" \
-               f"\n测试报告地址：{report_url}"\
-               f"\n账号/密码：read_only/read_only"
+               f"\n测试报告地址：{report_url}"
         data = {"msgtype": "text", "text": {"content": "%s" % text},
                 "at": {
                     # 要@的人

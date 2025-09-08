@@ -1,7 +1,15 @@
 import time
-
+import json
+import os
 import requests
 import gevent
+from html import escape
+from itertools import chain
+from locust import stats as stats_module
+from locust.runners import STATE_STOPPED, STATE_STOPPING, MasterRunner
+from locust.stats import sort_stats, update_stats_history
+from locust.user.inspectuser import get_ratio
+from locust.util.date import format_duration, format_utc_timestamp
 from datetime import datetime
 from locust import HttpUser, task, between, events
 from locust.runners import LocalRunner
@@ -13,6 +21,8 @@ from locust.stats import stats_history, stats_printer
 from core.locust.run_locust_case import run_locust_case
 
 setup_logging("INFO")
+
+PERCENTILES_FOR_HTML_REPORT = [0.50, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99, 1.0]
 
 
 class LocustHttpClientMng:
@@ -68,37 +78,107 @@ def on_test_start(environment, **kwargs):
 
 @events.test_stop.add_listener
 def on_test_stop(environment, **kwargs):
-    # 方法一：获取总的聚合统计信息
-    total_stats = environment.stats.total
-    print("=== 全局性能统计 ===")
-    print(f"总请求数: {total_stats.num_requests}")
-    print(f"总失败请求数: {total_stats.num_failures}")
-    print(f"失败率: {(total_stats.num_failures / total_stats.num_requests * 100) if total_stats.num_requests > 0 else 0:.2f}%")
-    print(f"总平均响应时间: {total_stats.avg_response_time:.2f}ms")
-    print(f"最小响应时间: {total_stats.min_response_time or 0:.2f}ms")
-    print(f"最大响应时间: {total_stats.max_response_time or 0:.2f}ms")
-    print(f"中位数响应时间: {total_stats.get_response_time_percentile(0.5):.2f}ms")
-    print(f"90%响应时间: {total_stats.get_response_time_percentile(0.9):.2f}ms")
-    print(f"95%响应时间: {total_stats.get_response_time_percentile(0.95):.2f}ms")
-    print(f"99%响应时间: {total_stats.get_response_time_percentile(0.99):.2f}ms")
-    print(f"当前RPS: {total_stats.current_rps:.2f}")
-    print(f"总RPS(平均): {total_stats.total_rps:.2f}")  # 如果可用
+    mode = environment.mode
+    case_id = environment.case_id
+    env_id = environment.env_id
+    user_id = environment.user_id
+    server_host = environment.server_host
+    cpu_info = environment.runner.current_cpu_usage
+    memory_info = round(environment.runner.current_memory_usage / (1024 * 1024), 2)
+    max_user = environment.max_user if hasattr(environment, 'max_user') else environment.runner.target_user_count
+    if hasattr(environment, 'rate'):
+        rate = environment.rate
+    elif hasattr(environment.runner, 'spawn_rate'):
+        rate = environment.spawn_rate
+    else:
+        rate = max_user
 
-    # 方法二：获取每个请求的详细统计信息
-    print("\n=== 各请求详细统计 ===")
-    for name, stats_entry in environment.stats.entries.items():
-        print(f"\n请求名称: {name}")
-        print(f"  请求次数: {stats_entry.num_requests}")
-        print(f"  失败次数: {stats_entry.num_failures}")
-        print(f"  失败率: {(stats_entry.num_failures / stats_entry.num_requests * 100) if stats_entry.num_requests > 0 else 0:.2f}%")
-        print(f"  平均响应时间: {stats_entry.avg_response_time:.2f}ms")
-        print(f"  最小响应时间: {stats_entry.min_response_time or 0:.2f}ms")
-        print(f"  最大响应时间: {stats_entry.max_response_time or 0:.2f}ms")
-        print(f"  中位数响应时间: {stats_entry.get_response_time_percentile(0.5):.2f}ms")
-        print(f"  90%响应时间: {stats_entry.get_response_time_percentile(0.9):.2f}ms")
-        print(f"  95%响应时间: {stats_entry.get_response_time_percentile(0.95):.2f}ms")
-        print(f"  99%响应时间: {stats_entry.get_response_time_percentile(0.99):.2f}ms")
-        print(f"  当前RPS: {stats_entry.current_rps:.2f}")
+    if mode != 'Work':
+        stats = environment.runner.stats
+
+        start_time = format_utc_timestamp(stats.start_time)
+
+        if end_ts := stats.last_request_timestamp:
+            end_time = format_utc_timestamp(end_ts)
+        else:
+            end_ts = stats.start_time
+            end_time = start_time
+
+        host = None
+        if environment.host:
+            host = environment.host
+        elif environment.runner.user_classes:
+            all_hosts = {l.host for l in environment.runner.user_classes}
+            if len(all_hosts) == 1:
+                host = list(all_hosts)[0]
+
+        requests_statistics = list(chain(sort_stats(stats.entries), [stats.total]))
+        failures_statistics = sort_stats(stats.errors)
+        exceptions_statistics = [
+            {**exc, "nodes": ", ".join(exc["nodes"])} for exc in environment.runner.exceptions.values()
+        ]
+
+        if stats.history and stats.history[-1]["time"] < end_time:
+            update_stats_history(environment.runner, end_time)
+        history = stats.history
+        is_distributed = isinstance(environment.runner, MasterRunner)
+        user_spawned = (
+            environment.runner.reported_user_classes_count if is_distributed else environment.runner.user_classes_count
+        )
+
+        if environment.runner.state in [STATE_STOPPED, STATE_STOPPING]:
+            user_spawned = environment.runner.final_user_classes_count
+
+        task_data = {
+            "per_class": get_ratio(environment.user_classes, user_spawned, False),
+            "total": get_ratio(environment.user_classes, user_spawned, True),
+        }
+        report_data = {
+            "requests_statistics": [stat.to_dict(escape_string_values=True) for stat in requests_statistics],
+            "failures_statistics": [stat.to_dict() for stat in failures_statistics],
+            "exceptions_statistics": [stat for stat in exceptions_statistics],
+            "response_time_statistics": [
+                {
+                    "name": escape(stat.name),
+                    "method": escape(stat.method or ""),
+                    **{
+                        str(percentile): stat.get_response_time_percentile(percentile)
+                        for percentile in PERCENTILES_FOR_HTML_REPORT
+                    },
+                }
+                for stat in requests_statistics
+            ],
+            "start_time": start_time,
+            "end_time": end_time,
+            "duration": format_duration(stats.start_time, end_ts),
+            "host": escape(str(host)),
+            "history": _deal_history_data(history),
+            "tasks": task_data,
+            'case': case_id,
+            'user': user_id,
+            'env': env_id,
+            'max_user': max_user,
+            'cpu': cpu_info,
+            'memory': memory_info,
+            'rate': rate,
+            "percentiles_to_chart": stats_module.PERCENTILES_TO_CHART,
+        }
+        requests.post(url=server_host + '/report/locust/', json=report_data)
+
+
+def _deal_history_data(history):
+    new_history = {'x_time': [], 'y_rps': [], 'y_f_rps': [], 'user_count': [], 'avg_res_time': [],
+                   'half_res_time': [], 'nine_five_res_time': []}
+
+    for obj in history:
+        new_history['x_time'].append(obj['time'])
+        new_history['y_rps'].append(obj['current_rps'])
+        new_history['y_f_rps'].append(obj['current_fail_per_sec'])
+        new_history['user_count'].append(obj['user_count'])
+        new_history['avg_res_time'].append(obj['total_avg_response_time'])
+        new_history['half_res_time'].append(obj['response_time_percentile_0.5'])
+        new_history['nine_five_res_time'].append(obj['response_time_percentile_0.95'])
+    return new_history
 
 
 class UserModel(HttpUser):
@@ -111,10 +191,11 @@ class UserModel(HttpUser):
         run_locust_case(steps, locust_client_mng, env_params, self)
 
 
-def start_standalone_locust_web_ui_programmatically(case_id, env_id, user_id, server_host, web_port):
+def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     env.case_id = case_id
+    env.mode = mode
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
@@ -141,24 +222,24 @@ def start_standalone_locust_web_ui_programmatically(case_id, env_id, user_id, se
     return web_ui
 
 
-def start_standalone_locust_headless_programmatically(case_id, env_id, user_id, server_host, run_times, rate, user_num,
-                                                      test_host):
+def start_standalone_locust_headless_programmatically(mode, case_id, env_id, user_id, server_host, run_times, rate,
+                                                      user_num, test_host):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     env.host = test_host
+    env.mode = mode
     env.case_id = case_id
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
+    env.max_user = user_num
+    env.rate = rate
     runner = env.create_local_runner()
-
+    gevent.spawn(stats_history, runner)
     # 3. 触发初始化事件（如果你注册了事件钩子）
     env.events.init.fire(environment=env, runner=runner)
     # start a greenlet that periodically outputs the current stats
     gevent.spawn(stats_printer(env.stats))
-    # start a greenlet that save current stats to history
-    gevent.spawn(stats_history, runner)
-    # start the test
     runner.start(user_num, spawn_rate=rate)
     # in 30 seconds stop the runner
     gevent.spawn_later(run_times, runner.quit)
@@ -180,10 +261,11 @@ def generate_html_report(env):
     print(f"📊 测试报告已生成: {report_path}")
 
 
-def start_master_locust_web_ui_programmatically(case_id, env_id, user_id, server_host, web_port):
+def start_master_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     env.case_id = case_id
+    env.mode = mode
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
@@ -209,15 +291,18 @@ def start_master_locust_web_ui_programmatically(case_id, env_id, user_id, server
     return web_ui
 
 
-def start_master_locust_headless_programmatically(case_id, env_id, user_id, server_host, run_times, rate, user_num,
-                                                  test_host, work_count):
+def start_master_locust_headless_programmatically(mode, case_id, env_id, user_id, server_host, run_times, rate,
+                                                  user_num, test_host, work_count):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     env.host = test_host
+    env.mode = mode
     env.case_id = case_id
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
+    env.max_user = user_num
+    env.rate = rate
     runner = env.create_master_runner()
 
     # 3. 触发初始化事件（如果你注册了事件钩子）
@@ -243,13 +328,16 @@ def start_master_locust_headless_programmatically(case_id, env_id, user_id, serv
     runner.server.close(linger=0)
 
 
-def start_work_locust_programmatically(case_id, env_id, user_id, server_host, master_ip):
+def start_work_locust_programmatically(mode, case_id, env_id, user_id, server_host, master_ip):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     env.case_id = case_id
+    env.mode = mode
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
+    env.max_user = user_num
+    env.rate = rate
     runner = env.create_worker_runner(master_host=master_ip, master_port=5557)
 
     # 3. 触发初始化事件（如果你注册了事件钩子）

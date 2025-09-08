@@ -203,23 +203,26 @@ class TestConfigApp(QWidget):
             if run_mode == 'WebUI':
                 url = QUrl(f"http://127.0.0.1:{web_port}")  # 替换为你的网址
                 QDesktopServices.openUrl(url)
-                start_standalone_locust_web_ui_programmatically(case_id, env_id, user_id, backend_domain, web_port)
+                start_standalone_locust_web_ui_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
+                                                                web_port)
 
             else:
-                start_standalone_locust_headless_programmatically(case_id, env_id, user_id, backend_domain, run_time,
-                                                                  users_per_second, concurrent_users, test_domain)
+                start_standalone_locust_headless_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
+                                                                  run_time, users_per_second, concurrent_users,
+                                                                  test_domain)
         elif work_mode == 'Master':
             if run_mode == 'WebUI':
                 url = QUrl(f"http://127.0.0.1:{web_port}")  # 替换为你的网址
                 QDesktopServices.openUrl(url)
-                start_master_locust_web_ui_programmatically(case_id, env_id, user_id, backend_domain, web_port)
+                start_master_locust_web_ui_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
+                                                            web_port)
 
             else:
-                start_master_locust_headless_programmatically(case_id, env_id, user_id, backend_domain, run_time,
-                                                              users_per_second, concurrent_users, test_domain,
+                start_master_locust_headless_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
+                                                              run_time, users_per_second, concurrent_users, test_domain,
                                                               work_count)
         else:
-            start_work_locust_programmatically(case_id, env_id, user_id, backend_domain, master_ip)
+            start_work_locust_programmatically(work_mode, case_id, env_id, user_id, backend_domain, master_ip)
 
 
 if __name__ == '__main__':

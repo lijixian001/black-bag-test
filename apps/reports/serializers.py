@@ -1,5 +1,5 @@
 from utils.base import BaseSerializer
-from apps.reports.models import Report
+from apps.reports.models import Report, LocustReport
 
 from rest_framework import serializers
 
@@ -39,4 +39,16 @@ class ReportSerializer(BaseSerializer):
 
     class Meta:
         model = Report
+        fields = '__all__'
+
+
+class LocustReportSerializer(BaseSerializer):
+    case_name = serializers.CharField(source='case.name', read_only=True)
+    env_name = serializers.CharField(source='env.name', read_only=True)
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    start_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S')
+    end_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S')
+
+    class Meta:
+        model = LocustReport
         fields = '__all__'
