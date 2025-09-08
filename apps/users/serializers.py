@@ -117,6 +117,17 @@ class UserSerializers(BaseSerializer):
                   'menu_text_color', 'active_text_color', 'tag_background_color', 'body_background_color',
                   'el_tag_background_color', 'tag_text_color', 'height_tag_background_color']
 
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+
+        # 判断是否是列表请求（通过context判断）
+        request = self.context.get('request')
+        if request and request.method == 'GET' and not request.parser_context.get('kwargs'):
+            # 列表请求，移除role_info字段
+            representation.pop('role_info', None)
+
+        return representation
+
     def validate(self, attrs):
         password = attrs.get('password')
         password_confirm = attrs.pop('password_confirm')
