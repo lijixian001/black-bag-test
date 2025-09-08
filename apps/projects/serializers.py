@@ -36,6 +36,29 @@ class ProjectSerializer(BaseSerializer):
     case_info = serializers.SerializerMethodField()
     suite_info = serializers.SerializerMethodField()
 
+    def to_representation(self, instance):
+        representation = super().to_representation(instance)
+
+        # 判断是否是列表请求（通过context判断）
+        request = self.context.get('request')
+        if request and request.method == 'GET' and not request.parser_context.get('kwargs'):
+            # 列表请求，移除role_info字段
+            representation.pop('suite_info', None)
+            representation.pop('case_info', None)
+            representation.pop('recent_test_result', None)
+            representation.pop('tag_info', None)
+            representation.pop('api_info', None)
+            representation.pop('p_report_number', None)
+            representation.pop('report_number', None)
+            representation.pop('script_number', None)
+            representation.pop('suite_number', None)
+            representation.pop('tag_number', None)
+            representation.pop('step_number', None)
+
+
+        return representation
+
+
     def get_suite_info(self, obj):
         x_data = []
         s_data = []
