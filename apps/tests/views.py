@@ -23,6 +23,7 @@ from core.step.run_selenium import selenium_actions
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
 from core.common import get_function_params
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
+from utils.user_exception import EnvServiceNotExistException
 
 
 # 造数平台测试用例使用,获取用例所有得测试步骤
@@ -313,7 +314,9 @@ def get_init_data(request: Request):
     user_id = request.data.get('user_id')
     response_data = {'steps': None, 'env_params': None}
     case = Case.objects.all().get(id=case_id)
-    response_data['steps'] = build_tree(get_run_step_data(case, env_id=env_id, user_id=user_id))
+    step_data, host_set = get_run_step_data(case, env_id=env_id, user_id=user_id)
+    response_data['steps'] = build_tree(step_data)
+    response_data['host_list'] = list(host_set)
     response_data['env_params'] = get_env_params_by_env_id(env_id=env_id)
     return Response(response_data, status=200)
 
@@ -554,6 +557,7 @@ def get_run_step_data(case, env_id, user_id):
     """
     case_data = RunCaseSerializer(case).data
     case_data['step'] = []
+    host_set = set()
     case_step_set = CaseSteps.objects.filter(case_id=case_data['id'], is_delete=False).order_by('step_index')
     for case_step_obj in case_step_set:
         step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
@@ -568,11 +572,11 @@ def get_run_step_data(case, env_id, user_id):
 
         host, step['api_uri'] = get_api_host(step['api_uri'], env_id, step['api_service'], step['plant'],
                                              case_step_obj.step_index)
-
+        host_set.add(host)
         step['plant_headers'] = env_headers_query[0].value if env_headers_query else []
         step_map.update(step)
         case_data['step'].append(step_map)
-    return case_data['step']
+    return case_data['step'], host_set
 
 
 def get_api_host(uri, env_id, service, plant, step_index, local_host='127.0.0.1'):
