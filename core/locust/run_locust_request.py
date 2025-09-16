@@ -90,12 +90,10 @@ class ApiModel:
         self.check = step['check']
 
 
-def run_step_request(locust_client_mng, step, case_params, locust_obj, run_times):
+def run_step_request(locust_client_mng, step, case_params, run_times):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     api_request: ApiModel = ApiModel(url=step['api_uri'], method=step['api_method'], step=step, case_params=case_params)
-
-    locust_client_mng.add_session_manager(api_request.host, locust_obj)
 
     if step['common_headers']:
         locust_client_mng.add_common_headers(api_request.host, api_request.headers)

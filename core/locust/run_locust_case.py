@@ -1,4 +1,5 @@
 from functools import partial
+from typing import Callable
 from core.locust.locust_com import (
     replace_params_class_data,
     replace_all_func_value,
@@ -17,6 +18,11 @@ step_type_map = {
 }
 
 
+class ControlType:
+    IF = '1'     # IF 条件控制器
+    FOR = '2'     # 循环控制器
+    WHILE = '3'   # While 条件控制器
+
 def step_type_function(step_type, com_step_type):
     if step_type == StepType.ComStep:
         return step_type_map.get(com_step_type)
@@ -24,7 +30,7 @@ def step_type_function(step_type, com_step_type):
         return step_type_map.get(step_type)
 
 
-def run_locust_one_step(locust_client_mng, case_params, step, locust_obj, run_times=0):
+def run_locust_one_step(locust_client_mng, case_params, step, run_times=0):
     """
     执行一个测试步骤
     """
@@ -48,20 +54,20 @@ def run_locust_one_step(locust_client_mng, case_params, step, locust_obj, run_ti
         # 执行IF控制器
         if step['keyword'] == ControlType.IF and is_run_step(step['run_params'], case_params, False):
             for children_step in step['children']:
-                run_locust_one_step(locust_client_mng, case_params, children_step, locust_obj, run_times)
+                run_locust_one_step(locust_client_mng, case_params, children_step, run_times)
         # 执行FOR控制器
         elif step['keyword'] == ControlType.FOR:
             for_run_times = get_loop_number(step, case_params)
             for run_index in range(for_run_times):
                 for children_step in step['children']:
-                    run_locust_one_step(locust_client_mng, case_params, children_step, locust_obj, run_index)
+                    run_locust_one_step(locust_client_mng, case_params, children_step, run_index)
         # 执行WHILE控制器
         elif step['keyword'] == ControlType.WHILE:
             times = 0
             max_loop_times = int(step['until'][0]['max_loop_times'])
             while is_run_step(step['until'], case_params, False):
                 for children_step in step['children']:
-                    run_locust_one_step(locust_client_mng, case_params, children_step, locust_obj, times)
+                    run_locust_one_step(locust_client_mng, case_params, children_step, times)
                 times = times + 1
                 if times == max_loop_times:
                     break
@@ -69,11 +75,11 @@ def run_locust_one_step(locust_client_mng, case_params, step, locust_obj, run_ti
     else:
         # 获取步骤类型
         step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), locust_client_mng,
-                                          step, case_params, locust_obj)
+                                          step, case_params)
         step_run_func(run_times)
 
 
-def run_locust_case(steps, locust_client_mng, env_params_map, locust_obj):
+def run_locust_case(steps, locust_client_mng, env_params_map):
 
     # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
     case_params = CaseParams(envParams=env_params_map, caseParams={}, stepResponse={})
@@ -81,4 +87,4 @@ def run_locust_case(steps, locust_client_mng, env_params_map, locust_obj):
     set_user_params(case_params, [], faker_function_map)
 
     for step in steps:
-        run_locust_one_step(locust_client_mng, case_params, step, locust_obj)
+        run_locust_one_step(locust_client_mng, case_params, step)

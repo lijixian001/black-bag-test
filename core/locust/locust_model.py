@@ -6,6 +6,7 @@ import gevent
 from html import escape
 from itertools import chain
 from locust import stats as stats_module
+from locust.exception import LocustError
 from locust.runners import STATE_STOPPED, STATE_STOPPING, MasterRunner
 from locust.stats import sort_stats, update_stats_history
 from locust.user.inspectuser import get_ratio
@@ -18,6 +19,8 @@ from locust.env import Environment
 from locust.web import WebUI, get_html_report
 from locust.log import setup_logging
 from locust.stats import stats_history, stats_printer
+from requests.adapters import HTTPAdapter
+
 from core.locust.run_locust_case import run_locust_case
 
 setup_logging("INFO")
@@ -31,11 +34,8 @@ class LocustHttpClientMng:
         self.session_manager = {}
         self.common_headers = {}
 
-    def add_session_manager(self, host, locust_obj):
-        locust_obj.host = host
-        if host not in self.session_manager:
-            self.session_manager[host] = HttpSession(base_url=host, request_event=locust_obj.environment.events.request,
-                                                     user=locust_obj)
+    def add_session_manager(self, host, session_client):
+        self.session_manager[host] = session_client
 
     def add_common_headers(self, host, headers):
         if host not in self.common_headers:
@@ -52,28 +52,31 @@ env_params = {}
 locust_client_mng = None
 
 
-# @events.init_command_line_parser.add_listener
-# def init_parser(parser):
-#     parser.add_argument("--case-id", type=int, help="Case ID to run")
-#     parser.add_argument("--env-id", type=int, help="Environment ID")
-#     parser.add_argument("--user-id", type=int, help="User ID")
-#     parser.add_argument("--server-host", type=str, help="Server HOST")
-
-
-@events.test_start.add_listener
-def on_test_start(environment, **kwargs):
-    """在整个测试开始时执行，只执行一次"""
-    global steps, env_params, locust_client_mng
-
-    case_id = environment.case_id
-    env_id = environment.env_id
-    user_id = environment.user_id
-    server_host = environment.server_host
+def set_locust_env_params(env, case_id, env_id, user_id, server_host):
+    env.case_id = case_id
+    env.env_id = env_id
+    env.user_id = user_id
+    env.server_host = server_host
     request_data = {'case_id': case_id, 'env_id': env_id, 'server_host': server_host, 'user_id': user_id}
     init_data = requests.post(url=server_host + '/test/init_data/', json=request_data).json()['result']
-    steps = init_data['steps']
-    env_params = init_data['env_params']
-    locust_client_mng = LocustHttpClientMng(user_id=user_id)
+    env.steps = init_data['steps']
+    env.env_params = init_data['env_params']
+    env.host_list = init_data['host_list']
+
+# @events.test_start.add_listener
+# def on_test_start(environment, **kwargs):
+#     """在整个测试开始时执行，只执行一次"""
+#     # global steps, env_params, locust_client_mng
+#
+#     case_id = environment.case_id
+#     env_id = environment.env_id
+#     user_id = environment.user_id
+#     server_host = environment.server_host
+#     request_data = {'case_id': case_id, 'env_id': env_id, 'server_host': server_host, 'user_id': user_id}
+#     init_data = requests.post(url=server_host + '/test/init_data/', json=request_data).json()['result']
+#     environment.steps = init_data['steps']
+#     environment.env_params = init_data['env_params']
+#     environment.host_list = init_data['host_list']
 
 
 @events.test_stop.add_listener
@@ -181,19 +184,49 @@ def _deal_history_data(history):
     return new_history
 
 
+class MyHttpUser(HttpUser):
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.host is None:
+            raise LocustError(
+                "You must specify the base host. Either in the host attribute in the User class, or on the command line using the --host option."
+            )
+
+        self.client = HttpSession(
+            base_url=self.host,
+            request_event=self.environment.events.request,
+            user=self,
+            pool_manager=self.pool_manager,
+        )
+        """
+        Instance of HttpSession that is created upon instantiation of Locust.
+        The client supports cookies, and therefore keeps the session between HTTP requests.
+        """
+        self.client.trust_env = False
+
 class UserModel(HttpUser):
     # 设置等待时间（1-3秒之间随机）
     wait_time = between(0, 0)
-    host = 'http://127.0.0.1'
+
+
+    def on_start(self) -> None:
+        self.locust_client_mng = LocustHttpClientMng(user_id=self.environment.user_id)
+        for host in self.environment.host_list:
+            session_client = HttpSession(base_url=host, request_event=self.environment.events.request,
+                                         user=self, pool_manager=self.pool_manager)
+            self.locust_client_mng.add_session_manager(host, session_client)
+
 
     @task
     def run_locust(self):
-        run_locust_case(steps, locust_client_mng, env_params, self)
+        run_locust_case(self.environment.steps, self.locust_client_mng, self.environment.env_params)
 
 
 def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
+    set_locust_env_params(env, case_id, env_id, user_id, server_host)
     env.case_id = case_id
     env.mode = mode
     env.env_id = env_id
@@ -226,6 +259,7 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
                                                       user_num, test_host):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
+    set_locust_env_params(env, case_id, env_id, user_id, server_host)
     env.host = test_host
     env.mode = mode
     env.case_id = case_id
@@ -264,6 +298,7 @@ def generate_html_report(env):
 def start_master_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
+    set_locust_env_params(env, case_id, env_id, user_id, server_host)
     env.case_id = case_id
     env.mode = mode
     env.env_id = env_id
@@ -295,6 +330,7 @@ def start_master_locust_headless_programmatically(mode, case_id, env_id, user_id
                                                   user_num, test_host, work_count):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
+    set_locust_env_params(env, case_id, env_id, user_id, server_host)
     env.host = test_host
     env.mode = mode
     env.case_id = case_id
@@ -331,6 +367,7 @@ def start_master_locust_headless_programmatically(mode, case_id, env_id, user_id
 def start_work_locust_programmatically(mode, case_id, env_id, user_id, server_host, master_ip):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
+    set_locust_env_params(env, case_id, env_id, user_id, server_host)
     env.case_id = case_id
     env.mode = mode
     env.env_id = env_id

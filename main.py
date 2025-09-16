@@ -1,12 +1,6 @@
 import gevent.monkey
 gevent.monkey.patch_all()
 import sys
-import subprocess
-import os
-import requests
-import gevent
-from multiprocessing import Process
-from core.locust import run_locust_case
 from PyQt5.QtCore import QUrl
 from PyQt5.QtGui import QDesktopServices
 from core.locust.locust_model import (
