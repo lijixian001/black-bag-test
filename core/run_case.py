@@ -505,7 +505,7 @@ def count_report_info(case_obj, report_obj: Report):
                                                                                    **error_case_filter)
 
 def update_env_params_info(env_id, params_name, params_value):
-    params_obj = EnvGlobalParams.objects.get(env=env_id, name=params_name)
+    params_obj = EnvGlobalParams.objects.get(env=env_id, name=params_name, is_delete=False)
     params_obj.value = params_value
     params_obj.save()
 
