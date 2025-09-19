@@ -172,8 +172,11 @@ def lis2dict(list_obj: list, case_params, case_logs_obj, step_id, data_type):
         elif obj_type == 'file':
             value = obj['value']
             file_data[name] = (value.get('name'), base64.b64decode(value.get('raw')), value.get('type'))
-        else:
+        elif obj_type == 'null':
             value = None
+            json_data[name] = value
+        else:
+            value = replace_all_func_value(faker_function_map, replace_request_data(str(obj['value'])))
             json_data[name] = value
         case_params.stepResponse[f'{step_id}'][data_type] = json_data
     return json_data, file_data
