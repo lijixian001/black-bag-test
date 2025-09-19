@@ -63,7 +63,9 @@ class CrontabTaskSerializer(BaseSerializer):
         return {
             'suite_id': validated_data['suite'] if isinstance(validated_data['suite'], int) else validated_data['suite'].id,
             'env_id': validated_data['env'] if isinstance(validated_data['env'], int) else validated_data['env'].id,
-            'user_id': self.context['user'].id
+            'user_id': self.context['user'].id,
+            'is_async': validated_data['is_async'],
+            'report_name': validated_data['report_name']
         }
 
     def create(self, validated_data):
