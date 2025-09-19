@@ -513,8 +513,9 @@ def update_env_header_info(env_id, product_id, update_value, update_key='Authori
     header_obj.save()
 
 def run_env_script(script, update_env_header_info):
-    exec(script, locals())
-    exec(script, locals())
+    if script:
+        exec(script, locals())
+
 
 
 @shared_task
