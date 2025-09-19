@@ -8,6 +8,7 @@ from django.db.models.functions import Concat
 from requests import Session
 
 from core.step.run_sql import run_step_sql
+import core.system_function.faker as sys_function
 from core.step_model import StepModel, StepResponse
 from apps.projects.models import Project
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps, CaseType
@@ -509,7 +510,7 @@ def update_env_params_info(env_id, params_name, params_value):
     params_obj.value = params_value
     params_obj.save()
 
-def run_env_script(script, update_env_params_info):
+def run_env_script(script, update_env_params_info, sys_function):
     if script:
         exec(script, locals())
 
@@ -518,8 +519,8 @@ def run_env_script(script, update_env_params_info):
 @shared_task
 def run_suite(env_id, suite_id, user_id, report_name, is_async):
     env_obj = Env.objects.all().get(id=env_id)
-    run_env_script(env_obj.setup, partial(update_env_params_info, env_id))
-    run_env_script(env_obj.teardown, partial(update_env_params_info, env_id))
+    run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
+    run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
     env_name = env_obj.name
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
