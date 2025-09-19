@@ -35,7 +35,7 @@ from celery import shared_task, group
 from functools import partial
 from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog
-from apps.envs.models import Env, Headers
+from apps.envs.models import Env, EnvGlobalParams
 from apps.reports.models import Report
 from core.common import loop_for_iterator, get_env_params_by_env_id
 
@@ -504,15 +504,12 @@ def count_report_info(case_obj, report_obj: Report):
         report_obj.detail['tag'][tag_obj.id]['error_number'] = get_tag_case_number(report_obj, tag_obj.id,
                                                                                    **error_case_filter)
 
-def update_env_header_info(env_id, product_id, update_value, update_key='Authorization'):
-    header_obj = Headers.objects.get(env=env_id, plant=product_id, is_all_run=True)
-    for obj in header_obj.value:
-        if obj['name'] == update_key:
-            obj['value'] = update_value
-            break
-    header_obj.save()
+def update_env_params_info(env_id, params_name, params_value):
+    params_obj = EnvGlobalParams.objects.get(env=env_id, name=params_name)
+    params_obj.value = params_value
+    params_obj.save()
 
-def run_env_script(script, update_env_header_info):
+def run_env_script(script, update_env_params_info):
     if script:
         exec(script, locals())
 
@@ -521,8 +518,8 @@ def run_env_script(script, update_env_header_info):
 @shared_task
 def run_suite(env_id, suite_id, user_id, report_name, is_async):
     env_obj = Env.objects.all().get(id=env_id)
-    run_env_script(env_obj.setup, update_env_header_info)
-    run_env_script(env_obj.teardown, partial(update_env_header_info, env_id))
+    run_env_script(env_obj.setup, partial(update_env_params_info, env_id))
+    run_env_script(env_obj.teardown, partial(update_env_params_info, env_id))
     env_name = env_obj.name
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
