@@ -290,7 +290,7 @@ def import_api(request: Request):
 
 @api_view(['POST'])
 def api_run(request: Request):
-    env_id = request.data.get('env_id')
+    host = request.data.get('host')
     service_id = request.data.get('service')
     headers = request.data.get('headers')
     body_type = request.data.get('body_type')
@@ -300,7 +300,7 @@ def api_run(request: Request):
     api_json_type = request.data.get('api_json_type')
     uri = request.data.get('url')
     method = request.data.get('method')
-    response = run_api_request(env_id, service_id, headers, params, json_body, data_body, uri, method, api_json_type,
+    response = run_api_request(host, service_id, headers, params, json_body, data_body, uri, method, api_json_type,
                                body_type)
     if isinstance(response, dict):
         response = json.dumps(response, indent=4, ensure_ascii=False)
@@ -324,9 +324,7 @@ def mock_api_run(request: Request):
         data = json.dumps(data, indent=4, ensure_ascii=False)
     return Response(data=data, status=status_code)
 
-def run_api_request(env_id, service_id, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
-    # 获取对应服务和请求域名
-    host = EnvService.objects.all().get(env=env_id, service=service_id, is_delete=False).host
+def run_api_request(host, service_id, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
 
     # 处理请求头和查询参数
     headers = api_list_to_dict(headers, {})
