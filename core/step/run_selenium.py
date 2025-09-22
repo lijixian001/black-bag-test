@@ -243,7 +243,7 @@ class SeleniumBaseAction:
         file_name = uuid.uuid4()
         uri = settings.IMG_HOST + settings.MEDIA_URL + f'{self.case_logs_obj.id}' + f'/{file_name}.png'
         if not os.path.exists(path_dir):
-            os.mkdir(path_dir)
+            os.makedirs(path_dir, exist_ok=True)
         self.driver.save_screenshot(os.path.join(path_dir, f'{file_name}.png'))
         return uri
 
