@@ -277,7 +277,7 @@ SIMPLE_JWT = {
 
 MEDIA_ROOT = BASE_DIR / 'upload_files'
 
-IMG_HOST = 'http://192.168.2.204:8000'
+IMG_HOST = 'http://192.168.2.15:18000'
 
 MEDIA_URL = '/upload_files/'  # 图片的访问 URL 前缀
 
