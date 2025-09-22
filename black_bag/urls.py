@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.conf import settings
-from black_bag.settings_dev import MEDIA_URL, MEDIA_ROOT
+from black_bag.settings import MEDIA_URL, MEDIA_ROOT
 from django.conf.urls.static import static
 from apps.interfaces import views
 from django.urls import path, include, re_path
@@ -20,5 +20,4 @@ urlpatterns = [
     path('restframework/', include('rest_framework.urls')),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(MEDIA_URL, document_root=MEDIA_ROOT)
+urlpatterns += static(MEDIA_URL, document_root=MEDIA_ROOT)

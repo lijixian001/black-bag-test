@@ -277,6 +277,10 @@ SIMPLE_JWT = {
 
 MEDIA_ROOT = BASE_DIR / 'upload_files'
 
+IMG_HOST = 'http://192.168.2.204:8000'
+
+MEDIA_URL = '/upload_files/'  # 图片的访问 URL 前缀
+
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 
 # CELERY_RESULT_BACKEND = 'redis://:zqc_redis@39.101.141.162:6379/2'
