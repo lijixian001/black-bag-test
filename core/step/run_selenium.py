@@ -81,7 +81,7 @@ class SeleniumBaseAction:
                                                       create_by=self.manager_obj.user_id)
         env_cookie_obj = env_cookie_query[0] if env_cookie_query else None
         if env_cookie_obj:
-            cookie_values = lis2dict(env_cookie_obj.value, self.case_params, self.case_logs_obj, self.step_id, 'tmp')
+            cookie_values, _ = lis2dict(env_cookie_obj.value, self.case_params, self.case_logs_obj, self.step_id, 'tmp')
             if env_cookie_obj.type == Cookies.CookieType.Cookie:
                 self.driver.add_cookie(cookie_values)
             elif env_cookie_obj.type == Cookies.CookieType.Session:
