@@ -13,6 +13,7 @@ from core.common import (
     get_function_params,
     replace_params_class_data,
     list_to_dict,
+    lis2dict,
     replace_all_func_value,
 )
 from selenium import webdriver
@@ -79,10 +80,7 @@ class SeleniumBaseAction:
                                                       create_by=self.manager_obj.user_id)
         env_cookie_obj = env_cookie_query[0] if env_cookie_query else None
         if env_cookie_obj:
-            replace_request_data = partial(replace_params_class_data, self.case_params, self.case_logs_obj)
-            cookie_values = replace_request_data(list_to_dict(env_cookie_obj.value, json_data={}))
-            cookie_values = replace_all_func_value(faker_function_map, cookie_values)
-
+            cookie_values = lis2dict(env_cookie_obj.value, self.case_params, self.case_logs_obj, -1, 'tmp')
             if env_cookie_obj.type == Cookies.CookieType.Cookie:
                 self.driver.add_cookie(cookie_values)
             elif env_cookie_obj.type == Cookies.CookieType.Session:
