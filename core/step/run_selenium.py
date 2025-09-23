@@ -56,7 +56,7 @@ def generate_loc_path_by_ai(desc, code, case_logs_obj):
 
 class SeleniumBaseAction:
 
-    def __init__(self, case_params: object, case_logs_obj: object, host, executor_id, plant_id, manager_obj):
+    def __init__(self, case_params: object, case_logs_obj: object, host, executor_id, plant_id, manager_obj, step_id):
 
         executor_obj = EnvWebExecutor.objects.get(id=executor_id)
         chrome_options = webdriver.ChromeOptions()
@@ -64,6 +64,7 @@ class SeleniumBaseAction:
         # if executor_obj.type != EnvWebExecutor.ExecutorType.StandAlone:
         #     chrome_options.add_argument('--headless')
         self.plant_id = plant_id
+        self.step_id = step_id
         self.manager_obj = manager_obj
         self.driver = webdriver.Remote(command_executor=executor_obj.url, options=chrome_options)
         self.driver.maximize_window()
@@ -80,7 +81,7 @@ class SeleniumBaseAction:
                                                       create_by=self.manager_obj.user_id)
         env_cookie_obj = env_cookie_query[0] if env_cookie_query else None
         if env_cookie_obj:
-            cookie_values = lis2dict(env_cookie_obj.value, self.case_params, self.case_logs_obj, -1, 'tmp')
+            cookie_values = lis2dict(env_cookie_obj.value, self.case_params, self.case_logs_obj, self.step_id, 'tmp')
             if env_cookie_obj.type == Cookies.CookieType.Cookie:
                 self.driver.add_cookie(cookie_values)
             elif env_cookie_obj.type == Cookies.CookieType.Session:
@@ -706,7 +707,7 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run
 
     if host not in manager_obj.driver_manager and host is not None:
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host,
-                                                              manager_obj.web_executor_id, plant_id, manager_obj)
+                                                              manager_obj.web_executor_id, plant_id, manager_obj, step_id)
     exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
