@@ -16,6 +16,7 @@ urlpatterns = [
     path('', include('apps.elements.urls')),
     path('', include('apps.suites.urls')),
     path('', include('apps.reports.urls')),
+    path('', include('apps.tools.urls')),
     re_path(r'^api_mock(?P<sub_path>.*)$', views.api_mock_view),
     path('restframework/', include('rest_framework.urls')),
 ]

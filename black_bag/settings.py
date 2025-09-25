@@ -38,7 +38,8 @@ INSTALLED_APPS = [
     'apps.tests.apps.TestsConfig',
     'apps.elements.apps.ElementsConfig',
     'apps.suites.apps.SuitesConfig',
-    'apps.reports.apps.ReportsConfig'
+    'apps.reports.apps.ReportsConfig',
+    'apps.tools.apps.ToolsConfig'
 ]
 
 AUTH_USER_MODEL = 'users.User'
