@@ -65,9 +65,10 @@ class SeleniumBaseAction:
         chrome_options.add_argument("--disable-gpu")
         chrome_options.add_argument("--disable-software-rasterizer")
         chrome_options.add_argument("--disable-features=VizDisplayCompositor")
+        chrome_options.add_argument('--headless')
         # chrome_options.add_argument('--no-sandbox')
         # if executor_obj.type != EnvWebExecutor.ExecutorType.StandAlone:
-        #     chrome_options.add_argument('--headless')
+
         self.plant_id = plant_id
         self.step_id = step_id
         self.manager_obj = manager_obj
