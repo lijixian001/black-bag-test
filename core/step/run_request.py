@@ -1,4 +1,5 @@
 import ast
+import copy
 import json
 import jsonpath
 import core.system_function.faker as sys_function
@@ -122,13 +123,14 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj, manager_obj)
 
+    if manager_obj.common_headers and api_request.host in manager_obj.common_headers:
+        tmp_headers = copy.deepcopy(manager_obj.common_headers[api_request.host])
+        api_request.headers = tmp_headers.update(api_request.headers)
+
     # 根据接口的域名判断需要几个Session
     manager_obj.add_session_manager(api_request.host)
     if step['common_headers']:
         manager_obj.add_common_headers(api_request.host, api_request.headers)
-
-    if manager_obj.common_headers and api_request.host in manager_obj.common_headers:
-        api_request.headers.update(manager_obj.common_headers[api_request.host])
 
     # 执行前置脚本
     exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
