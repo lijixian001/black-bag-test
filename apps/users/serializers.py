@@ -1,4 +1,5 @@
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.serializers import ValidationError
 from apps.users.models import User, Permission, RolePermission, Role, Group, Navigation
@@ -10,6 +11,8 @@ class LoginSerializer(TokenObtainPairSerializer):
 
     def validate(self, attr):
         data = super().validate(attr)
+        self.user.last_login = timezone.now()
+        self.user.save(update_fields=['last_login'])
         data['token_refresh'] = data.pop('refresh')
         data['token_access'] = data.pop('access')
         data['user_id'] = self.user.id
@@ -110,13 +113,14 @@ class UserSerializers(BaseSerializer):
     role_name = serializers.CharField(source='role.name', read_only=True)
     # role_info = RoleSerializer(source='role', read_only=True)
     role_info = serializers.SerializerMethodField(read_only=True)
+    last_login = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S', required=False, read_only=True)
 
     class Meta:
         model = User
         fields = ['id', 'username', 'password', 'password_confirm', 'email', 'role', 'create_time', 'update_time',
                   'role_name', 'role_info', 'create_by_name', 'update_by_name', 'menu_background_color',
                   'menu_text_color', 'active_text_color', 'tag_background_color', 'body_background_color',
-                  'el_tag_background_color', 'tag_text_color', 'height_tag_background_color']
+                  'el_tag_background_color', 'tag_text_color', 'height_tag_background_color', 'last_login']
 
     def get_role_info(self, obj):
         # 只有在详情请求时才序列化role_info

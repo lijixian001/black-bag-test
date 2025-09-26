@@ -67,7 +67,7 @@ class SessionDriverManage:
 
     def add_common_headers(self, host, headers):
         if host not in self.common_headers:
-            self.common_headers[host] = headers
+            self.common_headers[host].update(headers)
 
     def close_all(self):
         [session.close() for session in self.session_manager.values()]
