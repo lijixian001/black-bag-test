@@ -45,6 +45,10 @@ BlackBagTest 是一款现代化的开源 Web 应用自动化测试平台，专�
 
 - UI自动化
     ![输入图片说明](images/web_test.png)
+
+- 造数平台，支持API造数和SQL造数
+    ![输入图片说明](images/data.png)
+
 - [快速开始](https://gitee.com/zengqicheng/black-bag-test/wikis/1.%20%E5%88%9B%E5%BB%BA%E9%A1%B9%E7%9B%AE)
 
 
