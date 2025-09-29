@@ -15,7 +15,7 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 #### 快速开始
 - 项目首页
     ![输入图片说明](images/index_1.png)
-    ![输入图片说明](index_2.png)
+    ![输入图片说明](images/index_2.png)
 
 - 用户角色控制
     ![输入图片说明](images/role.png)
