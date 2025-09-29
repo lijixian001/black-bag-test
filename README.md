@@ -27,8 +27,10 @@ BlackBagTest 是一款现代化的开源 Web 应用自动化测试平台，专�
     ![输入图片说明](api_mock.png)
 
 - 接口自动化
-    - ![接口场景自动化步骤编写](images/api_auto.png)
-    - ![接口依赖一键绑定](images/api_params_bind.png)
+    - 接口场景自动化步骤编写
+        ![](images/api_auto.png)
+    - 接口依赖一键绑定
+        ![](images/api_params_bind.png)
 
 - [创建第一个项目](https://gitee.com/zengqicheng/black-bag-test/wikis/1.%20%E5%88%9B%E5%BB%BA%E9%A1%B9%E7%9B%AE)
 
