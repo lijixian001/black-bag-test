@@ -37,6 +37,8 @@ BlackBagTest 是一款现代化的开源 Web 应用自动化测试平台，专�
         ![输入图片说明](images/api_doc_check.png)
     - 接口断言校验一键绑定变量
         ![输入图片说明](images/api_check.png)
+    - 详细的用例执行日志
+        ![输入图片说明](images/api_test_log.png)
         
 
 - [创建第一个项目](https://gitee.com/zengqicheng/black-bag-test/wikis/1.%20%E5%88%9B%E5%BB%BA%E9%A1%B9%E7%9B%AE)
