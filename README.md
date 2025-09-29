@@ -15,7 +15,7 @@ BlackBagTest 是一个开源的自动化测试平台，支持接口测试，接�
 #### 快速开始
 - 项目首页
     ![输入图片说明](images/index_1.png)
-    ![输入图片说明](images/index_2.png)
+    ![输入图片说明](index_2.png)
 - [创建第一个项目](https://gitee.com/zengqicheng/black-bag-test/wikis/1.%20%E5%88%9B%E5%BB%BA%E9%A1%B9%E7%9B%AE)
 
 #### 学习交流
