@@ -1,5 +1,5 @@
 import copy
-
+from core.locust.locust_model import start_system_standalone_locust_headless_programmatically
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -24,6 +24,7 @@ from core.system_function.faker import faker_function_list, faker_function_doc, 
 from core.common import get_function_params
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 from utils.user_exception import EnvServiceNotExistException
+from celery import shared_task
 
 
 # 造数平台测试用例使用,获取用例所有得测试步骤
@@ -305,6 +306,28 @@ def case_run(request: Request):
     else:
         [run_one_case(env_id, case_id, request.user.id, web_executor_id, app_executor_id) for _ in range(run_times)]
     return Response(data='成功', status=200)
+
+
+@api_view(['POST'])
+def locust_run(request: Request):
+    env_id = request.data.get('env_id')
+    case_id = request.data.get('case_id')
+    users_per_second = request.data.get('users_per_second')
+    concurrent_users = request.data.get('concurrent_users')
+    durations = request.data.get('durations')
+    run_locust_standalone.delay(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users)
+    return Response(data='成功', status=200)
+
+
+@shared_task
+def run_locust_standalone(case_id, env_id, user_id, run_times, rate, user_num):
+    case = Case.objects.all().get(id=case_id)
+    steps, host_set = get_run_step_data(case, env_id=env_id, user_id=user_id)
+    host_list = list(host_set)
+    test_host = host_list[0]
+    env_params = get_env_params_by_env_id(env_id=env_id)
+    start_system_standalone_locust_headless_programmatically(steps, env_params, host_list,  case_id, env_id, user_id,
+                                                             run_times, rate, user_num, test_host)
 
 
 @api_view(['POST'])

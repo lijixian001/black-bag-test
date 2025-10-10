@@ -1,3 +1,4 @@
+import locust
 import time
 import json
 import os
@@ -20,7 +21,6 @@ from locust.web import WebUI, get_html_report
 from locust.log import setup_logging
 from locust.stats import stats_history, stats_printer
 from requests.adapters import HTTPAdapter
-
 from core.locust.run_locust_case import run_locust_case
 
 setup_logging("INFO")
@@ -85,7 +85,6 @@ def on_test_stop(environment, **kwargs):
     case_id = environment.case_id
     env_id = environment.env_id
     user_id = environment.user_id
-    server_host = environment.server_host
     cpu_info = environment.runner.current_cpu_usage
     memory_info = round(environment.runner.current_memory_usage / (1024 * 1024), 2)
     max_user = environment.max_user if hasattr(environment, 'max_user') else environment.runner.target_user_count
@@ -166,6 +165,7 @@ def on_test_stop(environment, **kwargs):
             'rate': rate,
             "percentiles_to_chart": stats_module.PERCENTILES_TO_CHART,
         }
+        server_host = environment.server_host
         requests.post(url=server_host + '/report/locust/', json=report_data)
 
 
@@ -205,10 +205,10 @@ class MyHttpUser(HttpUser):
         """
         self.client.trust_env = False
 
+
 class UserModel(HttpUser):
     # 设置等待时间（1-3秒之间随机）
     wait_time = between(0, 0)
-
 
     def on_start(self) -> None:
         self.locust_client_mng = LocustHttpClientMng(user_id=self.environment.user_id)
@@ -281,6 +281,40 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
     # wait for the greenlets
     runner.greenlet.join()
     generate_html_report(env)
+
+
+def start_system_standalone_locust_headless_programmatically(steps, env_params, host_list,  case_id, env_id, user_id,
+                                                             run_times, rate, user_num, test_host):
+    # 1. 创建 Environment 和 Runner
+    env = Environment(user_classes=[UserModel], events=events)
+    env.system_run = True
+    env.case_id = case_id
+    env.env_id = env_id
+    env.user_id = user_id
+    env.server_host = 'http://127.0.0.1:8000'
+
+    env.steps = steps
+    env.env_params = env_params
+    env.host_list = host_list
+    env.host = test_host
+    env.mode = 'Standalone'
+    env.case_id = case_id
+    env.env_id = env_id
+    env.user_id = user_id
+    env.max_user = user_num
+    env.rate = rate
+    runner = env.create_local_runner()
+    gevent.spawn(stats_history, runner)
+    # 3. 触发初始化事件（如果你注册了事件钩子）
+    env.events.init.fire(environment=env, runner=runner)
+    # start a greenlet that periodically outputs the current stats
+    gevent.spawn(stats_printer(env.stats))
+    runner.start(user_num, spawn_rate=rate)
+    # in 30 seconds stop the runner
+    gevent.spawn_later(run_times, runner.quit)
+
+    # wait for the greenlets
+    runner.greenlet.join()
 
 
 def generate_html_report(env):

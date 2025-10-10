@@ -23,6 +23,7 @@ class ControlType:
     FOR = '2'     # 循环控制器
     WHILE = '3'   # While 条件控制器
 
+
 def step_type_function(step_type, com_step_type):
     if step_type == StepType.ComStep:
         return step_type_map.get(com_step_type)

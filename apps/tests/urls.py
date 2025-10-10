@@ -20,6 +20,7 @@ urlpatterns = [
     path('test/appium/', views.get_appium_keys),
     path('test/funcs/', views.function_keys),
     path('test/run/', views.case_run),
+    path('test/locust_run/', views.locust_run),
     path('test/init_data/', views.get_init_data),
     path('test/copyCase/', views.copy_case),
     path('test/update_is_run/', views.update_step_is_run),
