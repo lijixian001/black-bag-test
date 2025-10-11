@@ -291,7 +291,7 @@ def start_system_standalone_locust_headless_programmatically(steps, env_params, 
     env.case_id = case_id
     env.env_id = env_id
     env.user_id = user_id
-    env.server_host = 'http://127.0.0.1:8000'
+    env.server_host = 'http://192.168.2.15:18000'
 
     env.steps = steps
     env.env_params = env_params
