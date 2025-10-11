@@ -9,7 +9,7 @@ COPY . .
 RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories && \
     apk update && \
     apk upgrade && \
-    apk add --no-cache tzdata mariadb-dev gcc libc-dev && \
+    apk add --no-cache tzdata mariadb-dev gcc g++ libc-dev musl-dev linux-headers libffi-dev openssl-dev&& \
     python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --upgrade pip && \
     pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple/ -r requirements.txt && \
     chmod 777 ./entrypoint.sh
