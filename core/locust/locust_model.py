@@ -304,6 +304,7 @@ def start_system_standalone_locust_headless_programmatically(steps, env_params, 
     env.max_user = user_num
     env.rate = rate
     runner = env.create_local_runner()
+    env.stats.reset_all()
     gevent.spawn(stats_history, runner)
     # 3. 触发初始化事件（如果你注册了事件钩子）
     env.events.init.fire(environment=env, runner=runner)
