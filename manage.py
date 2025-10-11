@@ -1,11 +1,11 @@
 #!/usr/bin/env python
 """Django's command-line utility for administrative tasks."""
-import gevent.monkey
-gevent.monkey.patch_all()
+# import gevent.monkey
+# gevent.monkey.patch_all()
 import os
 import sys
 
-ENV = os.environ.get('RUN_ENV', 'pro')
+ENV = os.environ.get('RUN_ENV', 'dev')
 
 ENVIRONMENT = {
     'dev': 'black_bag.settings_dev',
