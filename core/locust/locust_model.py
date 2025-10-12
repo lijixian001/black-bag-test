@@ -91,7 +91,7 @@ def on_test_stop(environment, **kwargs):
     if hasattr(environment, 'rate'):
         rate = environment.rate
     elif hasattr(environment.runner, 'spawn_rate'):
-        rate = environment.spawn_rate
+        rate = environment.runner.spawn_rate
     else:
         rate = max_user
 
@@ -232,17 +232,17 @@ def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
-    runner = env.create_local_runner()
+    env.stats.reset_all()
 
+    gevent.spawn(stats_printer(env.stats))
+    # start a greenlet that save current stats to history
+    runner = env.create_local_runner()
+    gevent.spawn(stats_history, runner)
     # 2. 启动 Web UI
     web_ui = env.create_web_ui("127.0.0.1", web_port)
 
     # 3. 触发初始化事件（如果你注册了事件钩子）
     env.events.init.fire(environment=env, runner=runner, web_ui=web_ui)
-
-    # gevent.spawn(stats_printer(env.stats))
-    # start a greenlet that save current stats to history
-    gevent.spawn(stats_history, runner)
 
     print(f"🌐 Locust Web UI 已启动: http://127.0.0.1:{web_port}")
     print(f"📋 测试用例ID: {case_id}")
@@ -269,12 +269,13 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
     env.max_user = user_num
     env.rate = rate
     runner = env.create_local_runner()
+    env.stats.reset_all()
+    runner.start(user_num, spawn_rate=rate)
     gevent.spawn(stats_history, runner)
     # 3. 触发初始化事件（如果你注册了事件钩子）
     env.events.init.fire(environment=env, runner=runner)
     # start a greenlet that periodically outputs the current stats
     gevent.spawn(stats_printer(env.stats))
-    runner.start(user_num, spawn_rate=rate)
     # in 30 seconds stop the runner
     gevent.spawn_later(run_times, runner.quit)
 
@@ -341,16 +342,15 @@ def start_master_locust_web_ui_programmatically(mode, case_id, env_id, user_id, 
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
+    env.stats.reset_all()
+    gevent.spawn(stats_printer(env.stats))
     runner = env.create_master_runner()
 
+    gevent.spawn(stats_history, runner)
     # 2. 启动 Web UI
     web_ui = env.create_web_ui("127.0.0.1", web_port)
-
     # 3. 触发初始化事件（如果你注册了事件钩子）
     env.events.init.fire(environment=env, runner=runner, web_ui=web_ui)
-    # gevent.spawn(stats_printer(env.stats))
-    # start a greenlet that save current stats to history
-    gevent.spawn(stats_history, runner)
 
     print(f"🌐 Locust Web UI 已启动: http://127.0.0.1:{web_port}")
     print(f"📋 测试用例ID: {case_id}")
@@ -410,8 +410,6 @@ def start_work_locust_programmatically(mode, case_id, env_id, user_id, server_ho
     env.env_id = env_id
     env.user_id = user_id
     env.server_host = server_host
-    env.max_user = user_num
-    env.rate = rate
     runner = env.create_worker_runner(master_host=master_ip, master_port=5557)
 
     # 3. 触发初始化事件（如果你注册了事件钩子）

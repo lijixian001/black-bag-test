@@ -16,6 +16,7 @@ from core.locust.locust_com import (
     CaseParams,
     StepResponse
 )
+from core.locust.check import loop_assert_by_check_list
 from utils.user_exception import EnvServiceNotExistException
 from core.system_function.faker import faker_function_map
 
@@ -110,38 +111,43 @@ def run_step_request(locust_client_mng, step, case_params, run_times):
     params = case_params.stepResponse[f'{step_id}']['apiRequestParams']
     headers = case_params.stepResponse[f'{step_id}']['apiRequestHeaders']
 
+    def _tear_down():
+        try:
+            response_body = api_response.json()
+        except requests.exceptions.JSONDecodeError:
+            response_body = api_response.text
+
+        # 检查Response中的参数类型和预期结果
+        if not isinstance(response_body, str) and step['api_response_tree']:
+            # 提取接口的响应参数
+            extract_response_set_params(response_body, api_response, case_params, step)
+            # 执行后置脚本
+            exec_and_return(locust_client_mng, step['teardown'], case_params, sys_function)
+
+        else:
+            # 执行后置脚本
+            extract_response_set_params(response_body, api_response, case_params, step)
+            exec_and_return(locust_client_mng, step['teardown'], case_params, sys_function)
+
+        # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
+        loop_assert_by_check_list(api_response, api_request.check, case_params)
+
     if step['body_type'] == 1:
-        api_response = locust_client_mng.session_manager[api_request.host].request(url=url, method=method, json=body,
-                                                                                   params=params, headers=headers,
-                                                                                   verify=False, timeout=step['timeout'])
+        with locust_client_mng.session_manager[api_request.host].\
+                request(url=url, method=method, json=body, params=params, headers=headers, verify=False,
+                        timeout=step['timeout'], catch_response=True) as api_response:
+            _tear_down()
+
     elif api_request.file:
-        api_response = locust_client_mng.session_manager[api_request.host].request(url=url, method=method, data=body,
-                                                                                   params=params, headers=headers,
-                                                                                   files=api_request.file, verify=False,
-                                                                                   timeout=step['timeout'])
+        with locust_client_mng.session_manager[api_request.host].\
+                request(url=url, method=method, data=body, params=params, headers=headers, files=api_request.file,
+                        verify=False, timeout=step['timeout'], catch_response=True) as api_response:
+            _tear_down()
     else:
-        api_response = locust_client_mng.session_manager[api_request.host].request(url=url, method=method, data=body,
-                                                                                   params=params, headers=headers,
-                                                                                   verify=False, timeout=step['timeout'])
-    try:
-        response_body = api_response.json()
-    except requests.exceptions.JSONDecodeError:
-        response_body = api_response.text
-
-    # 检查Response中的参数类型和预期结果
-    if not isinstance(response_body, str) and step['api_response_tree']:
-        # 提取接口的响应参数
-        extract_response_set_params(response_body, api_response, case_params, step)
-        # 执行后置脚本
-        exec_and_return(locust_client_mng, step['teardown'], case_params, sys_function)
-
-    else:
-        # 执行后置脚本
-        extract_response_set_params(response_body, api_response, case_params, step)
-        exec_and_return(locust_client_mng, step['teardown'], case_params, sys_function)
-
-    # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
-    # loop_assert_by_check_list(api_request.check, case_params, False)
+        with locust_client_mng.session_manager[api_request.host].\
+                request(url=url, method=method, data=body, params=params, headers=headers, verify=False,
+                        timeout=step['timeout'], catch_response=True) as api_response:
+            _tear_down()
 
 
 def extract_response_set_params(response_body, api_response, case_params: CaseParams, step):

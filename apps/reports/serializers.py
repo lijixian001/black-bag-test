@@ -7,6 +7,7 @@ from rest_framework import serializers
 class ReportSerializer(BaseSerializer):
 
     suite_name = serializers.CharField(source='suite.name', read_only=True)
+    env_name = serializers.CharField(source='env.name', read_only=True)
     success_percent = serializers.SerializerMethodField()
     error_percent = serializers.SerializerMethodField()
     fail_percent = serializers.SerializerMethodField()

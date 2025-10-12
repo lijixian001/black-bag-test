@@ -8,11 +8,12 @@ class ReportFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Report
-        fields = ['name', 'project']
+        fields = ['name', 'project', 'create_by', 'env', 'suite']
 
 
 class LocustReportFilter(rest_framework.FilterSet):
+    case_name = rest_framework.CharFilter(field_name='case__name', lookup_expr='contains')
 
     class Meta:
         model = LocustReport
-        fields = ['project']
+        fields = ['project', 'case_name', 'env', 'user']

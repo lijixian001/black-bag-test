@@ -1,4 +1,6 @@
 import copy
+import os
+from django.http import StreamingHttpResponse
 from core.locust.locust_model import start_system_standalone_locust_headless_programmatically
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view
@@ -342,6 +344,75 @@ def get_init_data(request: Request):
     response_data['host_list'] = list(host_set)
     response_data['env_params'] = get_env_params_by_env_id(env_id=env_id)
     return Response(response_data, status=200)
+
+
+@api_view(['GET'])
+def download_windows(request: Request):
+    file_path = os.path.join(BASE_DIR, 'main.exe')
+
+    if not os.path.exists(file_path):
+        return Response({"error": "File not found"}, status=404)
+
+    # 创建文件流
+    def file_generator():
+        with open(file_path, 'rb') as f:
+            while chunk := f.read(8192 * 8):
+                yield chunk
+
+    response = StreamingHttpResponse(
+        file_generator(),
+        content_type='application/octet-stream'
+    )
+    response['Content-Disposition'] = 'attachment; filename="locust.exe"'
+    response['Content-Length'] = str(os.path.getsize(file_path))
+
+    return response
+
+
+@api_view(['GET'])
+def download_macos(request: Request):
+    file_path = os.path.join(BASE_DIR, 'main.exe')
+
+    if not os.path.exists(file_path):
+        return Response({"error": "File not found"}, status=404)
+
+    # 创建文件流
+    def file_generator():
+        with open(file_path, 'rb') as f:
+            while chunk := f.read(8192 * 8):
+                yield chunk
+
+    response = StreamingHttpResponse(
+        file_generator(),
+        content_type='application/octet-stream'
+    )
+    response['Content-Disposition'] = 'attachment; filename="locust.exe"'
+    response['Content-Length'] = str(os.path.getsize(file_path))
+
+    return response
+
+
+@api_view(['GET'])
+def download_linux(request: Request):
+    file_path = os.path.join(BASE_DIR, 'main.exe')
+
+    if not os.path.exists(file_path):
+        return Response({"error": "File not found"}, status=404)
+
+    # 创建文件流
+    def file_generator():
+        with open(file_path, 'rb') as f:
+            while chunk := f.read(8192 * 8):
+                yield chunk
+
+    response = StreamingHttpResponse(
+        file_generator(),
+        content_type='application/octet-stream'
+    )
+    response['Content-Disposition'] = 'attachment; filename="locust.exe"'
+    response['Content-Length'] = str(os.path.getsize(file_path))
+
+    return response
 
 
 @api_view(['POST'])

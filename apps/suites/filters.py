@@ -14,8 +14,7 @@ class SuiteFilter(rest_framework.FilterSet):
 class CrontabTaskFilter(rest_framework.FilterSet):
 
     suite_name = rest_framework.CharFilter(lookup_expr='contains', field_name='suite__name')
-    env_name = rest_framework.CharFilter(lookup_expr='contains', field_name='env__name')
 
     class Meta:
         model = CrontabTask
-        fields = ['project', 'suite_name', 'env_name']
+        fields = ['project', 'suite', 'env']
