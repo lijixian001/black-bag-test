@@ -307,15 +307,15 @@ def start_system_standalone_locust_headless_programmatically(steps, env_params, 
     runner = env.create_local_runner()
     env.stats.reset_all()
 
+
+    runner.start(user_num, spawn_rate=rate)
+    gevent.spawn(stats_history, runner)
     # 3. 触发初始化事件（如果你注册了事件钩子）
     env.events.init.fire(environment=env, runner=runner)
-    runner.start(user_num, spawn_rate=rate)
     # in 30 seconds stop the runner
-    gevent.spawn_later(run_times, runner.quit)
-    gevent.spawn(stats_history, runner)
-
     # start a greenlet that periodically outputs the current stats
     gevent.spawn(stats_printer(env.stats))
+    gevent.spawn_later(run_times, runner.quit)
 
     # wait for the greenlets
     runner.greenlet.join()
