@@ -29,3 +29,16 @@ class EnumScript(BaseModel):
         verbose_name = '枚举值表'
         ordering = ['-create_time']
         verbose_name_plural = verbose_name
+
+
+class File(BaseModel):
+
+    name = models.CharField(verbose_name='文件名称', max_length=50)
+    desc = models.CharField(verbose_name='文件描述', max_length=300)
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+
+    class Meta:
+        db_table = 'tb_file'
+        verbose_name = '枚举值表'
+        ordering = ['-create_time']
+        verbose_name_plural = verbose_name

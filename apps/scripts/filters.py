@@ -1,6 +1,6 @@
 from django_filters import rest_framework
 
-from apps.scripts.models import PythonScript, EnumScript
+from apps.scripts.models import PythonScript, EnumScript, File
 
 
 class PythonScriptFilter(rest_framework.FilterSet):
@@ -19,3 +19,11 @@ class EnumScriptFilter(rest_framework.FilterSet):
     class Meta:
         model = EnumScript
         fields = ['name', 'module']
+
+
+class FileFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = File
+        fields = ['name', 'project']

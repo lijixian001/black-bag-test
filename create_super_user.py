@@ -133,6 +133,13 @@ permissions = [
                 'icon': 'Cellphone',
                 'parent': 1,
             },
+            {
+                'name': '文件管理',
+                'level': 2,
+                'path': '/common/file',
+                'icon': 'Files',
+                'parent': 1,
+            },
         ]
     },
     {

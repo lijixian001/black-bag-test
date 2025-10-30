@@ -2,7 +2,7 @@ import re
 from rest_framework.serializers import ValidationError
 from rest_framework import serializers
 from utils.base import BaseSerializer
-from apps.scripts.models import PythonScript, EnumScript
+from apps.scripts.models import PythonScript, EnumScript, File
 from core.common import get_function_params
 
 
@@ -61,3 +61,18 @@ class EnumScriptSerializers(BaseSerializer):
     class Meta:
         model = EnumScript
         fields = '__all__'
+
+
+class FileSerializers(BaseSerializer):
+
+    class Meta:
+        model = File
+        fields = '__all__'
+
+    def validate(self, attrs):
+        if not self.instance:
+            name = attrs.get('name')
+            project = attrs.get('project')
+            if File.objects.filter(project=project, name=name, is_delete=False).exists():
+                raise ValidationError('文件名称已存在')
+        return attrs
