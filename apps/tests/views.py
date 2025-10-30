@@ -71,6 +71,8 @@ class CaseViewSet(BaseModelViewSet):
         case_id = self.kwargs.get('pk')
         response = super().retrieve(request, *args, **kwargs)
         response.data['step'] = []
+        if response.data['data'] is None:
+            response.data['data'] = {"name": ["params_1"], "value": []}
         case_step_set = CaseSteps.objects.filter(case_id=case_id, is_delete=False).order_by('step_index')
         for case_step_obj in case_step_set:
             step_map = {'step_index': case_step_obj.step_index, 'step_params': case_step_obj.step_params,
