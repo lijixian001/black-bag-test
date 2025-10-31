@@ -237,7 +237,7 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
         parent_type = body_obj.get('type')
         for body_name, body_map in body_obj[properties].items():
             unique_id = str(uuid.uuid4())
-            params_type = _deal_type(body_map.get('type'))
+            params_type = 'string' if body_type == 'data' else _deal_type(body_map.get('type'))
             if body_type == 'json' or body_type == 'data':
                 value = body_map.get('example', '')
                 is_required = True if body_name in body_obj.get('required', '') else False
