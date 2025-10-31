@@ -192,7 +192,10 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
             # 处理接口请求体参数
             if request_body:
                 body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
-                deal_body_data(export_obj, api_model_map, body_params, many=many)
+                try:
+                    deal_body_data(export_obj, api_model_map, body_params, many=many)
+                except RecursionError:
+                    pass
 
             # 处理响应体参数
             if responses:
