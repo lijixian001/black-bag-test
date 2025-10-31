@@ -191,9 +191,18 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
 
             # 处理接口请求体参数
             if request_body:
-                body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
+                content = request_body.get('content')
+                if content.get('application/json'):
+                    body_params = content.get('application/json').get('schema').get('$ref')
+                    request_body_type = 'json'
+                elif content.get('multipart/form-data'):
+                    body_params = content.get('multipart/form-data').get('schema').get('$ref')
+                    request_body_type = 'data'
+                    api_model_map['body_type'] = Api.BodyType.Data
+                else:
+                    raise ValueError('需要更新代码')
                 try:
-                    deal_body_data(export_obj, api_model_map, body_params, many=many)
+                    deal_body_data(export_obj, api_model_map, body_params, many=many, body_type=request_body_type)
                 except RecursionError:
                     pass
 
@@ -229,7 +238,7 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
         for body_name, body_map in body_obj[properties].items():
             unique_id = str(uuid.uuid4())
             params_type = _deal_type(body_map.get('type'))
-            if body_type == 'json':
+            if body_type == 'json' or body_type == 'data':
                 value = body_map.get('example', '')
                 is_required = True if body_name in body_obj.get('required', '') else False
                 explain = body_map.get('description', '')
