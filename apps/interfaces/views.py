@@ -4,8 +4,6 @@ import jsonpath
 import requests
 import copy
 import time
-import sys
-sys.setrecursionlimit(3000)
 from datetime import datetime
 from celery import shared_task
 from urllib.parse import urlparse
@@ -206,7 +204,10 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
                         responses_params = responses_params[0]
                     else:
                         continue
-                    deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type, many=many)
+                    try:
+                        deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type, many=many)
+                    except RecursionError:
+                        pass
 
             api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
                                            url=api_model_map['url'], is_delete=False)
