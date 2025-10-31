@@ -172,8 +172,8 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
                 module_obj = ServiceModule.objects.create(name=module_name, project=service_obj.project,
                                                           service=service_obj, parent=None, create_by=user_obj,
                                                           update_by=user_obj)
-            api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], extract=[], check=[],
-                                       params=[], json=[], response=[], data=[], create_by=user_obj, update_by=user_obj)
+            api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], params=[], json=[],
+                                       response=[], data=[], create_by=user_obj, update_by=user_obj)
             api_model_map['url'] = uri + path_key
             api_model_map['method'] = method_key.upper()
             api_model_map['name'] = method_value.get('summary', '')
