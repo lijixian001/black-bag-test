@@ -5,7 +5,7 @@ import requests
 import copy
 import time
 import sys
-sys.setrecursionlimit(1000)
+sys.setrecursionlimit(3000)
 from datetime import datetime
 from celery import shared_task
 from urllib.parse import urlparse
