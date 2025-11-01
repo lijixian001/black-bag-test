@@ -18,6 +18,7 @@ from core.com.msg_push import send_dingtalk_message
 from core.common import (
     formatter_log,
     set_user_params,
+    set_case_data_params,
     get_env_params_by_env_id,
     replace_params_class_data,
     replace_all_func_value,
@@ -190,17 +191,22 @@ def get_suite_cases(suite_obj):
 
 
 def get_case_number(report_obj, **kwargs):
-    return len(set(CaseRunLog.objects.filter(report=report_obj, **kwargs).values_list('case', flat=True)))
+    # CaseRunLog.objects.filter(report=report_obj, **kwargs).values_list('case', 'case_name').distinct().count()
+    return len(set(CaseRunLog.objects.filter(report=report_obj, **kwargs).values_list('case_name', flat=True)))
 
 
 def get_module_case_number(report_obj, module_id, **kwargs):
+    # CaseRunLog.objects.filter(report=report_obj,
+    #                           case__module=module_id, **kwargs).values_list('case', 'case_name').distinct().count()
     return len(set(CaseRunLog.objects.filter(report=report_obj, case__module=module_id,
-                                             **kwargs).values_list('case', flat=True)))
+                                             **kwargs).values_list('case_name', flat=True)))
 
 
 def get_tag_case_number(report_obj, tag_id, **kwargs):
+    # CaseRunLog.objects.filter(report=report_obj,
+    #                           case__tag=tag_id, **kwargs).values_list('case', 'case_name').distinct().count()
     return len(set(CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id,
-                                             **kwargs).values_list('case', flat=True)))
+                                             **kwargs).values_list('case_name', flat=True)))
 
 
 step_type_map = {
@@ -281,79 +287,87 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
     user_id: 触发执行用例的用户
     report_id: 单个用例执行不会生成report_id=0
     """
-    run_start_time = time.time()
     case = Case.objects.all().get(id=case_id)
-    # 管理不同微服务的接口Session和浏览器Driver对象
-    manager_obj = SessionDriverManage(report_id, user_id, web_executor_id, app_executor_id)
-    # manager_obj.add_executor_ids(web_executor_id, app_executor_id)
+    case_data = case.data['value'] if case.data['value'] else [{}]
+    for index, one_case_data in enumerate(case_data):
+        run_start_time = time.time()
+        # 管理不同微服务的接口Session和浏览器Driver对象
+        manager_obj = SessionDriverManage(report_id, user_id, web_executor_id, app_executor_id)
+        # manager_obj.add_executor_ids(web_executor_id, app_executor_id)
 
-    # 用例执行情况和日志记录
-    result = CaseRunLog.CaseResult.SUCCESS
-    report_obj = Report.objects.get(id=report_id) if report_id else None
-    case_log_info = []
-    case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
-                               time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
-                               is_data_factory=case.is_data_factory)
-    save_test_log(run_start_time, case_logs_obj)
-
-    # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
-    case_params = CaseParams(envParams={}, caseParams={}, stepResponse={})
-
-    # 为用例变量添加环境全局变量
-    case_logs_obj.logs.append({'step_desc': 'setup -> 设置环境变量', 'logs': []})
-    env_query_set = get_env_params_by_env_id(env_id)
-    if env_query_set:
-        for env_params_obj in env_query_set:
-            case_params.envParams[env_params_obj.name] = env_params_obj.value
-        env_params = json.dumps(case_params.envParams, indent=4, ensure_ascii=False)
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': env_params})
-    else:
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': None})
-
-    # 设置用例全局变量
-    case_logs_obj.logs.append({'step_desc': 'setup -> 设置用例变量', 'logs': []})
-    try:
-        set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
-    except Exception as e:
-        _e = traceback.format_exc()
-        case_logs_obj.result = CaseRunLog.CaseResult.ERROR
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+        # 用例执行情况和日志记录
+        result = CaseRunLog.CaseResult.SUCCESS
+        report_obj = Report.objects.get(id=report_id) if report_id else None
+        case_name = one_case_data.get("_name_") if one_case_data else case.name
+        case_log_info = []
+        case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
+                                   time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
+                                   is_data_factory=case.is_data_factory, case_name=case_name)
         save_test_log(run_start_time, case_logs_obj)
-        manager_obj.close_all()
-        return case, case_logs_obj
 
-    # 根据用例ID获取用例步骤
-    steps = get_run_step_data(case)
-    print(len(steps), 'data')
-    steps = build_tree(steps)
-    with open('a.json', 'w', encoding='utf-8') as f:
-        json.dump(steps, f, ensure_ascii=True, indent=4)
+        # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
+        case_params = CaseParams(envParams={}, caseParams={}, stepResponse={}, caseData=one_case_data)
 
-    for step in steps:
+        # 为用例变量添加环境全局变量
+        case_logs_obj.logs.append({'step_desc': 'setup -> 设置环境变量', 'logs': []})
+        env_query_set = get_env_params_by_env_id(env_id)
+        if env_query_set:
+            for env_params_obj in env_query_set:
+                case_params.envParams[env_params_obj.name] = env_params_obj.value
+            env_params = json.dumps(case_params.envParams, indent=4, ensure_ascii=False)
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': env_params})
+        else:
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': None})
+
+        # 设置用例全局变量
+        case_logs_obj.logs.append({'step_desc': 'setup -> 设置用例变量', 'logs': []})
         try:
-            run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+            set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
         except Exception as e:
             _e = traceback.format_exc()
-            if type(e) == AssertionError:
-                case_logs_obj.result = CaseRunLog.CaseResult.FAIL
-            else:
-                case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+            case_logs_obj.result = CaseRunLog.CaseResult.ERROR
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
-        finally:
-            # 判断步骤是否继续执行还是停止
-            if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
-                if step['fail_is_continue']:
-                    case_logs_obj.result = CaseRunLog.CaseResult.SUCCESS
-                    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '重置测试结果'),
-                                                           'value': '步骤执行失败继续执行'})
+            save_test_log(run_start_time, case_logs_obj)
+            manager_obj.close_all()
+            return case, case_logs_obj
+
+        case_logs_obj.logs.append({'step_desc': 'setup -> 设置测试数据集', 'logs': []})
+        set_case_data_params(case_params, case_logs_obj, faker_function_map)
+        case_data = json.dumps(case_params.caseData, indent=4, ensure_ascii=False)
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置测试数据集'), 'value': case_data})
+
+        # 根据用例ID获取用例步骤
+        steps = get_run_step_data(case)
+        print(len(steps), 'data')
+        steps = build_tree(steps)
+        with open('a.json', 'w', encoding='utf-8') as f:
+            json.dump(steps, f, ensure_ascii=True, indent=4)
+
+        for step in steps:
+            try:
+                run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+            except Exception as e:
+                _e = traceback.format_exc()
+                if type(e) == AssertionError:
+                    case_logs_obj.result = CaseRunLog.CaseResult.FAIL
                 else:
-                    break
-    case.recent_test_result = case_logs_obj.result
-    case.save()
-    save_test_log(run_start_time, case_logs_obj)
-    manager_obj.close_all()
-    if report_id and is_async and case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
-        self.retry(countdown=3, max_retries=rerun_times)
+                    case_logs_obj.result = CaseRunLog.CaseResult.ERROR
+                case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', e.__doc__), 'value': _e})
+            finally:
+                # 判断步骤是否继续执行还是停止
+                if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
+                    if step['fail_is_continue']:
+                        case_logs_obj.result = CaseRunLog.CaseResult.SUCCESS
+                        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '重置测试结果'),
+                                                               'value': '步骤执行失败继续执行'})
+                    else:
+                        break
+        case.recent_test_result = case_logs_obj.result
+        case.save()
+        save_test_log(run_start_time, case_logs_obj)
+        manager_obj.close_all()
+        if report_id and is_async and case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
+            self.retry(countdown=3, max_retries=rerun_times)
 
 
 def get_run_step_data(case):
@@ -414,6 +428,7 @@ def get_all_type_case_number(report_obj):
     report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
     report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
     report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
+    report_obj.all_case_number = report_obj.success_case_number + report_obj.fail_case_number + report_obj.error_case_number
     report_obj.save()
 
 

@@ -324,6 +324,30 @@ def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局用例变量'), 'value': None})
 
 
+def set_case_data_params(case_params: CaseParams, case_logs_obj, inner_funcs, f_pattern=r'f{.*}'):
+    """
+    设置用户全局变量
+    """
+    for params_key, params_value in case_params.caseData.items():
+        params_value = single_replace_data(case_params, case_logs_obj, params_value)
+        # 返回的非字符串类型,不用在进行函数执行匹配
+        if not isinstance(params_value, str):
+            case_params.caseData[params_key] = params_value
+            continue
+
+        match_all = re.findall(f_pattern, params_value)
+        # 只匹配到了一个执行函数并且匹配函数的字符串长度和原字符串长度相等
+        if match_all and len(match_all) == 1 and len(params_value) == len(match_all[0]):
+            params_value = run_func_return_value(match_all[0], inner_funcs)
+        # 匹配到执行函数
+        elif match_all:
+            params_value = replace_all_func_value(inner_funcs, params_value)
+        # 用户参数为固定值
+        else:
+            params_value = params_value
+        case_params.caseData[params_key] = params_value
+
+
 def single_replace_data(case_params: CaseParams, case_logs_obj, original_data, pattern=r'\${.*?}'):
     match_all = re.findall(pattern, original_data)
     if match_all and len(match_all) == 1 and len(original_data) == len(match_all[0]):
@@ -368,7 +392,6 @@ def replace_params_class_data(case_params: CaseParams, case_logs_obj, original_d
                 raise  ParseParamsException(extra_json_path)
 
     return re.sub(r'\S1{.*?}', inner_replace, re.sub(pattern, inner_replace, original_data))
-
 
 
 def set_func_extract(return_value, extract, case_logs_obj, params_class):

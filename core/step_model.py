@@ -24,6 +24,7 @@ class CaseParams(BaseModel):
 	envParams: dict
 	# 用例执行过程中用来存储用例变量
 	caseParams: dict
+	caseData: dict
 	# 用来存续步骤执行过程中步骤的结果值
 	stepResponse: dict
 

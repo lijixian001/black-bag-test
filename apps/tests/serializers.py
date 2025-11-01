@@ -173,7 +173,7 @@ class CaseRunLogsSerializers(BaseSerializer):
     case_type = serializers.SerializerMethodField()
     case_module = serializers.CharField(source='case.module.name', read_only=True)
     case_plant = serializers.CharField(source='case.module.plant.name', read_only=True)
-    case_name = serializers.CharField(source='case.name', read_only=True)
+    # case_name = serializers.CharField(source='case.name', read_only=True)
     env_name = serializers.CharField(source='env.name', read_only=True)
     tag_name = TagNameSerializer(many=True, read_only=True, source='case.tag')
 
