@@ -172,8 +172,8 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
                 module_obj = ServiceModule.objects.create(name=module_name, project=service_obj.project,
                                                           service=service_obj, parent=None, create_by=user_obj,
                                                           update_by=user_obj)
-            api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], extract=[], check=[],
-                                       params=[], json=[], response=[], data=[], create_by=user_obj, update_by=user_obj)
+            api_model_map: dict = dict(module=module_obj, service=service_obj, headers=[], params=[], json=[],
+                                       response=[], data=[], create_by=user_obj, update_by=user_obj)
             api_model_map['url'] = uri + path_key
             api_model_map['method'] = method_key.upper()
             api_model_map['name'] = method_value.get('summary', '')
@@ -191,8 +191,20 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
 
             # 处理接口请求体参数
             if request_body:
-                body_params = request_body.get('content').get('application/json').get('schema').get('$ref')
-                deal_body_data(export_obj, api_model_map, body_params, many=many)
+                content = request_body.get('content')
+                if content.get('application/json'):
+                    body_params = content.get('application/json').get('schema').get('$ref')
+                    request_body_type = 'json'
+                elif content.get('multipart/form-data'):
+                    body_params = content.get('multipart/form-data').get('schema').get('$ref')
+                    request_body_type = 'data'
+                    api_model_map['body_type'] = Api.BodyType.Data
+                else:
+                    raise ValueError('需要更新代码')
+                try:
+                    deal_body_data(export_obj, api_model_map, body_params, many=many, body_type=request_body_type)
+                except RecursionError:
+                    pass
 
             # 处理响应体参数
             if responses:
@@ -204,7 +216,10 @@ def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_i
                         responses_params = responses_params[0]
                     else:
                         continue
-                    deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type, many=many)
+                    try:
+                        deal_body_data(export_obj, api_model_map, responses_params, body_type=body_type, many=many)
+                    except RecursionError:
+                        pass
 
             api_query = Api.objects.filter(service=service_obj, method=api_model_map['method'],
                                            url=api_model_map['url'], is_delete=False)
@@ -222,8 +237,8 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
         parent_type = body_obj.get('type')
         for body_name, body_map in body_obj[properties].items():
             unique_id = str(uuid.uuid4())
-            params_type = _deal_type(body_map.get('type'))
-            if body_type == 'json':
+            params_type = 'string' if body_type == 'data' else _deal_type(body_map.get('type'))
+            if body_type == 'json' or body_type == 'data':
                 value = body_map.get('example', '')
                 is_required = True if body_name in body_obj.get('required', '') else False
                 explain = body_map.get('description', '')
@@ -284,7 +299,7 @@ def import_api(request: Request):
     # module = request.data.get('module')
     user_id = request.user.id
     if export_type == ImportApiType.OpenApiJson:
-        create_api_by_open_api_json.delay(export_obj, uri, service, user_id, 'paths')
+        create_api_by_open_api_json(export_obj, uri, service, user_id, 'paths')
     return Response(data='成功', status=200)
 
 
