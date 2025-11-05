@@ -288,7 +288,10 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
     report_id: 单个用例执行不会生成report_id=0
     """
     case = Case.objects.all().get(id=case_id)
-    case_data = case.data['value'] if case.data['value'] else [{}]
+    if case.data and 'value' in case.data and case.data['value']:
+        case_data = case.data['value']
+    else:
+        case_data = [{}]
     for index, one_case_data in enumerate(case_data):
         run_start_time = time.time()
         # 管理不同微服务的接口Session和浏览器Driver对象
