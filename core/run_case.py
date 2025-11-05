@@ -484,8 +484,8 @@ def count_report_info(case_obj, report_obj: Report):
     case_module_name = case_obj.module.name
     module_id = case_obj.module.id
     plant_module = case_plant_name + '_' + case_module_name
-    module_filter_obj = {'text': plant_module, 'value': plant_module}
-    plant_filter_obj = {'text': case_plant_name, 'value': case_plant_name}
+    module_filter_obj = {'text': plant_module, 'value': module_id}
+    plant_filter_obj = {'text': case_plant_name, 'value': case_obj.module.plant.id}
     if module_filter_obj not in report_obj.detail['module_filter']:
         report_obj.detail['module_filter'].append(module_filter_obj)
 
@@ -505,7 +505,7 @@ def count_report_info(case_obj, report_obj: Report):
 
     case_tags = case_obj.tag.all()
     for tag_obj in case_tags:
-        tag_filter_obj = {'text': tag_obj.name, 'value': tag_obj.name}
+        tag_filter_obj = {'text': tag_obj.name, 'value': tag_obj.id}
         if tag_filter_obj not in report_obj.detail['tag_filter']:
             report_obj.detail['tag_filter'].append(tag_filter_obj)
 
