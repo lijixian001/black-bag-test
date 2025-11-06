@@ -21,7 +21,7 @@ class Case(BaseModel):
         PerformerTest = 2, '性能用例'
         FactoryTest = 3, '造数用例'
 
-    name = models.CharField(verbose_name='用例名称', max_length=20)
+    name = models.CharField(verbose_name='用例名称', max_length=20, unique=True, error_messages={'unique': '用例名称不能重复'})
     type = models.JSONField(verbose_name='用例类型', default=list)
     tag = models.ManyToManyField('Tag', help_text='标签')
     is_data_factory = models.BooleanField(default=False, help_text='是否可作为数据工厂', verbose_name='是否可作为数据工厂')
@@ -29,7 +29,7 @@ class Case(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     params = models.JSONField(verbose_name='用例全局变量设置', default=list)
-    data = models.JSONField(verbose_name='测试数据集合', default={'name': ['params_1'], 'value': []})
+    data = models.JSONField(verbose_name='测试数据集合', default={'name': ['params_1'], 'value': []}, blank=True)
     step = models.ManyToManyField('Step', help_text='步骤信息', through='CaseSteps')
     recent_test_result = models.IntegerField(verbose_name='用例执行结果', default=CaseResult.NoRUN,
                                              choices=CaseResult.choices, blank=True)

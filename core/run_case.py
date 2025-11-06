@@ -369,8 +369,11 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         case.save()
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
-        if report_id and is_async and case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
-            self.retry(countdown=3, max_retries=rerun_times)
+        if report_id:
+            get_all_type_case_number(report_obj)
+            count_report_info(case, report_obj)
+            if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
+                self.retry(countdown=3, max_retries=rerun_times)
 
 
 def get_run_step_data(case):
@@ -521,6 +524,7 @@ def count_report_info(case_obj, report_obj: Report):
                                                                                   **fail_case_filter)
         report_obj.detail['tag'][tag_obj.id]['error_number'] = get_tag_case_number(report_obj, tag_obj.id,
                                                                                    **error_case_filter)
+    report_obj.save()
 
 
 def update_env_params_info(env_id, params_name, params_value):
@@ -573,26 +577,19 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
 
         group_result = group(task_set).apply_async()
 
-        while not group_result.ready():
-            time.sleep(5)  # 每隔 5 秒检查一次
-            get_all_type_case_number(report_obj)
-
-        get_all_type_case_number(report_obj)
-        for case_id in cases:
-            case_obj = Case.objects.get(id=case_id)
-            count_report_info(case_obj, report_obj)
-        else:
-            report_obj.save()
+        # while not group_result.ready():
+        #     time.sleep(5)  # 每隔 5 秒检查一次
+        #     get_all_type_case_number(report_obj)
+        #
+        # get_all_type_case_number(report_obj)
+        # for case_id in cases:
+        #     case_obj = Case.objects.get(id=case_id)
+        #     count_report_info(case_obj, report_obj)
+        # report_obj.save()
     else:
         for case_id in cases:
             run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, web_executor_id=web_executor_id,
                          app_executor_id=app_executor_id, report_id=report_obj.id, rerun_times=suite_obj.rerun_times)
-            get_all_type_case_number(report_obj)
-            case_obj = Case.objects.get(id=case_id)
-            count_report_info(case_obj, report_obj)
-
-        else:
-            report_obj.save()
 
 
 def end_run_push_msg(env_obj, report_obj):
