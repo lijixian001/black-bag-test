@@ -431,7 +431,6 @@ def get_all_type_case_number(report_obj):
     report_obj.success_case_number = get_case_number(report_obj, **success_case_filter)
     report_obj.fail_case_number = get_case_number(report_obj, **fail_case_filter)
     report_obj.error_case_number = get_case_number(report_obj, **error_case_filter)
-    report_obj.all_case_number = report_obj.success_case_number + report_obj.fail_case_number + report_obj.error_case_number
     report_obj.save()
 
 
@@ -542,7 +541,8 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async):
     run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
-    report_obj = Report.objects.create(name=report_name, all_case_number=len(cases), project=suite_obj.project,
+    all_case_num = get_all_case_num(cases)
+    report_obj = Report.objects.create(name=report_name, all_case_number=all_case_num, project=suite_obj.project,
                                        create_by_id=user_id, update_by_id=user_id, env=env_obj,
                                        suite=suite_obj,
                                        detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
@@ -551,6 +551,16 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async):
     if suite_obj.push_msg:
         end_run_push_msg(env_obj, report_obj)
 
+
+def get_all_case_num(cases):
+    all_case_num = 0
+    for case_id in cases:
+        case_obj = Case.objects.get(id=case_id)
+        if case_obj.data and case_obj.data.get('value'):
+            all_case_num = all_case_num + len(case_obj.data.get('value'))
+        else:
+            all_case_num = all_case_num + 1
+    return all_case_num
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
     web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
@@ -565,7 +575,7 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
 
         while not group_result.ready():
             time.sleep(5)  # 每隔 5 秒检查一次
-            # get_all_type_case_number(report_obj)
+            get_all_type_case_number(report_obj)
 
         get_all_type_case_number(report_obj)
         for case_id in cases:
