@@ -29,7 +29,7 @@ class Case(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     params = models.JSONField(verbose_name='用例全局变量设置', default=list)
-    data = models.JSONField(verbose_name='测试数据集合', default={'name': ['params_1'], 'value': []}, blank=True)
+    data = models.JSONField(verbose_name='测试数据集合', default={'name': ['params_1'], 'value': []}, blank=True, null=True)
     step = models.ManyToManyField('Step', help_text='步骤信息', through='CaseSteps')
     recent_test_result = models.IntegerField(verbose_name='用例执行结果', default=CaseResult.NoRUN,
                                              choices=CaseResult.choices, blank=True)
