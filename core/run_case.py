@@ -588,9 +588,8 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
         # report_obj.save()
     else:
         for case_id in cases:
-            run_one_case.apply(kwargs={'env_id': env_id, 'case_id': case_id, 'user_id': user_id,
-                                       'web_executor_id': 'web_executor_id', 'app_executor_id': app_executor_id,
-                                       'report_id': report_obj.id, 'rerun_times': suite_obj.rerun_times})
+            run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, web_executor_id=web_executor_id,
+                         app_executor_id=app_executor_id, report_id=report_obj.id, rerun_times=suite_obj.rerun_times)
 
 
 def end_run_push_msg(env_obj, report_obj):
