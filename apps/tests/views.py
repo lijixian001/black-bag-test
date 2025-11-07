@@ -1,6 +1,8 @@
 import copy
 import os
 from django.http import StreamingHttpResponse
+from django.db import IntegrityError
+from rest_framework import status
 from core.locust.locust_model import start_system_standalone_locust_headless_programmatically
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view
@@ -62,7 +64,10 @@ class CaseViewSet(BaseModelViewSet):
 
     def create(self, request, *args, **kwargs):
         is_performance = request.data.get('is_performance')
-        response = super(CaseViewSet, self).create(request, *args, **kwargs)
+        try:
+            response = super(CaseViewSet, self).create(request, *args, **kwargs)
+        except IntegrityError:
+            return Response({'name': '用例名称不能重复'}, status=status.HTTP_400_BAD_REQUEST)
         if is_performance:
             pass
         return response
