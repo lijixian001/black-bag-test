@@ -64,7 +64,7 @@ class StepSerializer(BaseSerializer):
 
 
 class CaseSerializer(BaseSerializer):
-    name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空", 'unique': "用例名称不能重复" })
+    name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空", 'unique': "用例名称不能重复"})
     params = serializers.JSONField(required=False)
     # tag = serializers.CharField(many=True, read_only=True, source='tag')
     module_name = serializers.CharField(source='module.name', read_only=True)
@@ -85,8 +85,16 @@ class CaseSerializer(BaseSerializer):
 
     def validate(self, attrs):
         case_type = attrs.get('type')
+        case_name = attrs.get('type')
+        case_set = Case.objects.filter(name=case_name)
         if not case_type:
             raise ValidationError('用例类型不能为空')
+        if self.instance:
+            if case_set.exists() and case_set[0].id != self.instance.id:
+                raise ValidationError('用例名称不能重复')
+        else:
+            if case_set.exists():
+                raise ValidationError('用例名称不能重复')
         return attrs
 
     # def get_type_name(self, obj):

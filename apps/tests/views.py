@@ -64,10 +64,7 @@ class CaseViewSet(BaseModelViewSet):
 
     def create(self, request, *args, **kwargs):
         is_performance = request.data.get('is_performance')
-        try:
-            response = super(CaseViewSet, self).create(request, *args, **kwargs)
-        except IntegrityError:
-            return Response({'name': '用例名称不能重复'}, status=status.HTTP_400_BAD_REQUEST)
+        response = super(CaseViewSet, self).create(request, *args, **kwargs)
         if is_performance:
             pass
         return response
