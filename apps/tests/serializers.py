@@ -64,7 +64,7 @@ class StepSerializer(BaseSerializer):
 
 
 class CaseSerializer(BaseSerializer):
-    name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空"})
+    name = serializers.CharField(allow_blank=False, error_messages={'blank': "用例名称不能为空", 'unique': "用例名称不能重复" })
     params = serializers.JSONField(required=False)
     # tag = serializers.CharField(many=True, read_only=True, source='tag')
     module_name = serializers.CharField(source='module.name', read_only=True)
