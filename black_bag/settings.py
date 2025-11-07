@@ -217,7 +217,7 @@ LOGGING = {
             'encoding': 'utf-8',  # 设置默认编码
         },  # 输出警告日志
         'celery': {
-            'level': 'INFO',
+            'level': 'DEBUG',
             'class': 'logging.handlers.RotatingFileHandler',
             'filename': os.path.join(log_path, 'celery-{}.log'.format(time.strftime('%Y-%m-%d'))),
             'maxBytes': 1024 * 1024 * 5,
