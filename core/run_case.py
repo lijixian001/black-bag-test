@@ -2,6 +2,7 @@ import time
 import json
 import re
 import traceback
+import math
 from typing import List, Callable
 from django.db.models import F, Value, CharField
 from django.db.models.functions import Concat
@@ -33,7 +34,7 @@ from core.step.run_appium import run_step_appium
 from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
-from celery import shared_task, group
+from celery import shared_task, group, chunks
 from functools import partial
 from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog
@@ -341,10 +342,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
 
         # 根据用例ID获取用例步骤
         steps = get_run_step_data(case)
-        print(len(steps), 'data')
         steps = build_tree(steps)
-        with open('a.json', 'w', encoding='utf-8') as f:
-            json.dump(steps, f, ensure_ascii=True, indent=4)
 
         for step in steps:
             try:
@@ -575,7 +573,10 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
                                    app_executor_id=app_executor_id, report_id=report_obj.id,
                                    rerun_times=suite_obj.rerun_times, is_async=True) for case_id in cases]
 
-        group_result = group(task_set).apply_async()
+        group_count = 4
+        group_size = math.ceil(len(task_set) / group_count)  # 34
+
+        chunk_result = chunks(task_set, group_size)()
 
         # while not group_result.ready():
         #     time.sleep(5)  # 每隔 5 秒检查一次
