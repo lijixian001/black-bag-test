@@ -575,24 +575,28 @@ def split_list_by_groups_itertools(lst, n):
     return groups
 
 @shared_task
-def group_run(env_id, user_id, report_obj, suite_obj, cases, is_async):
-    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
-    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
+def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, is_async):
     for case_id in cases:
         run_one_case.apply(kwargs={'env_id': env_id, 'case_id': case_id, 'user_id': user_id,
                                    'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
-                                   'report_id': report_obj.id, 'rerun_times': suite_obj.rerun_times,
+                                   'report_id': report_id, 'rerun_times': rerun_times,
                                    'is_async': is_async})
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
+    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
+    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
+    rerun_times = suite_obj.rerun_times
+    report_id = report_obj.id
     if is_async:
         group_size = 4
         all_group_cases = split_list_by_groups_itertools(cases, group_size)
-        task_set = [group_run.s(group_cases) for group_cases in all_group_cases]
+        task_set = [group_run.s(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
+                                app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
+                                rerun_times=rerun_times, is_async=True) for group_cases in all_group_cases]
         group(task_set).apply_async()
 
     else:
-       group_run(env_id, user_id, report_obj, suite_obj, cases, is_async)
+       group_run(env_id, user_id, report_obj, cases, web_executor_id, app_executor_id, rerun_times, is_async)
 
 
 def end_run_push_msg(env_obj, report_obj):
