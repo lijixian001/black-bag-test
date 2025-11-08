@@ -564,36 +564,36 @@ def get_all_case_num(cases):
             all_case_num = all_case_num + 1
     return all_case_num
 
+
+def split_list_by_groups_itertools(lst, n):
+    """使用轮询方式分配元素到各组"""
+    groups = [[] for _ in range(n)]
+
+    for i, item in enumerate(lst):
+        groups[i % n].append(item)
+
+    return groups
+
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
-    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
-    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
-    if is_async:
-        params_set = [(env_id, case_id, user_id, web_executor_id, app_executor_id, report_obj.id,
-                       suite_obj.rerun_times, True) for case_id in cases]
 
-        group_count = 4
-        group_size = (len(params_set) + group_count - 1) // group_count
-
-        run_one_case.chunks(params_set, group_size).apply_async()
-
-        # while not group_result.ready():
-        #     time.sleep(5)  # 每隔 5 秒检查一次
-        #     get_all_type_case_number(report_obj)
-        #
-        # get_all_type_case_number(report_obj)
-        # for case_id in cases:
-        #     case_obj = Case.objects.get(id=case_id)
-        #     count_report_info(case_obj, report_obj)
-        # report_obj.save()
-    else:
-        for case_id in cases:
+    @shared_task()
+    def group_run(group_cases):
+        for case_id in group_cases:
             run_one_case.apply(kwargs={'env_id': env_id, 'case_id': case_id, 'user_id': user_id,
-                                       'web_executor_id': 'web_executor_id', 'app_executor_id': app_executor_id,
+                                       'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
                                        'report_id': report_obj.id, 'rerun_times': suite_obj.rerun_times,
                                        'is_async': False})
 
-            # run_one_case(env_id=env_id, case_id=case_id, user_id=user_id, web_executor_id=web_executor_id,
-            #              app_executor_id=app_executor_id, report_id=report_obj.id, rerun_times=suite_obj.rerun_times)
+    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
+    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
+    if is_async:
+        group_size = 4
+        all_group_cases = split_list_by_groups_itertools(cases, group_size)
+        task_set = [group_run.s(group_cases) for group_cases in all_group_cases]
+        group(task_set).apply_async()
+
+    else:
+       group_run(cases)
 
 
 def end_run_push_msg(env_obj, report_obj):
