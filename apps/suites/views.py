@@ -39,9 +39,10 @@ def run_suite_case(request: Request):
     env_id = request.data.get('env_id')
     suite_id = request.data.get('suite_id')
     is_async = request.data.get('is_async')
+    count = request.data.get('count')
     report_name = request.data.get('title')
     # if is_async:
-    run_suite.delay(env_id, suite_id, request.user.id, report_name, is_async)
+    run_suite.delay(env_id, suite_id, request.user.id, report_name, is_async, count)
     # else:
     # run_suite(env_id, suite_id, request.user.id, report_name, is_async)
     return Response(data='执行完成', status=200)

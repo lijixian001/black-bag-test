@@ -537,7 +537,7 @@ def run_env_script(script, update_env_params_info, sys_function):
 
 
 @shared_task
-def run_suite(env_id, suite_id, user_id, report_name, is_async):
+def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
     env_obj = Env.objects.all().get(id=env_id)
     run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
     run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
@@ -549,7 +549,7 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async):
                                        suite=suite_obj,
                                        detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
                                                'module': {}, 'tag': {}})
-    run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async)
+    run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count)
     if suite_obj.push_msg:
         end_run_push_msg(env_obj, report_obj)
 
@@ -582,21 +582,20 @@ def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_i
                                    'report_id': report_id, 'rerun_times': rerun_times,
                                    'is_async': is_async})
 
-def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
+def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count):
     web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
     app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
     rerun_times = suite_obj.rerun_times
     report_id = report_obj.id
     if is_async:
-        group_size = 4
-        all_group_cases = split_list_by_groups_itertools(cases, group_size)
+        all_group_cases = split_list_by_groups_itertools(cases, count)
         task_set = [group_run.s(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
                                 app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
                                 rerun_times=rerun_times, is_async=True) for group_cases in all_group_cases]
         group(task_set).apply_async()
 
     else:
-       group_run(env_id, user_id, report_obj, cases, web_executor_id, app_executor_id, rerun_times, is_async)
+       group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, is_async)
 
 
 def end_run_push_msg(env_obj, report_obj):
