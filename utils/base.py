@@ -1,5 +1,8 @@
 from django.db import models
+from rest_framework.response import Response
+from collections import OrderedDict
 from django_filters import BaseInFilter, NumberFilter
+from rest_framework.exceptions import NotFound
 from django.contrib.auth.models import AnonymousUser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
@@ -58,6 +61,27 @@ class BasePageNumberPagination(PageNumberPagination):
     page_size_query_param = 'size'
     page_query_param = 'page'
 
+    def get_paginated_response(self, data):
+        # 无效页面或超出范围时返回空列表
+        if not data:
+            return Response(OrderedDict([
+                ('count', 0),
+                ('results', [])
+            ]))
+
+        return Response(OrderedDict([
+            ('count', self.page.paginator.count),
+            ('next', self.get_next_link()),
+            ('previous', self.get_previous_link()),
+            ('results', data)
+        ]))
+
+    def paginate_queryset(self, queryset, request, view=None):
+        """重写分页方法，处理无效页面"""
+        try:
+            return super().paginate_queryset(queryset, request, view)
+        except NotFound:
+            return []
 
 class CustomRender(JSONRenderer):
 
