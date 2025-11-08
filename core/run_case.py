@@ -34,7 +34,8 @@ from core.step.run_appium import run_step_appium
 from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
-from celery import shared_task, group, chunks
+from celery.canvas import chunks
+from celery import shared_task, group
 from functools import partial
 from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog
