@@ -27,6 +27,9 @@
 #  exit 1
 #fi
 
+pkill -f "celery" || true
+sleep 2
+
 # 创建用户/角色/权限
 echo "from create_super_user import permissions, create_permissions, create_role, create_super_user; create_super_user();" | python manage.py shell > /dev/null
 
