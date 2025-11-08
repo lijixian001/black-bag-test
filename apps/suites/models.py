@@ -34,6 +34,7 @@ class CrontabTask(BaseModel):
     enabled = models.BooleanField(default=True, verbose_name='启用', help_text='是否启用')
     periodic_task = models.OneToOneField(PeriodicTask, on_delete=models.PROTECT, null=True, blank=True)
     is_async = models.BooleanField(default=False, help_text='是否并发执行', verbose_name='是否并发执行')
+    count = models.IntegerField(verbose_name='并发数', default=1)
 
     class Meta:
         db_table = 'tb_crontab_task'
