@@ -10,14 +10,14 @@ from utils.base import BaseModel
 class User(AbstractUser, BaseModel):
     email = models.EmailField(help_text='邮箱', unique=True)
     role = models.ForeignKey('Role', help_text='所属角色', on_delete=models.DO_NOTHING)
-    menu_background_color = models.CharField('左侧菜单背景颜色', max_length=25, default='rgba(10, 36, 62, 0.95)')
-    menu_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(195, 224, 11, 1)')
-    active_text_color = models.CharField('左侧菜单高亮颜色', max_length=25, default='rgba(241, 124, 15, 1)')
-    tag_background_color = models.CharField('顶部背景颜色', max_length=25, default='rgba(68, 87, 89, 1)')
-    el_tag_background_color = models.CharField('标签背景颜色', max_length=25, default='rgba(68, 87, 89, 1)')
-    tag_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(228, 211, 20, 1)')
-    height_tag_background_color = models.CharField('高亮标签背景颜色', max_length=25, default='rgba(93, 114, 162, 1)')
-    body_background_color = models.CharField('主部背景颜色', max_length=25, default='rgba(231, 240, 241, 1)')
+    menu_background_color = models.CharField('左侧菜单背景颜色', max_length=25, default='rgba(33, 37, 41, 1)')
+    menu_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(255, 255, 255, 0.85)')
+    active_text_color = models.CharField('左侧菜单高亮颜色', max_length=25, default='rgba(0, 123, 255, 1)')
+    tag_background_color = models.CharField('顶部背景颜色', max_length=25, default='rgba(33, 37, 41, 1)')
+    el_tag_background_color = models.CharField('标签背景颜色', max_length=25, default='rgba(52, 58, 64, 1)')
+    tag_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(255, 255, 255, 1)')
+    height_tag_background_color = models.CharField('高亮标签背景颜色', max_length=25, default='rgba(15, 77, 142, 1)')
+    body_background_color = models.CharField('主部背景颜色', max_length=25, default='rgba(255, 255, 255, 1)')
 
     class Meta:
         db_table = 'tb_user'

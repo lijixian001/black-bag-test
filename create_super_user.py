@@ -120,14 +120,14 @@ permissions = [
                 'parent': 1,
             },
             {
-                'name': 'selenium关键字',
+                'name': 'Selenium',
                 'level': 2,
                 'path': '/common/selenium',
                 'icon': 'Key',
                 'parent': 1,
             },
             {
-                'name': 'appium关键字',
+                'name': 'Appium',
                 'level': 2,
                 'path': '/common/appium',
                 'icon': 'Cellphone',
