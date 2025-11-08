@@ -34,7 +34,6 @@ from core.step.run_appium import run_step_appium
 from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
-from celery.canvas import chunks
 from celery import shared_task, group
 from functools import partial
 from apps.suites.models import Suite
@@ -569,15 +568,13 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
     web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
     app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
     if is_async:
-        task_set = [run_one_case.s(env_id=env_id, case_id=case_id, user_id=user_id,
-                                   web_executor_id=web_executor_id,
-                                   app_executor_id=app_executor_id, report_id=report_obj.id,
-                                   rerun_times=suite_obj.rerun_times, is_async=True) for case_id in cases]
+        params_set = [(env_id, case_id, user_id, web_executor_id, app_executor_id, report_obj.id,
+                       suite_obj.rerun_times, True) for case_id in cases]
 
         group_count = 4
-        group_size = (len(task_set) + group_count - 1) // group_count
+        group_size = (len(params_set) + group_count - 1) // group_count
 
-        chunk_result = chunks(task_set, group_size).apply_async()
+        run_one_case.chunks(params_set, group_size).apply_async()
 
         # while not group_result.ready():
         #     time.sleep(5)  # 每隔 5 秒检查一次
