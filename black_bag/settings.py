@@ -292,4 +292,6 @@ CELERY_TASK_RESULT_EXPIRES = 60 * 60 * 24
 
 CELERY_TIMEZONE = TIME_ZONE
 
+CELERY_WORKER_CONCURRENCY = 4  # 并发数
+
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
