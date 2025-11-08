@@ -574,9 +574,9 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async):
                                    rerun_times=suite_obj.rerun_times, is_async=True) for case_id in cases]
 
         group_count = 4
-        group_size = math.ceil(len(task_set) / group_count)  # 34
+        group_size = (len(task_set) + group_count - 1) // group_count
 
-        chunk_result = chunks(task_set, group_size)()
+        chunk_result = chunks(task_set, group_size).apply_async()
 
         # while not group_result.ready():
         #     time.sleep(5)  # 每隔 5 秒检查一次
