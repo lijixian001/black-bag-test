@@ -233,6 +233,13 @@ permissions = [
         'parent': 0,
         'children': [
             {
+                'name': '日志列表',
+                'level': 2,
+                'path': '/report/log',
+                'icon': 'VideoCameraFilled',
+                'parent': 1
+            },
+            {
                 'name': '功能报告',
                 'level': 2,
                 'path': '/report/list',

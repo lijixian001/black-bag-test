@@ -46,4 +46,4 @@ class CaseRunLogsFilter(rest_framework.FilterSet):
 
     class Meta:
         model = CaseRunLog
-        fields = ['id', 'case', 'report', 'is_data_factory', 'result', 'module', 'plant', 'tag']
+        fields = ['id', 'case', 'report', 'is_data_factory', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name']
