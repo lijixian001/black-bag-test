@@ -193,21 +193,19 @@ def get_suite_cases(suite_obj):
 
 def get_case_number(report_obj, **kwargs):
     # CaseRunLog.objects.filter(report=report_obj, **kwargs).values_list('case', 'case_name').distinct().count()
-    return len(set(CaseRunLog.objects.filter(report=report_obj, **kwargs).values_list('case_name', flat=True)))
+    return CaseRunLog.objects.filter(report=report_obj, **kwargs).values_list('case_id', 'case_name').distinct().count()
 
 
 def get_module_case_number(report_obj, module_id, **kwargs):
     # CaseRunLog.objects.filter(report=report_obj,
     #                           case__module=module_id, **kwargs).values_list('case', 'case_name').distinct().count()
-    return len(set(CaseRunLog.objects.filter(report=report_obj, case__module=module_id,
-                                             **kwargs).values_list('case_name', flat=True)))
+    return CaseRunLog.objects.filter(report=report_obj, case__module=module_id, **kwargs).values_list('case_id', 'case_name').distinct().count()
 
 
 def get_tag_case_number(report_obj, tag_id, **kwargs):
     # CaseRunLog.objects.filter(report=report_obj,
     #                           case__tag=tag_id, **kwargs).values_list('case', 'case_name').distinct().count()
-    return len(set(CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id,
-                                             **kwargs).values_list('case_name', flat=True)))
+    return CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id, **kwargs).values_list('case_id', 'case_name').distinct().count()
 
 
 step_type_map = {
