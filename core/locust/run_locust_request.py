@@ -91,7 +91,7 @@ class ApiModel:
         self.check = step['check']
 
 
-def run_step_request(locust_client_mng, step, case_params, run_times):
+def run_step_request(locust_client_mng, step, case_params, run_times, res_size=0):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     api_request: ApiModel = ApiModel(url=step['api_uri'], method=step['api_method'], step=step, case_params=case_params)
@@ -111,7 +111,7 @@ def run_step_request(locust_client_mng, step, case_params, run_times):
     params = case_params.stepResponse[f'{step_id}']['apiRequestParams']
     headers = case_params.stepResponse[f'{step_id}']['apiRequestHeaders']
 
-    def _tear_down():
+    def _tear_down(_api_response):
         try:
             response_body = api_response.json()
         except requests.exceptions.JSONDecodeError:
@@ -131,23 +131,25 @@ def run_step_request(locust_client_mng, step, case_params, run_times):
 
         # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
         loop_assert_by_check_list(api_response, api_request.check, case_params)
+        return len(_api_response.content or b'')
 
     if step['body_type'] == 1:
         with locust_client_mng.session_manager[api_request.host].\
                 request(url=url, method=method, json=body, params=params, headers=headers, verify=False,
                         timeout=step['timeout'], catch_response=True) as api_response:
-            _tear_down()
+            res_size = _tear_down(api_response)
 
     elif api_request.file:
         with locust_client_mng.session_manager[api_request.host].\
                 request(url=url, method=method, data=body, params=params, headers=headers, files=api_request.file,
                         verify=False, timeout=step['timeout'], catch_response=True) as api_response:
-            _tear_down()
+            res_size = _tear_down(api_response)
     else:
         with locust_client_mng.session_manager[api_request.host].\
                 request(url=url, method=method, data=body, params=params, headers=headers, verify=False,
                         timeout=step['timeout'], catch_response=True) as api_response:
-            _tear_down()
+            res_size = _tear_down(api_response)
+    return res_size
 
 
 def extract_response_set_params(response_body, api_response, case_params: CaseParams, step):

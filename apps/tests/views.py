@@ -321,6 +321,7 @@ def locust_run(request: Request):
     users_per_second = request.data.get('users_per_second')
     concurrent_users = request.data.get('concurrent_users')
     durations = request.data.get('durations')
+    # run_locust_standalone(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users)
     run_locust_standalone.delay(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users)
     return Response(data='成功', status=200)
 
@@ -329,6 +330,7 @@ def locust_run(request: Request):
 def run_locust_standalone(case_id, env_id, user_id, run_times, rate, user_num):
     case = Case.objects.all().get(id=case_id)
     steps, host_set = get_run_step_data(case, env_id=env_id, user_id=user_id)
+    steps = build_tree(steps)
     host_list = list(host_set)
     test_host = host_list[0]
     env_params = get_env_params_by_env_id(env_id=env_id)
@@ -670,7 +672,8 @@ def get_run_step_data(case, env_id, user_id):
 
         host, step['api_uri'] = get_api_host(step['api_uri'], env_id, step['api_service'], step['plant'],
                                              case_step_obj.step_index)
-        host_set.add(host)
+        if host:
+            host_set.add(host)
         step['plant_headers'] = env_headers_query[0].value if env_headers_query else []
         step_map.update(step)
         case_data['step'].append(step_map)
@@ -697,6 +700,8 @@ def get_api_host(uri, env_id, service, plant, step_index, local_host='127.0.0.1'
             elif method == '精准匹配' and uri == rule:
                 return host, host + uri
         return local_host, local_host + uri
+    else:
+        return None, None
 
 
 def build_tree(data, id_key='case_step_id', parent_key='parent_id', children_key='children'):

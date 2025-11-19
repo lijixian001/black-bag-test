@@ -92,6 +92,7 @@ class ControlType:
     IF = '1'     # IF 条件控制器
     FOR = '2'     # 循环控制器
     WHILE = '3'   # While 条件控制器
+    TRANSACTION = '4'  # 事务控制器
 
 
 success_case_filter = {
@@ -268,6 +269,9 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
                     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '退出一直循环执行'),
                                                            'value': '超过最大循环次数'})
                     break
+        elif step['keyword'] == ControlType.TRANSACTION:
+            for children_step in step['children']:
+                run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, run_times)
 
     else:
         # 获取步骤类型

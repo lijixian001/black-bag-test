@@ -220,7 +220,7 @@ class UserModel(HttpUser):
 
     @task
     def run_locust(self):
-        run_locust_case(self.environment.steps, self.locust_client_mng, self.environment.env_params)
+        run_locust_case(self, self.environment.steps, self.locust_client_mng, self.environment.env_params)
 
 
 def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port):
