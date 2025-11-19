@@ -121,6 +121,8 @@ class EnvPlantFilter(rest_framework.FilterSet):
 
 class ModuleFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
+    id = rest_framework.BaseInFilter(lookup_expr='in')
+
 
     class Meta:
         model = Module
@@ -129,6 +131,8 @@ class ModuleFilter(rest_framework.FilterSet):
 
 class ServiceModuleFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
+    id = rest_framework.BaseInFilter(lookup_expr='in')
+
 
     class Meta:
         model = ServiceModule
