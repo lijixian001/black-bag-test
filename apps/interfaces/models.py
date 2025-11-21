@@ -8,6 +8,20 @@ class Api(BaseModel):
         Json = 1, 'JSON'
         Data = 2, 'Form-data'
 
+    # 已发布 设计中 待确定 开发 对接 测试 完成 异常 维护 废弃
+    class ApiStatus(models.IntegerChoices):
+        StatusOne = 1, '已发布'
+        StatusTwo = 2, '设计中'
+        StatusThree = 3, '待确定'
+        StatusFour = 4, '开发'
+        StatusFive = 5, '对接'
+        StatusSix = 6, '测试'
+        StatusSeven = 7, '完成'
+        StatusEight = 8, '异常'
+        StatusNine = 9, '维护'
+        StatusTen = 10, '废弃'
+
+    status = models.IntegerField(verbose_name='接口状态', default=ApiStatus.StatusOne, choices=ApiStatus.choices)
     service = models.ForeignKey('envs.Service', verbose_name='所属服务', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.ServiceModule', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='接口名称', max_length=50)

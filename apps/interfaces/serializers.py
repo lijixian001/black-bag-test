@@ -11,6 +11,7 @@ class ApiSerializers(BaseSerializer):
     module_name = serializers.CharField(source='module.name', read_only=True)
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     service_name = serializers.CharField(source='service.name', read_only=True)
+    status_name = serializers.CharField(source='get_status_display', read_only=True)
     case_info = serializers.SerializerMethodField()
 
     class Meta:

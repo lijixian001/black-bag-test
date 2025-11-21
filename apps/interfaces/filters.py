@@ -13,7 +13,7 @@ class ApiFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Api
-        fields = ['name', 'project', 'url', 'method', 'service', 'module', 'create_by', 'update_by', 'is_autoed']
+        fields = ['name', 'project', 'url', 'method', 'service', 'module', 'create_by', 'update_by', 'is_autoed', 'status']
 
     def filter_is_autoed(self, queryset, name, value):
         """
