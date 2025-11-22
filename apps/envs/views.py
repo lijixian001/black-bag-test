@@ -1,4 +1,5 @@
 from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from utils.base import BasePageNumberPagination
@@ -160,6 +161,24 @@ class ModuleViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = ModuleFilter
+
+    def destroy(self, request, *args, **kwargs):
+        """
+        重写删除方法，添加权限检查
+        """
+        instance = self.get_object()
+        if Module.objects.filter(is_delete=False, parent=instance.id).exists():
+            return Response(
+                {"msg": ['该模块下存在子模块不能删除']},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if Case.objects.filter(is_delete=False, module=instance.id).exists():
+            return Response(
+                {"msg": ['该模块下存在用例不能删除']},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return super().destroy(self, request, *args, **kwargs)
 
 
 class ServiceModuleViewSet(BaseModelViewSet):
