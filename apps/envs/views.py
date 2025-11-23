@@ -21,6 +21,7 @@ from apps.envs.models import (
     EnvAppExecutor,
     ServiceModule
 )
+from apps.interfaces.models import Api
 from apps.tests.models import Case
 from apps.elements.models import Element
 from apps.envs.serializers import (
@@ -188,6 +189,24 @@ class ServiceModuleViewSet(BaseModelViewSet):
     pagination_class = BasePageNumberPagination
     filterset_class = ServiceModuleFilter
 
+    def destroy(self, request, *args, **kwargs):
+        """
+        重写删除方法，添加权限检查
+        """
+        instance = self.get_object()
+        if ServiceModule.objects.filter(is_delete=False, parent=instance.id).exists():
+            return Response(
+                {"msg": ['该模块下存在子模块不能删除']},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if Api.objects.filter(is_delete=False, module=instance.id).exists():
+            return Response(
+                {"msg": ['该模块下存在接口不能删除']},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return super().destroy(self, request, *args, **kwargs)
+
 
 class PageViewSet(BaseModelViewSet):
     serializer_class = PageSerializers
@@ -237,9 +256,9 @@ def get_service_children(plant_id, module_id):
     children = ServiceModule.objects.all().filter(is_delete=False, service=plant_id, parent_id=module_id).values()
     for child in children:
         if child.get('children'):
-            child['children'].extend(get_children(plant_id, child['id']))
+            child['children'].extend(get_service_children(plant_id, child['id']))
         else:
-            child['children'] = get_children(plant_id, child['id'])
+            child['children'] = get_service_children(plant_id, child['id'])
     return children
 
 
