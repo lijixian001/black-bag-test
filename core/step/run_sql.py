@@ -49,8 +49,12 @@ class RedisClient(SQLClient):
     def __init__(self, host: str, port: int, database: str, user: str, password: str):
         self.sql_connect = redis.Redis(host=host, port=port, password=password, db=int(database), decode_responses=True)
 
+
     def get(self, key):
         return  json.loads(self.sql_connect.get(key))
+
+    def delete(self, key):
+        return self.sql_connect.delete(key)
 
     def close(self):
        pass
@@ -60,6 +64,7 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     database_id : int = step['database_name']
     env_db_obj : EnvDb = EnvDb.objects.all().get(env=env_id, db=database_id, is_delete=False)
+    sql_client = None
     if env_db_obj.type == EnvDb.SQLType.MYSQL:
         sql_client = MysqlClient(host=env_db_obj.host, port=env_db_obj.port, database=env_db_obj.name,
                                    user=env_db_obj.username, password=env_db_obj.password)
@@ -81,8 +86,12 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
     elif step_keyword == 'SelectFetchall':
         sql_client.run_sql_script(sql_script)
         case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.fetchall(sql_script)
+    elif step_keyword == 'Update' or step_keyword == 'Delete' or step_keyword == 'Insert':
+        sql_client.run_sql_script(sql_script)
     elif step_keyword == 'RedisGet':
         case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.get(sql_script)
+    elif step_keyword == 'RedisDelete':
+        case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.delete(sql_script)
     else:
         pass
     result = json.dumps(case_params.stepResponse[f'{step_id}']['funcReturn'], indent=4, ensure_ascii=False)
