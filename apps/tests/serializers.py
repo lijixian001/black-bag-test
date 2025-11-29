@@ -35,7 +35,7 @@ class CaseStepSerializer(BaseSerializer):
     class Meta:
         model = Step
         fields = ['id', 'create_time', 'update_time', 'desc', 'is_run', 'fail_is_continue', 'type', 'keyword',
-                  'update_by_name', 'create_by_name', 'is_delete', 'com_step_type', 'plant_name']
+                  'update_by_name', 'create_by_name', 'is_delete', 'com_step_type', 'plant_name', 'api_method']
 
 
 class StepSerializer(BaseSerializer):
