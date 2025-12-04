@@ -93,6 +93,7 @@ class ControlType:
     FOR = '2'     # 循环控制器
     WHILE = '3'   # While 条件控制器
     TRANSACTION = '4'  # 事务控制器
+    SLEEP = '5'  # 等待时间控制器
 
 
 success_case_filter = {
@@ -255,6 +256,10 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
             for run_index in range(for_run_times):
                 for children_step in step['children']:
                     run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, run_index)
+
+        # 执行等待时间控制器
+        elif step['keyword'] == ControlType.SLEEP:
+            time.sleep(step['timeout'])
         # 执行WHILE控制器
         elif step['keyword'] == ControlType.WHILE:
             times = 0

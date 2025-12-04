@@ -38,19 +38,24 @@ def get_function_params(function_name):
     获取函数名,函数参数类型,函数参数默认值
     """
     a = inspect.signature(function_name).parameters
+    func_desc = [new_str.strip() for new_str in function_name.__doc__.strip().split('\n')]
+
     params_list = []
+    index = 0
     for name, param in a.items():
         if name == 'self':
             continue
         params_info = dict()
         params_info['function_name'] = function_name.__name__
-        params_info['params_name'] = name
+        params_info['explain'] = func_desc[index + 1][len(name) + 1:]
+        params_info['name'] = name
         params_info['type'] = ParamsTypeMap[param.annotation]
         # 判断参数是否有默认值
         if param.default != param.empty:
             params_info['value'] = str(param.default)
         else:
             params_info['value'] = None
+        index = index + 1
         params_list.append(params_info)
         # # 判断参数是否是可变位置参数
         # if param.kind == inspect.Parameter.VAR_POSITIONAL:
@@ -154,7 +159,6 @@ def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id,
             json_data.append(value)
         case_params.stepResponse[f'{step_id}'][data_type] = root_data
     return json_data
-
 
 
 def lis2dict(list_obj: list, case_params, case_logs_obj, step_id, data_type):

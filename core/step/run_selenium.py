@@ -19,6 +19,7 @@ from core.common import (
 from selenium import webdriver
 from selenium.webdriver.support.select import Select
 from selenium.webdriver import ActionChains
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.wait import WebDriverWait
 from selenium.common.exceptions import TimeoutException, NoSuchElementException
 from selenium.webdriver.support import expected_conditions
@@ -31,7 +32,7 @@ from core.com.check import loop_assert_by_check_list
 from black_bag import settings
 from core.system_function.faker import faker_function_map
 from core.step.run_python_script import exec_and_return
-
+from core.step_model import SeleniumStepType
 
 
 def generate_loc_path_by_ai(desc, code, case_logs_obj):
@@ -54,6 +55,14 @@ def generate_loc_path_by_ai(desc, code, case_logs_obj):
         {'title': formatter_log('INFO', 'AI自动识别元素'), 'value': f'AI生成定位表达式为：{str(ai_loc_obj)}'})
     return ai_loc_obj
 
+
+def action_group(name):
+    def decorator(func):
+        func.group = name
+        return func
+    return decorator
+
+
 class SeleniumBaseAction:
 
     def __init__(self, case_params: object, case_logs_obj: object, host, executor_id, plant_id, manager_obj, step_id):
@@ -74,8 +83,9 @@ class SeleniumBaseAction:
         self.manager_obj = manager_obj
         self.driver = webdriver.Remote(command_executor=executor_obj.url, options=chrome_options)
         self.driver.maximize_window()
+        self.ddriver.implicitly_wait(7)
         self.case_params = case_params
-        self.case_logs_obj = case_logs_obj
+        self.log = case_logs_obj.logs[-1]['logs']
         self.host = host
         self.code = None
 
@@ -107,27 +117,467 @@ class SeleniumBaseAction:
     def __text(obj):
         return '【{}_{}_{}_{}】'.format(obj['plant_name'], obj['module_name'], obj['page_name'], obj['name'])
 
+    # 浏览器操作
+    @action_group(SeleniumStepType.DriverAction)
+    def get(self, need_add_cookie: bool = False):
+        """
+        打开浏览器并访问URL
+        need_add_cookie: 是否需要添加Cookie，如果是,则从环境管理中的Cookie中自动添加Cookie绕过登录操作
+        return: None
+        """
+        url = self.host + obj['page_url']
+        if need_add_cookie:
+            self.driver.get(url)
+            self.__deal_cookies()
+        self.driver.get(url)
+        self.log.append({'title': formatter_log('INFO', '打开浏览器并访问URL'), 'value': f'{url}'})
+
+    @action_group(SeleniumStepType.DriverAction)
+    def get_current_url(self):
+        """
+        获取当前页面URL
+        return: str 当前页面的URL地址
+        """
+        url = self.driver.current_url
+        self.log.append({'title': formatter_log('INFO', '获取当前页面URL'), 'value': f'{url}'})
+        return url
+
+    @action_group(SeleniumStepType.DriverAction)
+    def get_title(self):
+        """
+        获取当前页面标题
+        return: str 当前页面的标题
+        """
+        title = self.driver.title
+        self.log.append({'title': formatter_log('INFO', '获取当前页面标题'), 'value': f'{title}'})
+        return title
+
+    @action_group(SeleniumStepType.DriverAction)
+    def back(self):
+        """
+        返回浏览器上一页
+        return: None
+        """
+        self.driver.back()
+        self.log.append({'title': formatter_log('INFO', '返回浏览器上一页'), 'value': '成功返回浏览器上一页'})
+
+    @action_group(SeleniumStepType.DriverAction)
+    def forward(self):
+        """
+        返回浏览器下一页
+        return: None
+        """
+        self.driver.forward()
+        self.log.append({'title': formatter_log('INFO', '返回浏览器下一页'), 'value': '成功返回浏览器下一页'})
+
+    @action_group(SeleniumStepType.DriverAction)
+    def refresh(self):
+        """
+        刷新浏览器
+        return: None
+        """
+        self.driver.refresh()
+        self.log.append({'title': formatter_log('INFO', '刷新浏览器'), 'value': '成功刷新浏览器'})
+
+    @action_group(SeleniumStepType.DriverAction)
+    def get_page_source(self):
+        """
+        获取页面源码
+        return: str 返回当前页面的html内容
+        """
+        page_source = self.driver.page_source
+        self.log.append({'title': formatter_log('INFO', '获取页面源码'), 'value': f'{page_source}'})
+
+    @action_group(SeleniumStepType.DriverAction)
+    def maximize_window(self):
+        """
+        最大化窗口
+        return: None
+        """
+        self.driver.maximize_window()
+        self.log.append({'title': formatter_log('INFO', '最大化窗口'), 'value': f'成功最大化窗口'})
+
+    @action_group(SeleniumStepType.DriverAction)
+    def minimize_window(self):
+        """
+        最小化窗口
+        return: None
+        """
+        self.driver.minimize_window()
+        self.log.append({'title': formatter_log('INFO', '最小化窗口'), 'value': f'成功最小化窗口'})
+
+    @action_group(SeleniumStepType.DriverAction)
+    def full_screen_window(self):
+        """
+        全屏
+        return: None
+        """
+        self.driver.fullscreen_window()
+        self.log.append({'title': formatter_log('INFO', '全屏'), 'value': f'成功全屏'})
+
     def _quit(self):
         self.driver.quit()
 
-    def sleep(self, obj: ElementSerializers, sleep_time: int = 5):
+    # 元素操作
+    @action_group(SeleniumStepType.ElementAction)
+    def click(self, obj: ElementSerializers, timeout: int = 5):
         """
-        休眠等待时间
-        sleep_time: 休眠时间, int, 非必填，默认5s
-        return None
+        点击元素
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
         """
-        self.__save_png()
-        time.sleep(sleep_time)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【sleep】执行成功'),
-                                                    'value': f'休眠：{sleep_time}秒'})
+        self.find_element(obj, timeout).click()
+        self.log.append({'title': formatter_log('INFO', '点击元素'), 'value': f'鼠标点击成功'})
 
-    def execute_script(self, obj: ElementSerializers, script: str):
+    @action_group(SeleniumStepType.ElementAction)
+    def send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
+        """
+        输入文本
+        obj: 元素对象, 必填
+        value: 输入得内容， 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        self.find_element(obj, timeout).send_keys(value)
+        self.log.append({'title': formatter_log('INFO', '输入文本'), 'value': f'{value}'})
+
+    @action_group(SeleniumStepType.ElementAction)
+    def clear(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        清空文本
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        self.find_element(obj, timeout).clear()
+        self.log.append({'title': formatter_log('INFO', '清空文本'), 'value': f'成功清空内容'})
+
+    @action_group(SeleniumStepType.ElementAction)
+    def get_text(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        获取文本
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str 文本内容
+        """
+        text = self.find_element(obj, timeout).text
+        self.log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
+        return text
+
+    @action_group(SeleniumStepType.ElementAction)
+    def get_tag_name(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        获取标签名
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str 元素标签名
+        """
+        tag_name = self.find_element(obj, timeout).tag_name
+        self.log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
+        return tag_name
+
+    @action_group(SeleniumStepType.ElementAction)
+    def get_attribute(self, obj: ElementSerializers, name: str, timeout: int = 5):
+        """
+        获取属性
+        obj: 元素对象, 必填
+        name: 元素属性名称, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str 元素属性值
+        """
+        attr_value = self.find_element(obj, timeout).get_attribute(name)
+        self.log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
+        return attr_value
+
+    @action_group(SeleniumStepType.ElementAction)
+    def get_css_property(self, obj: ElementSerializers, name: str, timeout: int = 5):
+        """
+        获取CSS属性
+        obj: 元素对象, 必填
+        name: CSS属性名称, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str CSS属性值
+        """
+        attr_value = self.find_element(obj, timeout).value_of_css_property()
+        self.log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
+        return attr_value
+
+    @action_group(SeleniumStepType.ElementAction)
+    def scroll_into_view(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        将元素移动到屏幕可见区域
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        self.driver.execute_script("arguments[0].scrollIntoView();", self.find_element(obj, timeout))
+        self.log.append({'title': formatter_log('INFO', '将元素移动到屏幕可见区域'), 'value': '将元素移动到屏幕可见区域成功'})
+
+    @action_group(SeleniumStepType.ElementAction)
+    def is_displayed(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        元素是否显示
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: bool True 显示, False 不显示
+        """
+        result = self.find_element(obj, timeout).is_displayed()
+        self.log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
+        return result
+
+    @action_group(SeleniumStepType.ElementAction)
+    def is_enabled(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        元素是否可用
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: bool True 可用, False 不可用
+        """
+        result = self.find_element(obj, timeout).is_enabled()
+        self.log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{result}'})
+        return attr_value
+
+    @action_group(SeleniumStepType.ElementAction)
+    def is_selected(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        元素是否选中
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: bool True 选中, False 非选中
+        """
+        result = self.find_element(obj, timeout).is_selected()
+        self.log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
+        return attr_value
+
+    @action_group(SeleniumStepType.ElementAction)
+    def submit(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        提交表单
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        self.find_element(obj, timeout).submit()
+        self.log.append({'title': formatter_log('INFO', '提交表单'), 'value': '提交表单成功'})
+
+    # 鼠标操作
+    @action_group(SeleniumStepType.MouseAction)
+    def click_perform(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        鼠标单击
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        ActionChains(self.driver).click(self.find_element(obj, timeout)).perform()
+        self.log.append({'title': formatter_log('INFO', '鼠标单击'), 'value': '鼠标单击成功'})
+
+    @action_group(SeleniumStepType.MouseAction)
+    def double_click(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        鼠标双击
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        ActionChains(self.driver).double_click(self.find_element(obj, timeout)).perform()
+        self.log.append({'title': formatter_log('INFO', '鼠标双击'), 'value': f'鼠标双击成功'})
+
+    @action_group(SeleniumStepType.MouseAction)
+    def move_to_element(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        鼠标悬停
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 非必填，默认5s
+        return: None
+        """
+        ActionChains(self.driver).move_to_element(self.find_element(obj, timeout)).perform()
+        self.log.append({'title': formatter_log('INFO', '鼠标悬停'), 'value': f'鼠标悬停成功'})
+
+    @action_group(SeleniumStepType.MouseAction)
+    def context_click(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        右键点击
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        ActionChains(self.driver).context_click(self.find_element(obj, timeout)).perform()
+        self.log.append({'title': formatter_log('INFO', '右键点击'), 'value': '鼠标右键点击成功'})
+
+    @action_group(SeleniumStepType.MouseAction)
+    def click_and_hold(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        点击并按住
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        ActionChains(self.driver).click_and_hold(self.find_element(obj, timeout)).perform()
+        self.log.append({'title': formatter_log('INFO', '点击并按住'), 'value': '点击并按住成功'})
+
+    @action_group(SeleniumStepType.MouseAction)
+    def release(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        释放
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        ActionChains(self.driver).release(self.find_element(obj, timeout)).perform()
+        self.log.append({'title': formatter_log('INFO', '释放'), 'value': '释放成功'})
+
+    @action_group(SeleniumStepType.MouseAction)
+    def drag_and_drop(self, obj1: ElementSerializers, obj2: ElementSerializers, timeout: int = 5):
+        """
+        拖放
+        obj1: 元素对象, 必填
+        obj2: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 非必填，默认5s
+        return: None
+        """
+        ele1, ele2 = self.find_element(obj1, timeout), self.find_element(obj2, timeout)
+        ActionChains(self.driver).drag_and_drop(ele1, ele2).perform()
+        self.log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
+
+    @action_group(SeleniumStepType.MouseAction)
+    def drag_and_drop_by_offset(self, obj: ElementSerializers, x_offset: int, y_offset: int, timeout: int = 5):
+        """
+        拖放偏移
+        obj: 元素对象, 必填
+        x_offset: x轴偏移量
+        y_offset: y轴偏移量
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        source = self.find_element(obj, timeout)
+        ActionChains(self.driver).drag_and_drop_by_offset(source, x_offset, y_offset).perform()
+        self.log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
+
+    # 键盘操作
+    @action_group(SeleniumStepType.KeyboardAction)
+    def press_enter(self):
+        """
+        按回车键
+        return: None
+        """
+        ActionChains(self.driver).send_keys(Keys.ENTER).perform()
+        self.log.append({'title': formatter_log('INFO', '按回车键'), 'value': f'按回车键成功'})
+
+    @action_group(SeleniumStepType.KeyboardAction)
+    def press_tab(self):
+        """
+        按Tab键
+        return: None
+        """
+        ActionChains(self.driver).send_keys(Keys.TAB).perform()
+        self.log.append({'title': formatter_log('INFO', '按Tab键'), 'value': f'按Tab键成功'})
+
+    @action_group(SeleniumStepType.KeyboardAction)
+    def press_esc(self):
+        """
+        按ESC键
+        return: None
+        """
+        ActionChains(self.driver).send_keys(Keys.ESCAPE).perform()
+        self.log.append({'title': formatter_log('INFO', '按Esc键'), 'value': f'按Esc键成功'})
+
+    @action_group(SeleniumStepType.KeyboardAction)
+    def press_other(self, key_name: str):
+        """
+        按其他按键
+        key_name: 键名称
+        return: None
+        """
+        ActionChains(self.driver).send_keys(key_name).perform()
+        self.log.append({'title': formatter_log('INFO', '按其他键'), 'value': f'{key_name}'})
+
+    @action_group(SeleniumStepType.KeyboardAction)
+    def press_ctrl_a(self):
+        """
+        按Ctrl+A
+        return: None
+        """
+        ActionChains(self.driver).key_down(Keys.CONTROL).send_keys('a').key_up(Keys.CONTROL).perform()
+        self.log.append({'title': formatter_log('INFO', '按Ctrl+A'), 'value': f'按Ctrl+A成功'})
+
+    @action_group(SeleniumStepType.KeyboardAction)
+    def press_ctrl_c(self):
+        """
+        按Ctrl+C
+        return: None
+        """
+        ActionChains(self.driver).key_down(Keys.CONTROL).send_keys('c').key_up(Keys.CONTROL).perform()
+        self.log.append({'title': formatter_log('INFO', '按Ctrl+C'), 'value': f'按Ctrl+C成功'})
+
+    @action_group(SeleniumStepType.KeyboardAction)
+    def press_ctrl_v(self):
+        """
+        按Ctrl+V
+        return: None
+        """
+        ActionChains(self.driver).key_down(Keys.CONTROL).send_keys('V').key_up(Keys.CONTROL).perform()
+        self.log.append({'title': formatter_log('INFO', '按Ctrl+V'), 'value': f'按Ctrl+V成功'})
+
+    # 弹窗操作
+    @action_group(SeleniumStepType.AlertHandling)
+    def get_alert_text(self, timeout: int = 5):
+        """
+        获取弹窗文本内容
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: str 弹框的文本内容
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        text = alter.text
+        self.log.append({'title': formatter_log('INFO', '获取弹窗文本内容'), 'value': f'{text}'})
+        return text
+
+    @action_group(SeleniumStepType.AlertHandling)
+    def alert_accept(self, timeout: int = 5):
+        """
+        点击弹窗中的接受/确定按钮
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: None
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        alter.accept()
+        self.log.append({'title': formatter_log('INFO', '点击弹窗中的接受/确定按钮'), 'value': '点击弹窗中的接受/确定按钮成功'})
+
+    @action_group(SeleniumStepType.AlertHandling)
+    def alert_dismiss(self, timeout: int = 5):
+        """
+        点击弹框的取消/拒绝按钮
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: None
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        alter.dismiss()
+        self.log.append({'title': formatter_log('INFO', '点击弹框的取消/拒绝按钮'), 'value': '点击弹框的取消/拒绝按钮成功'})
+
+    @action_group(SeleniumStepType.AlertHandling)
+    def alert_send_keys(self, value: str, timeout: int = 5):
+        """
+        在弹框中输入内容
+        value: 输入的内容
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: None
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        alter.send_keys(value)
+        self.log.append({'title': formatter_log('INFO', '在弹框中输入内容'), 'value': f'{value}'})
+
+    @action_group(SeleniumStepType.JavaScriptExecution)
+    def execute_script(self, script: str):
         """
         执行js脚本
         script: 执行的脚本, str, 必填
         return None
         """
-        self.__save_png()
         self.driver.execute_script(script)
         self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【execute_script】执行成功'),
                                                     'value': f'执行脚本：{script}'})
@@ -144,8 +594,8 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(
             expected_conditions.visibility_of_element_located((loc_method, loc_value)))
 
-
-    def _update_loc(self, obj, web_loc_list, ai_loc_by, ai_loc_value):
+    @staticmethod
+    def _update_loc(obj, web_loc_list, ai_loc_by, ai_loc_value):
         web_loc_list.append({'by': ai_loc_by, 'value': ai_loc_value})
         element_obj = Element.objects.get(id=obj['id'])
         element_obj.web = web_loc_list
@@ -165,8 +615,8 @@ class SeleniumBaseAction:
         """
         查找元素
         obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return None
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return obj 元素对象
         """
         web_loc_list = obj['web']
         self._update_page_content()
@@ -175,7 +625,7 @@ class SeleniumBaseAction:
                 self.wait_element_located(web_obj, timeout)
                 return self.driver.find_element(web_obj['by'], web_obj['value'])
             except TimeoutException:
-                self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'等待{obj["name"]}元素出现失败'), 'value': f'定位方式：{web_obj["by"]}, 定位值：{web_obj["value"]}'})
+                self.log.append({'title': formatter_log('INFO', f'查找元素'), 'value': f'查找元素失败'})
                 continue
 
         return self._get_driver_by_ai(obj, web_loc_list)
@@ -184,487 +634,234 @@ class SeleniumBaseAction:
         self.code = self.driver.page_source
         self.code = re.search(r'<body.*?>.*?</body>', self.code, re.DOTALL).group()
 
-    def get(self, obj: ElementSerializers, need_add_cookie: bool = False):
+    @action_group(SeleniumStepType.Screenshots)
+    def screenshot(self):
         """
-        访问某个网址
-        obj: 元素对象, 必填
-        need_add_cookie: 是否需要添加Cookie，
-        return: None
+        屏幕截图
+        return str
         """
-        uri = self.__save_png()
-        url = self.host + obj['page_url']
-        if need_add_cookie:
-            self.driver.get(url)
-            self.__deal_cookies()
-        self.driver.get(url)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get】执行成功'),
-                                                    'value': f'访问网址：{url}', 'uri': uri})
+        base64_str = self.driver.get_screenshot_as_base64()
+        self.log.append({'title': formatter_log('INFO', '屏幕截图'), 'value': f'{base64_str}', 'uri': base64_str})
+        return base64_str
 
-    def click(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        点击元素
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        self.find_element(obj, timeout).click()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【click】执行成功'),
-                                                    'value': f'鼠标点击{self.__text(obj)}',
-                                                    'uri': uri})
-
-    def submit(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        提交表单
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        self.find_element(obj, timeout).submit()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【submit】执行成功'),
-                                                    'value': f'鼠标点击{self.__text(obj)}',
-                                                    'uri': uri})
-
-    def is_selected(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        判断元素是否被选中
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: True 被选中 False 没有被选中
-        """
-        uri = self.__save_png()
-        result = self.find_element(obj, timeout).is_selected()
-        if result:
-            self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【is_selected】执行成功'),
-                                                        'value': '元素属于选中状态', 'uri': uri})
-        else:
-            self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【is_selected】执行成功'),
-                                                        'value': '元素属于非选中状态', 'uri': uri})
-        return result
-
-    def __save_png(self):
-        path_dir = os.path.join(settings.MEDIA_ROOT, f'{self.case_logs_obj.id}')
-        file_name = uuid.uuid4()
-        uri = settings.IMG_HOST + settings.MEDIA_URL + f'{self.case_logs_obj.id}' + f'/{file_name}.png'
-        if not os.path.exists(path_dir):
-            os.makedirs(path_dir, exist_ok=True)
-        self.driver.save_screenshot(os.path.join(path_dir, f'{file_name}.png'))
-        return uri
-
-    def send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
-        """
-        输入内容
-        obj: 元素对象, 必填
-        value: 输入得内容， 必填
-        如果是键盘操作，value值参考下selenium官方文档
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        self.find_element(obj, timeout).send_keys(value)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【send_keys】执行成功'),
-                                                    'value': f'在{self.__text(obj)}中输入{value}',
-                                                    'uri': uri})
-
-    def get_text(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        获取元素文本得值
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 元素文本值
-        """
-        uri = self.__save_png()
-        text = self.find_element(obj, timeout).text
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_text】执行成功'),
-                                                    'value': f'{self.__text(obj)}中获取到元素文本值为 -> {text}', 'uri': uri})
-        return text
-
-    def get_tag_name(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        获取元素标签名
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 元素标签名
-        """
-        uri = self.__save_png()
-        tag_name = self.find_element(obj, timeout).tag_name
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_tag_name】执行成功'),
-                                                    'value': f'{self.__text(obj)}中获取到元素标签名为 -> {tag_name}', 'uri': uri})
-        return tag_name
-
-    def get_attribute(self, obj: ElementSerializers, name: str, timeout: int = 5):
-        """
-        获取元素的属性
-        obj: 元素对象, 必填
-        name: 元素属性名称, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 元素属性值
-        """
-        uri = self.__save_png()
-        attr_value = self.find_element(obj, timeout).get_attribute(name)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_attribute】执行成功'),
-                                                    'value': f'{self.__text(obj)}获取到元素属性名为{name}的属性值为 -> {attr_value}',
-                                                    'uri': uri})
-        return attr_value
-
-    def get_alert_text(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        获取Alert警告弹框的文本内容
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 弹框的文本内容
-        """
-        uri = self.__save_png()
-        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
-        alter = self.driver.switch_to.alert
-        text = alter.text
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_alert_text】执行成功'),
-                                                    'value': f'{self.__text(obj)}获取到alert文本值为：{text}',
-                                                    'uri': uri})
-        return text
-
-    def alert_accept(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        点击Alert警告弹框的确认按钮
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
-        alter = self.driver.switch_to.alert
-        alter.accept()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【alert_accept】执行成功'),
-                                                    'value': '点击alert弹窗确认按钮', 'uri': uri})
-
-    def alert_dismiss(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        点击Alert警告弹框的取消按钮
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
-        alter = self.driver.switch_to.alert
-        alter.dismiss()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【alert_dismiss】执行成功'),
-                                                    'value': '点击alert弹窗取消按钮', 'uri': uri})
-
-    def alert_send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
-        """
-        在弹框中输入内容
-        obj: 元素对象, 必填
-        value: str, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
-        alter = self.driver.switch_to.alert
-        alter.send_keys(value)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【alert_dismiss】执行成功'),
-                                                    'value': f'在弹框中输入：{value}', 'uri': uri})
-
-    def add_cookie(self, obj: ElementSerializers, cookie_value: dict):
+    @action_group(SeleniumStepType.CookiesManagement)
+    def add_cookie(self, cookie_value: dict):
         """
         添加cookie
-        obj: 元素对象, 必填
         cookie_value: cookie值， dict类型， 必填
         return: None
         """
-        self.driver.add_cookie()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【add_cookie】执行成功'),
-                                                    'value': f'添加cookie -> {cookie_value}】'})
+        self.driver.add_cookie(cookie_value)
+        cookie_value = json.dumps(cookie_value)
+        self.log.append({'title': formatter_log('INFO', '添加cookie'), 'value': f'{cookie_value}'})
 
-    def get_cookie(self, obj: ElementSerializers, cookie_name: str):
+    @action_group(SeleniumStepType.CookiesManagement)
+    def get_cookie(self, cookie_name: str):
         """
         获取cookie
-        obj: 元素对象, 必填
         cookie_name: cookie名， str类型， 必填
         return: cookie的值
         """
         cookie = self.driver.get_cookie(cookie_name)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_cookie】执行成功'),
-                                                    'value': f'获取名为{cookie_name}的cookie值为 -> {cookie}'})
+        cookie_value = json.dumps(cookie)
+        self.log.append({'title': formatter_log('INFO', '获取cookie'), 'value': f'{cookie_value}'})
         return cookie
 
-    def get_cookies(self, obj: ElementSerializers):
+    @action_group(SeleniumStepType.CookiesManagement)
+    def get_cookies(self):
         """
         获取所有cookie
-        obj: 元素对象, 必填
         return: list 所有cookie的值
         """
         cookies = self.driver.get_cookies()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_cookies】执行成功'),
-                                                    'value': f'获取所有的cookie值为 -> {cookies}'})
+        cookie_value = json.dumps(cookies)
+        self.log.append({'title': formatter_log('INFO', '获取所有cookie'), 'value': f'{cookie_value}'})
         return cookies
 
-    def delete_cookie(self, obj: ElementSerializers, cookie_name: str):
+    @action_group(SeleniumStepType.CookiesManagement)
+    def delete_cookie(self, cookie_name: str):
         """
-        删除cookie
-        obj: 元素对象, 必填
+        删除指定cookie
         cookie_name： str cookie名称
         return: None
         """
         self.driver.delete_cookie(cookie_name)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【delete_cookie】执行成功'),
-                                                    'value': f'删除名称为{cookie_name}的cookie'})
+        self.log.append({'title': formatter_log('INFO', '删除指定cookie'), 'value': f'删除指定cookie成功'})
 
-    def delete_cookies(self, obj: ElementSerializers):
+    @action_group(SeleniumStepType.CookiesManagement)
+    def delete_cookies(self):
         """
-        删除所有cookie
+        删除所有cookies
         obj: 元素对象, 必填
         return: None
         """
         self.driver.delete_all_cookies()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【delete_cookies】执行成功'),
-                                                    'value': '删除所有cookies'})
+        self.log.append({'title': formatter_log('INFO', '删除所有cookies'), 'value': f'删除所有cookies成功'})
 
-    def get_title(self, obj: ElementSerializers):
-        """
-        获取当前页面的标题
-        obj: 元素对象, 必填
-        return: str 当前页面的标题
-        """
-        uri = self.__save_png()
-        title = self.driver.title
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_title】执行成功'),
-                                                    'value': f'获取到页面标题为 -> {title}', 'uri': uri})
-        return title
-
-    def get_current_url(self, obj: ElementSerializers):
-        """
-        获取当前页面的url
-        obj: 元素对象, 必填
-        return: str 当前页面的url
-        """
-        uri = self.__save_png()
-        url = self.driver.current_url
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【get_current_url】执行成功'),
-                                                    'value': f'获取到页面url为 -> {url}', 'uri': uri})
-        return url
-
-    def back(self, obj: ElementSerializers):
-        """
-        后退
-        obj: 元素对象, 必填
-        return: None
-        """
-        uri = self.__save_png()
-        self.driver.back()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【back】执行成功'),
-                                                    'value': '返回浏览器上一页', 'uri': uri})
-
-    def forward(self, obj: ElementSerializers):
-        """
-        前进
-        obj: 元素对象, 必填
-        return: None
-        """
-        uri = self.__save_png()
-        self.driver.forward()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【forward】执行成功'),
-                                                    'value': '返回浏览器下一页', 'uri': uri})
-
-    def refresh(self, obj: ElementSerializers):
-        """
-        刷新
-        obj: 元素对象, 必填
-        return: None
-        """
-        uri = self.__save_png()
-        self.driver.refresh()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【refresh】执行成功'),
-                                                    'value': '刷新浏览器', 'uri': uri})
-
-    def clear(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        清楚元素的文本内容
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        self.find_element(obj, timeout).clear()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【clear】执行成功'),
-                                                    'value': f'在{self.__text(obj)}中清空内容', 'uri': uri})
-
-    def move_to_element(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        鼠标悬停在某元素上
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        ActionChains(self.driver).move_to_element(self.find_element(obj, timeout)).perform()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【move_to_element】执行成功'),
-                                                    'value': f'鼠标悬停在{self.__text(obj)}上', 'uri': uri})
-
-    def double_click(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        鼠标双击在某元素上
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        ActionChains(self.driver).double_click(self.find_element(obj, timeout)).perform()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【double_click】执行成功'),
-                                                    'value': f'鼠标双击在{self.__text(obj)}上', 'uri': uri})
-
-    def context_click(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        在某元素上点击鼠标右键
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        ActionChains(self.driver).context_click(self.find_element(obj, timeout)).perform()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【context_click】执行成功'),
-                                                    'value': f'鼠标右键在{self.__text(obj)}上', 'uri': uri})
-
-    def drag_and_drop(self, obj1: ElementSerializers, obj2: ElementSerializers, timeout: int = 5):
-        """
-        拖到元素1到元素2
-        obj1: 元素对象, 必填
-        obj2: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: None
-        """
-        uri = self.__save_png()
-        ele1, ele2 = self.find_element(obj1, timeout), self.find_element(obj2, timeout)
-        ActionChains(self.driver).drag_and_drop(ele1, ele2).perform()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【drag_and_drop】执行成功'),
-                                                    'value': f'拖拽元素{self.__text(obj1)}到{self.__text(obj2)}',
-                                                    'uri': uri})
-
+    @action_group(SeleniumStepType.WindowSwitching)
     def switch_frame(self, obj: ElementSerializers, timeout: int = 5):
         """
-        进入frame
+        进入指定frame
         obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
+        timeout: 查找Frame元素超时时间, int, 必填，默认5s
         return: None
         """
-        uri = self.__save_png()
         frame = self.find_element(obj, timeout)
         self.driver.switch_to.frame(frame)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【switch_frame】执行成功'),
-                                                    'value': f'进入到{self.__text(obj)}的frame中', 'uri': uri})
+        self.log.append({'title': formatter_log('INFO', '进入指定frame'), 'value': '进入指定frame成功'})
 
-    def exit_frame(self, obj: ElementSerializers, timeout: int = 5):
+    @action_group(SeleniumStepType.WindowSwitching)
+    def exit_frame(self):
         """
         退出frame
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
         return: None
         """
-        uri = self.__save_png()
-        frame = self.find_element(obj, timeout)
-        self.driver.switch_to.default_content(frame)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【exit_frame】执行成功'),
-                                                    'value': f'退出{self.__text(obj)}的frame', 'uri': uri})
+        self.driver.switch_to.default_content()
+        self.log.append({'title': formatter_log('INFO', '退出frame'), 'value': '退出frame成功'})
 
-    def scroll_into_view(self, obj: ElementSerializers, timeout: int = 5):
+    @action_group(SeleniumStepType.WindowSwitching)
+    def get_current_window_name(self):
         """
-        将元素移动到屏幕可见区域
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
+        获取当前窗口句柄的名称
+        return: Str 返回当前窗口的名称
+        """
+        name = self.driver.current_window_handle
+        self.log.append({'title': formatter_log('INFO', '获取当前窗口句柄的名称'), 'value': f'{name}'})
+
+    @action_group(SeleniumStepType.WindowSwitching)
+    def get_window_handles(self):
+        """
+        获取当前会话所有窗口句柄的名称
+        return: Str 获取当前会话所有窗口句柄的名称
+        """
+        name = self.driver.window_handles
+        self.log.append({'title': formatter_log('INFO', '获取当前会话所有窗口句柄的名称'), 'value': f'{name}'})
+
+    @action_group(SeleniumStepType.WindowSwitching)
+    def get_window_handles(self, handler_name: str):
+        """
+        切换指定窗口
+        handler_name: str 切换窗口的句柄名称
         return: None
         """
-        uri = self.__save_png()
-        self.driver.execute_script("arguments[0].scrollIntoView();", self.find_element(obj, timeout))
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【scroll_into_view】执行成功'),
-                                                    'value': f'移动{self.__text(obj)}到可见区域', 'uri': uri})
+        self.driver.switch_to.window(handler_name)
+        self.log.append({'title': formatter_log('INFO', '切换指定窗口'), 'value': f'{handler_name}'})
 
-    def select_by_label(self, obj: ElementSerializers, label_text: str, select: bool = True, timeout: int = 5):
+    @action_group(SeleniumStepType.SelectClass)
+    def select_by_label(self, obj: ElementSerializers, label_text: str, timeout: int = 5):
         """
-        通过下拉列表的文本选中某选项
+        按文本选择下拉列表选项
         obj: 元素对象, 必填
         label_text: str, 下拉列表的文本值
-        select: bool 默认是Ture，选中， False： 取消选中
-        timeout: 超时时间, int, 非必填，默认5s
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        uri = self.__save_png()
-        if select:
-            Select(self.find_element(obj, timeout)).select_by_visible_text(label_text)
-            self.case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('INFO', 'Selenium关键字【select_by_label】执行成功'),
-                 'value': f'在{self.__text(obj)}中选中下拉列表的文本值为{label_text}的选项',
-                 'uri': uri})
-        else:
-            Select(self.find_element(obj, timeout)).deselect_by_visible_text(label_text)
-            self.case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('INFO', 'Selenium关键字【select_by_label】执行成功'),
-                 'value': f'在{self.__text(obj)}中取消选中下拉列表的文本值为{label_text}的选项',
-                 'uri': uri})
+        Select(self.find_element(obj, timeout)).select_by_visible_text(label_text)
+        self.log.append( {'title': formatter_log('INFO', '按文本选择下拉列表选项'), 'value': f'按文本选中成功:{label_text}'})
 
-    def select_by_value(self, obj: ElementSerializers, value: str, select: bool = True, timeout: int = 5):
+    @action_group(SeleniumStepType.SelectClass)
+    def deselect_by_label(self, obj: ElementSerializers, label_text: str, timeout: int = 5):
         """
-        通过下拉列表的值选中某选项
+        按文本取消选择下拉列表选项
+        obj: 元素对象, 必填
+        label_text: str, 下拉列表的文本值
+        timeout: 查找元素超时时间, int, 非必填，默认5s
+        return: None
+        """
+        Select(self.find_element(obj, timeout)).deselect_by_visible_text(label_text)
+        self.log.append({'title': formatter_log('INFO', '按文本取消选择下拉列表选项'), 'value': f'按文本取消选中成功:{label_text}'})
+
+    @action_group(SeleniumStepType.SelectClass)
+    def select_by_value(self, obj: ElementSerializers, value: str, timeout: int = 5):
+        """
+        按值选择下拉列表选项
         obj: 元素对象, 必填
         value: str, 下拉列表的值
-        select: bool 默认是Ture，选中， False： 取消选中
-        timeout: 超时时间, int, 非必填，默认5s
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        uri = self.__save_png()
-        if select:
-            Select(self.find_element(obj, timeout)).select_by_value(value)
-            self.case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('INFO', 'Selenium关键字【select_by_value】执行成功'),
-                 'value': f'在{self.__text(obj)}中选中下拉列表的值为{value}的选项',
-                 'uri': uri})
-        else:
-            Select(self.find_element(obj, timeout)).deselect_by_value(value)
-            self.case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('INFO', 'Selenium关键字【select_by_value】执行成功'),
-                 'value': f'在{self.__text(obj)}中取消选中下拉列表的值为{value}的选项',
-                 'uri': uri})
 
-    def select_by_index(self, obj: ElementSerializers, index: int, select: bool = True, timeout: int = 5):
+        Select(self.find_element(obj, timeout)).select_by_value(value)
+        self.log.append({'title': formatter_log('INFO', '按值选择下拉列表选项'), 'value': f'按值选中成功:{value}'})
+
+    @action_group(SeleniumStepType.SelectClass)
+    def deselect_by_value(self, obj: ElementSerializers, value: str, timeout: int = 5):
         """
-        通过下拉列表的索引选中某选项
+        按值取消选择下拉列表选项
         obj: 元素对象, 必填
-        index: int, 索引值
-        select: bool 默认是Ture，选中， False： 取消选中
-        timeout: 超时时间, int, 非必填，默认5s
+        value: str, 下拉列表的值
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        uri = self.__save_png()
-        if select:
-            Select(self.find_element(obj, timeout)).select_by_index(index)
-            self.case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('INFO', 'Selenium关键字【select_by_index】执行成功'),
-                 'value': f'在{self.__text(obj)}中选中下拉列表索引值为{index}的选项',
-                 'uri': uri})
-        else:
-            Select(self.find_element(obj, timeout)).deselect_by_index(index)
-            self.case_logs_obj.logs[-1]['logs'].append(
-                {'title': formatter_log('INFO', 'Selenium关键字【select_by_index】执行成功'),
-                 'value': f'在{self.__text(obj)}中取消选中下拉列表索引值为{index}的选项',
-                 'uri': uri})
 
+        Select(self.find_element(obj, timeout)).deselect_by_value(value)
+        self.log.append({'title': formatter_log('INFO', '按值取消选择下拉列表选项'), 'value': f'按值取消选中成功:{value}'})
+
+    @action_group(SeleniumStepType.SelectClass)
+    def select_by_index(self, obj: ElementSerializers, index: int, timeout: int = 5):
+        """
+        按索引选择下拉列表选项
+        obj: 元素对象, 必填
+        index: index, 下拉列表的索引
+        timeout: 查找元素超时时间, int, 非必填，默认5s
+        return: None
+        """
+
+        Select(self.find_element(obj, timeout)).select_by_index(index)
+        self.log.append({'title': formatter_log('INFO', '按索引选择下拉列表选项'), 'value': f'按索引选中成功:{index}'})
+
+    @action_group(SeleniumStepType.SelectClass)
+    def deselect_by_index(self, obj: ElementSerializers, index: int, timeout: int = 5):
+        """
+        按索引取消选择下拉列表选项
+        obj: 元素对象, 必填
+        index: index, 下拉列表的索引
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+
+        Select(self.find_element(obj, timeout)).deselect_by_index(index)
+        self.log.append({'title': formatter_log('INFO', '按索引取消选择下拉列表选项'), 'value': f'按索引取消选中成功:{index}'})
+
+    @action_group(SeleniumStepType.SelectClass)
     def deselect_all(self, obj: ElementSerializers, timeout: int = 5):
         """
         取消所有选中项
         obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
-        uri = self.__save_png()
         Select(self.find_element(obj, timeout)).deselect_all()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Selenium关键字【deselect_all】执行成功'),
-                                                    'value': f'在{self.__text(obj)}中取消选中所有的选项',
-                                                    'uri': uri})
+        self.log.append({'title': formatter_log('INFO', '取消所有选中项'), 'value': '取消所有选中项成功'})
+
+    @action_group(SeleniumStepType.SelectClass)
+    def get_all_options(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        获取所有选项元素对象
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: List 所有选项的元素对象
+        """
+        options = Select(self.find_element(obj, timeout)).options
+        self.log.append({'title': formatter_log('INFO', '获取所有选项'), 'value': '获取所有选项成功'})
+        return options
+
+    @action_group(SeleniumStepType.SelectClass)
+    def get_selected_options(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        获取所有选中的选项元素对象
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: List 所有选中选项的元素对象
+        """
+        options = Select(self.find_element(obj, timeout)).all_selected_options
+        self.log.append({'title': formatter_log('INFO', '获取所有选中的选项元素对象'), 'value': '获取所有选中的选项元素对象成功'})
+        return options
 
 
 selenium_actions = [{'id': key, 'name': key, 'script': inspect.getsource(value), 'params': get_function_params(value),
-                     'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')]}
+                     'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')],
+                     'group': value.__dict__.get('group')}
                     for key, value in SeleniumBaseAction.__dict__.items()
                     if not key.startswith('_')]
 
@@ -678,20 +875,20 @@ selenium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().
 
 def get_obj_params_value(element_id, env_id):
     data = ElementSerializers(Element.objects.all().get(id=element_id, is_delete=False)).data
-    plant_id = data.get('plant_id')
     env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=plant_id, is_delete=False)
-    return env_plant_obj.host, data, plant_id
+    return env_plant_obj.host, data
 
 
 def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
     step_id = step['id']
+    plant_id = step['plant']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     keyword = step['keyword']
     params_list, host = list(), None
     for params_obj in step['func_params']:
         if params_obj['type'] == 'EleObject':
-            host, obj, plant_id = get_obj_params_value(params_obj['value'], env_id)
+            host, obj = get_obj_params_value(params_obj['value'], env_id)
             params_list.append(obj)
         else:
             value = replace_request_data(str(params_obj['value']))
@@ -713,7 +910,8 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run
 
     if host not in manager_obj.driver_manager and host is not None:
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host,
-                                                              manager_obj.web_executor_id, plant_id, manager_obj, step_id)
+                                                              manager_obj.web_executor_id, plant_id,
+                                                              manager_obj, step_id)
     exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
     return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
