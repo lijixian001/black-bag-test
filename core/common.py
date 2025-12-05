@@ -13,6 +13,8 @@ from utils.user_exception import UserFuncNotExistException, StrToObjectException
 from apps.scripts.models import PythonScript, EnumScript
 from apps.envs.models import Env
 from apps.tests.models import CaseRunLog
+from apps.elements.models import Element
+from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvGlobalParams
 from core.step_model import CaseParams
 from core.system_function.faker import faker_function_map
@@ -106,6 +108,51 @@ def extract_by_jsonpath(input_data, json_path, case_logs_obj, is_contains=False)
 def formatter_log(log_type, log_title):
     local_time = time.strftime('%Y-%m-%d %H:%M:%S')
     return '【{}】【{}】【{}】'.format(local_time, log_type, log_title)
+
+
+def func_list_to_dict(list_obj: list, json_data, case_params, case_logs_obj):
+    """
+    将列表嵌套字典转换成dict,适用于函数调用
+    """
+    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+    for obj in list_obj:
+        if obj.get('parentId'):
+            continue
+        name, value, obj_type, children = obj['name'], str(obj['value']), obj['type'], obj.get('children', [])
+        if obj_type == 'Dict':
+            json_data[name] = dict()
+            func_list_to_dict(children, json_data[name], case_params, case_logs_obj)
+            continue
+        elif obj_type == 'List':
+            json_data[name] = list()
+            func_list_to_dict(children, json_data[name], case_params, case_logs_obj)
+            continue
+        elif obj_type == 'EleObject':
+            value = ElementSerializers(Element.objects.all().get(id=value, is_delete=False)).data
+        elif obj_type == 'Str':
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
+        elif obj_type == 'Int':
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
+            try:
+                value = int(value)
+            except ValueError:
+                value = value
+        elif obj_type == 'Float':
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
+            try:
+                value = float(value)
+            except ValueError:
+                value = value
+        elif obj_type == 'Bool':
+            value = replace_all_func_value(faker_function_map, replace_request_data(value))
+            if value.upper() == "TRUE":
+                value = True
+            else:
+                value = False
+        else:
+            value = None
+        json_data[name] = value
+    return json_data
 
 
 def list_to_dict(list_obj: list, json_data, case_params, case_logs_obj, step_id, data_type, root_data=None):

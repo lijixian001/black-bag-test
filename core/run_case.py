@@ -235,7 +235,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
     step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={},
                                  apiRequestHeaders={}, apiRequestParams={}, apiRequestBody={},
                                  apiStatusCode=None, apiResponseHeaders={}, apiResponseCookies={},
-                                 apiResponseBody={}, funcReturn=None, runTimes=0)
+                                 apiResponseBody={}, funcReturn=None, funcParams=None, runTimes=0)
     case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
     case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
     set_step_params(case_params, case_logs_obj, step, faker_function_map)
@@ -581,6 +581,7 @@ def split_list_by_groups_itertools(lst, n):
 
     return groups
 
+
 @shared_task
 def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, is_async):
     for case_id in cases:
@@ -588,6 +589,7 @@ def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_i
                                    'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
                                    'report_id': report_id, 'rerun_times': rerun_times,
                                    'is_async': is_async})
+
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count):
     web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0

@@ -522,12 +522,12 @@ def function_keys(request: Request):
     user_customize_function = get_plant_script_action_keys(project_id)
     data = [
         {
-            "name": 'PlatformSystemFunction',
+            "name": '系统自带函数',
             "id": StepType.PlatformSystemFunction,
             "children": faker_function_list
         },
         {
-            "name": 'UserCustomizeFunction',
+            "name": '用户自定义函数',
             "id": StepType.UserCustomizeFunction,
             "children": user_customize_function
         },

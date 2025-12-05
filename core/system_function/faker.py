@@ -9,7 +9,8 @@ from Crypto.Hash import SHA256, MD5, SHA1
 from faker import Faker
 from Crypto.Cipher import PKCS1_v1_5
 from Crypto.PublicKey import RSA
-
+from core.step_model import action_group
+from core.com.enum_obj import ParamsTypeMap
 
 _faker = Faker('zh-CN')
 
@@ -18,11 +19,40 @@ MAX_ENCRYPT_BLOCK = 117  # RSA with PKCS1_v1_5 can encrypt 117 bytes at a time f
 MAX_DECRYPT_BLOCK = 128  # RSA 1024-bit密钥解密块大小
 
 
+def _get_function_params(function_name):
+    """
+    获取函数名,函数参数类型,函数参数默认值
+    """
+    a = inspect.signature(function_name).parameters
+    print(function_name, 'hah')
+    func_desc = [new_str for new_str in function_name.__doc__.strip().split('\n')]
+
+    params_list = []
+    index = 0
+    for name, param in a.items():
+        if name == 'self':
+            continue
+        params_info = dict()
+        params_info['function_name'] = function_name.__name__
+        params_info['explain'] = func_desc[index + 1][len(name) + 1:]
+        params_info['name'] = name
+        print(param.annotation, name,  'hahh')
+        params_info['type'] = ParamsTypeMap[param.annotation]
+        # 判断参数是否有默认值
+        if param.default != param.empty:
+            params_info['value'] = str(param.default)
+        else:
+            params_info['value'] = None
+        index = index + 1
+        params_list.append(params_info)
+    return params_list
+
+
 def _get_module_functions(module_path):
     return dict(inspect.getmembers(importlib.import_module(module_path), inspect.isfunction))
 
 
-def rsa_public_encrypt_pem(data: str ='pwd', base64_key: str ='key'):
+def rsa_public_encrypt_pem(data: str = 'pwd', base64_key: str = 'key'):
     """
     函数作用: aes加密算法
     函数参数名: data, 默认值: pwd, 入数类型: str
@@ -824,7 +854,7 @@ def faker_date_time(end_datetime: str = 'None', pattern: str = '%Y-%m-%d %H-%M-%
 
 
 def faker_date_time_between(start_date: str = 'now', end_date: str = 'now',
-                            pattern: str = '%Y-%m-%d %H-%M-%S', return_type : str = 'str'):
+                            pattern: str = '%Y-%m-%d %H-%M-%S', return_type: str = 'str'):
     """
     功能: 获取 开始时间和结束时间之间随机时间，默认获取当前时间
     start_date: str 默认值 now
@@ -1148,16 +1178,22 @@ py-built-func
 """
 
 
-def add(value: int = 1, other_value: int = 1):
+def add(value: int = 1, other_value: int = 1) -> int:
     """
-    功能：计算两数之和
+    计算两数之和
+    value: int 数字
+    other_value: int 数字
+    return int 两数之和
     """
     return value + other_value
 
 
-def sub(value: int = 1, other_value: int = 1):
+def sub(value: int = 1, other_value: int = 1) -> int:
     """
-    功能：计算两数之差
+    计算两数之差
+    value: int 数字
+    other_value: int 数字
+    return int 两数之和
     """
     return value - other_value
 
@@ -1190,27 +1226,44 @@ def py_max(max_map: list = [1, 2]):
     return max(max_map)
 
 
-def py_min(min_map: list = [1, 2]):
+def py_min(min_map: list):
     """
     功能：计算数组最大值
     """
     return min(min_map)
 
 
+@action_group('内置函数')
 def py_abs(value: int = -1):
     """
-    功能：求绝对值
+    求绝对值
+    value: int
+    return int
     """
     return abs(value)
 
 
-def py_len(value: list = [1, 2]):
+@action_group('内置函数')
+def py_list_len(value: list) -> int:
     """
-    功能：求数组的长度
+    求数组的长度
+    value: list 数组
+    return int 数组长度
     """
     return len(value)
 
 
+@action_group('内置函数')
+def py_str_len(value: str) -> int:
+    """
+    求字符串的长度
+    value: str 字符串
+    return int 字符串长度
+    """
+    return len(value)
+
+
+@action_group('内置函数')
 def url_quote(value: str = 'test', plus: bool = False, encode: str = 'utf-8'):
     """
     功能：url编码
@@ -1221,6 +1274,7 @@ def url_quote(value: str = 'test', plus: bool = False, encode: str = 'utf-8'):
     return quote_plus(value, encoding=encode) if plus else quote(value, encoding=encode)
 
 
+@action_group('内置函数')
 def url_unquote(value: str = 'test', plus: bool = False, encode: str = 'utf-8'):
     """
     功能：url解密
@@ -1231,42 +1285,55 @@ def url_unquote(value: str = 'test', plus: bool = False, encode: str = 'utf-8'):
     return unquote_plus(value, encoding=encode) if plus else unquote(value, encoding=encode)
 
 
+@action_group('内置函数')
 def base64_encode(data: str = 'test') -> str:
     """
-    功能:base64 编码
+    base64 编码
+    data: str 需要编辑的字符串
+    return str 返回编码后的字符串
     """
     return base64.b64encode(data.encode()).decode()
 
 
+@action_group('内置函数')
 def base64_decode(data: str = 'tests') -> str:
     """
-    功能:base64 解码
+    base64 解码
+    data: str 需要解码的字符串
+    return str 返回解码后的字符串
     """
     return base64.b64decode(data.encode()).decode()
 
 
+@action_group('内置函数')
 def dict_to_json(data: dict = {1: 1}) -> str:
     """
-    功能: python 字典对象转成json字符串
+    字典对象转成json字符串
+    data: dict 需要转成字符串的字典
+    return str json字符串
     """
     return json.dumps(data)
 
 
+@action_group('内置函数')
 def json_to_dict(data: str = 'tests') -> str:
     """
-    功能: python json字符串转成python dict对象
+    json字符串转成python dict对象
+    data: str 需要转成字典的字符串
+    return dict 返回字典
     """
     return json.loads(data)
 
 
+@action_group('内置函数')
 def hash_encrypt(text: str = 'encrypt_msg', salt: str = '', encode: str = 'utf-8', algorithm: str = 'md5'):
     """
     MD5 加密（哈希）函数
-    :param text: 要加密的字符串
-    :param salt 加盐的字符串
-    :param encode 字符编码
-    :param algorithm 加密算法 md5/sha1/sha256
-    :return: MD5 哈希值（32位十六进制字符串）
+    text: 要加密的字符串
+    salt 加盐的字符串
+    encode 字符编码
+    algorithm 加密算法 md5/sha1/sha256
+    return: MD5 哈希值（32位十六进制字符串）
     """
     # 创建 MD5 哈希对象
     if algorithm == 'md5':
@@ -1285,6 +1352,14 @@ def hash_encrypt(text: str = 'encrypt_msg', salt: str = '', encode: str = 'utf-8
 faker_function_map = _get_module_functions('core.system_function.faker')
 faker_function_map = {k: v for k, v in faker_function_map.items() if not k.startswith('_')}
 
+system_func_actions = [{'id': key, 'name': key,
+                        'script': inspect.getsource(value),
+                        'params': _get_function_params(value),
+                        'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')],
+                        'group': value.__dict__.get('group')}
+                       for key, value in faker_function_map.items()
+                       if hasattr(value, 'group')]
+
 faker_function_doc = {key: [new_str for new_str in value.__doc__.strip().split('\n')]
                       for key, value in faker_function_map.items()}
 
@@ -1296,11 +1371,11 @@ faker_function_doc_two = {key: inspect.getsource(value) for key, value in faker_
 
 faker_function_list = [
     {
-        "name": 'faker',
+        "name": '伪造数据',
         "id": 'faker',
         "children": [
             {
-                "name": 'faker_base',
+                "name": '字符串生成器',
                 "id": 'faker_base',
                 "children": [
                     {
@@ -1390,7 +1465,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_address',
+                "name": '地址信息',
                 "id": 'faker_address',
                 "children": [
                     {
@@ -1444,7 +1519,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_automotive',
+                "name": '车辆信息',
                 "id": 'faker_automotive',
                 "children": [
                     {
@@ -1458,7 +1533,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_bank',
+                "name": '银行信息',
                 "id": 'faker_bank',
                 "children": [
                     {
@@ -1480,7 +1555,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_phone_number',
+                "name": '手机信息',
                 "id": 'faker_phone_number',
                 "children": [
                     {
@@ -1498,7 +1573,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_person',
+                "name": '个人信息',
                 "id": 'faker_person',
                 "children": [
                     {
@@ -1548,7 +1623,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_company',
+                "name": '公司信息',
                 "id": 'faker_company',
                 "children": [
                     {
@@ -1570,7 +1645,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_job',
+                "name": '工作信息',
                 "id": 'faker_job',
                 "children": [
                     {
@@ -1580,7 +1655,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_date_time',
+                "name": '时间信息',
                 "id": 'faker_date_time',
                 "children": [
                     {
@@ -1630,7 +1705,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_internet',
+                "name": '网络信息',
                 "id": 'faker_internet',
                 "children": [
                     {
@@ -1696,7 +1771,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_color',
+                "name": '颜色信息',
                 "id": 'faker_color',
                 "children": [
                     {
@@ -1714,7 +1789,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_python',
+                "name": 'Python基本类型数据伪造器',
                 "id": 'faker_python',
                 "children": [
                     {
@@ -1732,7 +1807,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_misc',
+                "name": '其他信息',
                 "id": 'faker_misc',
                 "children": [
                     {
@@ -1750,7 +1825,7 @@ faker_function_list = [
                 ]
             },
             {
-                "name": 'faker_lorem',
+                "name": '文本信息',
                 "id": 'faker_lorem',
                 "children": [
                     {
@@ -1766,88 +1841,88 @@ faker_function_list = [
         ]
     },
     {
-        "name": 'py_built_func',
+        "name": '内置函数',
         "id": 'py_built_func',
         "children": [
             {
                 "id": "add",
-                "name": "add"
+                "name": "add(加法)"
             },
             {
                 "id": "sub",
-                "name": "sub"
+                "name": "sub(减法)"
             },
             {
                 "id": "multiply",
-                "name": "multiply"
+                "name": "multiply(乘法)"
             },
             {
                 "id": "divide",
-                "name": "divide"
+                "name": "divide(除法)"
             },
             {
                 "id": "py_len",
-                "name": "py_len"
+                "name": "py_len(计算长度)"
             },
             {
                 "id": "py_min",
-                "name": "py_min"
+                "name": "py_min(最小值)"
             },
             {
                 "id": "py_max",
-                "name": "py_max"
+                "name": "py_max(最大值)"
             },
             {
                 "id": "py_abs",
-                "name": "py_abs"
+                "name": "py_abs(绝对值)"
             },
             {
                 "id": "py_sum",
-                "name": "py_sum"
+                "name": "py_sum(求和)"
             },
             {
                 "id": "hash_encrypt",
-                "name": "hash_encrypt"
+                "name": "hash_encrypt(哈希加密)"
             },
             {
                 "id": "url_quote",
-                "name": "url_quote"
+                "name": "url_quote(url编码)"
             },
             {
                 "id": "url_unquote",
-                "name": "url_unquote"
+                "name": "url_unquote(url解码)"
             },
             {
                 "id": "dict_to_json",
-                "name": "dict_to_json"
+                "name": "字典对象转成json字符串"
             },
             {
                 "id": "json_to_dict",
-                "name": "json_to_dict"
+                "name": "json字符串转成字典"
             },
             {
                 "id": "base64_encode",
-                "name": "base64_encode"
+                "name": "base64 编码"
             },
             {
                 "id": "base64_decode",
-                "name": "base64_decode"
+                "name": "base64 解码"
             },
             {
                 "id": "rsa_public_encrypt",
-                "name": "rsa_public_encrypt"
+                "name": "使用rsa公钥加密字符串数据"
             },
             {
                 "id": "rsa_private_decrypt",
-                "name": "rsa_private_decrypt"
+                "name": "rsa使用私钥解密数据"
             },
             {
                 "id": "rsa_private_sign",
-                "name": "rsa_private_sign"
+                "name": "使用私钥对数据进行签名"
             },
             {
                 "id": "rsa_public_encrypt_pem",
-                "name": "rsa_public_encrypt_pem"
+                "name": "aes加密算法"
             }
         ]
     }

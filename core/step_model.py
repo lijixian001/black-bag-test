@@ -15,6 +15,7 @@ class StepResponse(BaseModel):
     apiResponseHeaders: Any
     apiResponseCookies: Any
     apiResponseBody: Any
+    funcParams: Any
     funcReturn: Any
     runTimes: Any
 
@@ -104,3 +105,14 @@ class SeleniumStepType:
     JavaScriptExecution = 9  # js脚本执行
     Screenshots = 10  # 屏幕截图
     SelectClass = 11  # 下拉框处理
+
+
+def action_group(name):
+    """
+    为函数添加分组
+    """
+    def decorator(func):
+        func.group = name
+        return func
+    return decorator
+

@@ -12,7 +12,7 @@ from core.common import (
     formatter_log,
     get_function_params,
     replace_params_class_data,
-    list_to_dict,
+    func_list_to_dict,
     lis2dict,
     replace_all_func_value,
 )
@@ -27,7 +27,7 @@ from webdriver_manager.chrome import ChromeDriverManager
 from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant, EnvWebExecutor, Cookies
 from apps.elements.models import Element
-from core.step_model import StepModel, StepResponse
+from core.step_model import StepModel, StepResponse, action_group
 from core.com.check import loop_assert_by_check_list
 from black_bag import settings
 from core.system_function.faker import faker_function_map
@@ -56,13 +56,6 @@ def generate_loc_path_by_ai(desc, code, case_logs_obj):
     return ai_loc_obj
 
 
-def action_group(name):
-    def decorator(func):
-        func.group = name
-        return func
-    return decorator
-
-
 class SeleniumBaseAction:
 
     def __init__(self, case_params: object, case_logs_obj: object, host, executor_id, plant_id, manager_obj, step_id):
@@ -83,11 +76,15 @@ class SeleniumBaseAction:
         self.manager_obj = manager_obj
         self.driver = webdriver.Remote(command_executor=executor_obj.url, options=chrome_options)
         self.driver.maximize_window()
-        self.ddriver.implicitly_wait(7)
+        self.driver.implicitly_wait(7)
         self.case_params = case_params
-        self.log = case_logs_obj.logs[-1]['logs']
+        self.case_logs_obj = case_logs_obj
         self.host = host
         self.code = None
+
+    @property
+    def _log(self):
+        return self.case_logs_obj.logs[-1]['logs']
 
     def __deal_cookies(self):
         if self.manager_obj.report_id:
@@ -119,9 +116,10 @@ class SeleniumBaseAction:
 
     # 浏览器操作
     @action_group(SeleniumStepType.DriverAction)
-    def get(self, need_add_cookie: bool = False):
+    def get(self, obj: ElementSerializers, need_add_cookie: bool = False):
         """
         打开浏览器并访问URL
+        obj: 元素对象, 必填, 通过元素所属页面去关联对应的URL地址
         need_add_cookie: 是否需要添加Cookie，如果是,则从环境管理中的Cookie中自动添加Cookie绕过登录操作
         return: None
         """
@@ -130,7 +128,7 @@ class SeleniumBaseAction:
             self.driver.get(url)
             self.__deal_cookies()
         self.driver.get(url)
-        self.log.append({'title': formatter_log('INFO', '打开浏览器并访问URL'), 'value': f'{url}'})
+        self._log.append({'title': formatter_log('INFO', '打开浏览器并访问URL'), 'value': f'{url}'})
 
     @action_group(SeleniumStepType.DriverAction)
     def get_current_url(self):
@@ -139,7 +137,7 @@ class SeleniumBaseAction:
         return: str 当前页面的URL地址
         """
         url = self.driver.current_url
-        self.log.append({'title': formatter_log('INFO', '获取当前页面URL'), 'value': f'{url}'})
+        self._log.append({'title': formatter_log('INFO', '获取当前页面URL'), 'value': f'{url}'})
         return url
 
     @action_group(SeleniumStepType.DriverAction)
@@ -149,7 +147,7 @@ class SeleniumBaseAction:
         return: str 当前页面的标题
         """
         title = self.driver.title
-        self.log.append({'title': formatter_log('INFO', '获取当前页面标题'), 'value': f'{title}'})
+        self._log.append({'title': formatter_log('INFO', '获取当前页面标题'), 'value': f'{title}'})
         return title
 
     @action_group(SeleniumStepType.DriverAction)
@@ -159,7 +157,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.back()
-        self.log.append({'title': formatter_log('INFO', '返回浏览器上一页'), 'value': '成功返回浏览器上一页'})
+        self._log.append({'title': formatter_log('INFO', '返回浏览器上一页'), 'value': '成功返回浏览器上一页'})
 
     @action_group(SeleniumStepType.DriverAction)
     def forward(self):
@@ -168,7 +166,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.forward()
-        self.log.append({'title': formatter_log('INFO', '返回浏览器下一页'), 'value': '成功返回浏览器下一页'})
+        self._log.append({'title': formatter_log('INFO', '返回浏览器下一页'), 'value': '成功返回浏览器下一页'})
 
     @action_group(SeleniumStepType.DriverAction)
     def refresh(self):
@@ -177,7 +175,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.refresh()
-        self.log.append({'title': formatter_log('INFO', '刷新浏览器'), 'value': '成功刷新浏览器'})
+        self._log.append({'title': formatter_log('INFO', '刷新浏览器'), 'value': '成功刷新浏览器'})
 
     @action_group(SeleniumStepType.DriverAction)
     def get_page_source(self):
@@ -186,7 +184,7 @@ class SeleniumBaseAction:
         return: str 返回当前页面的html内容
         """
         page_source = self.driver.page_source
-        self.log.append({'title': formatter_log('INFO', '获取页面源码'), 'value': f'{page_source}'})
+        self._log.append({'title': formatter_log('INFO', '获取页面源码'), 'value': f'{page_source}'})
 
     @action_group(SeleniumStepType.DriverAction)
     def maximize_window(self):
@@ -195,7 +193,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.maximize_window()
-        self.log.append({'title': formatter_log('INFO', '最大化窗口'), 'value': f'成功最大化窗口'})
+        self._log.append({'title': formatter_log('INFO', '最大化窗口'), 'value': f'成功最大化窗口'})
 
     @action_group(SeleniumStepType.DriverAction)
     def minimize_window(self):
@@ -204,7 +202,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.minimize_window()
-        self.log.append({'title': formatter_log('INFO', '最小化窗口'), 'value': f'成功最小化窗口'})
+        self._log.append({'title': formatter_log('INFO', '最小化窗口'), 'value': f'成功最小化窗口'})
 
     @action_group(SeleniumStepType.DriverAction)
     def full_screen_window(self):
@@ -213,7 +211,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.fullscreen_window()
-        self.log.append({'title': formatter_log('INFO', '全屏'), 'value': f'成功全屏'})
+        self._log.append({'title': formatter_log('INFO', '全屏'), 'value': f'成功全屏'})
 
     def _quit(self):
         self.driver.quit()
@@ -228,7 +226,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.find_element(obj, timeout).click()
-        self.log.append({'title': formatter_log('INFO', '点击元素'), 'value': f'鼠标点击成功'})
+        self._log.append({'title': formatter_log('INFO', '点击元素'), 'value': f'鼠标点击成功'})
 
     @action_group(SeleniumStepType.ElementAction)
     def send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
@@ -240,7 +238,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.find_element(obj, timeout).send_keys(value)
-        self.log.append({'title': formatter_log('INFO', '输入文本'), 'value': f'{value}'})
+        self._log.append({'title': formatter_log('INFO', '输入文本'), 'value': f'{value}'})
 
     @action_group(SeleniumStepType.ElementAction)
     def clear(self, obj: ElementSerializers, timeout: int = 5):
@@ -251,7 +249,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.find_element(obj, timeout).clear()
-        self.log.append({'title': formatter_log('INFO', '清空文本'), 'value': f'成功清空内容'})
+        self._log.append({'title': formatter_log('INFO', '清空文本'), 'value': f'成功清空内容'})
 
     @action_group(SeleniumStepType.ElementAction)
     def get_text(self, obj: ElementSerializers, timeout: int = 5):
@@ -262,7 +260,7 @@ class SeleniumBaseAction:
         return: str 文本内容
         """
         text = self.find_element(obj, timeout).text
-        self.log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
+        self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
         return text
 
     @action_group(SeleniumStepType.ElementAction)
@@ -274,7 +272,7 @@ class SeleniumBaseAction:
         return: str 元素标签名
         """
         tag_name = self.find_element(obj, timeout).tag_name
-        self.log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
+        self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
         return tag_name
 
     @action_group(SeleniumStepType.ElementAction)
@@ -287,7 +285,7 @@ class SeleniumBaseAction:
         return: str 元素属性值
         """
         attr_value = self.find_element(obj, timeout).get_attribute(name)
-        self.log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
+        self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
         return attr_value
 
     @action_group(SeleniumStepType.ElementAction)
@@ -300,7 +298,7 @@ class SeleniumBaseAction:
         return: str CSS属性值
         """
         attr_value = self.find_element(obj, timeout).value_of_css_property()
-        self.log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
+        self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
         return attr_value
 
     @action_group(SeleniumStepType.ElementAction)
@@ -312,7 +310,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.execute_script("arguments[0].scrollIntoView();", self.find_element(obj, timeout))
-        self.log.append({'title': formatter_log('INFO', '将元素移动到屏幕可见区域'), 'value': '将元素移动到屏幕可见区域成功'})
+        self._log.append({'title': formatter_log('INFO', '将元素移动到屏幕可见区域'), 'value': '将元素移动到屏幕可见区域成功'})
 
     @action_group(SeleniumStepType.ElementAction)
     def is_displayed(self, obj: ElementSerializers, timeout: int = 5):
@@ -323,7 +321,7 @@ class SeleniumBaseAction:
         return: bool True 显示, False 不显示
         """
         result = self.find_element(obj, timeout).is_displayed()
-        self.log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
+        self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
         return result
 
     @action_group(SeleniumStepType.ElementAction)
@@ -335,7 +333,7 @@ class SeleniumBaseAction:
         return: bool True 可用, False 不可用
         """
         result = self.find_element(obj, timeout).is_enabled()
-        self.log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{result}'})
+        self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{result}'})
         return attr_value
 
     @action_group(SeleniumStepType.ElementAction)
@@ -347,7 +345,7 @@ class SeleniumBaseAction:
         return: bool True 选中, False 非选中
         """
         result = self.find_element(obj, timeout).is_selected()
-        self.log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
+        self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
         return attr_value
 
     @action_group(SeleniumStepType.ElementAction)
@@ -359,7 +357,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.find_element(obj, timeout).submit()
-        self.log.append({'title': formatter_log('INFO', '提交表单'), 'value': '提交表单成功'})
+        self._log.append({'title': formatter_log('INFO', '提交表单'), 'value': '提交表单成功'})
 
     # 鼠标操作
     @action_group(SeleniumStepType.MouseAction)
@@ -371,7 +369,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).click(self.find_element(obj, timeout)).perform()
-        self.log.append({'title': formatter_log('INFO', '鼠标单击'), 'value': '鼠标单击成功'})
+        self._log.append({'title': formatter_log('INFO', '鼠标单击'), 'value': '鼠标单击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
     def double_click(self, obj: ElementSerializers, timeout: int = 5):
@@ -382,7 +380,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).double_click(self.find_element(obj, timeout)).perform()
-        self.log.append({'title': formatter_log('INFO', '鼠标双击'), 'value': f'鼠标双击成功'})
+        self._log.append({'title': formatter_log('INFO', '鼠标双击'), 'value': f'鼠标双击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
     def move_to_element(self, obj: ElementSerializers, timeout: int = 5):
@@ -393,7 +391,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).move_to_element(self.find_element(obj, timeout)).perform()
-        self.log.append({'title': formatter_log('INFO', '鼠标悬停'), 'value': f'鼠标悬停成功'})
+        self._log.append({'title': formatter_log('INFO', '鼠标悬停'), 'value': f'鼠标悬停成功'})
 
     @action_group(SeleniumStepType.MouseAction)
     def context_click(self, obj: ElementSerializers, timeout: int = 5):
@@ -404,7 +402,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).context_click(self.find_element(obj, timeout)).perform()
-        self.log.append({'title': formatter_log('INFO', '右键点击'), 'value': '鼠标右键点击成功'})
+        self._log.append({'title': formatter_log('INFO', '右键点击'), 'value': '鼠标右键点击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
     def click_and_hold(self, obj: ElementSerializers, timeout: int = 5):
@@ -415,7 +413,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).click_and_hold(self.find_element(obj, timeout)).perform()
-        self.log.append({'title': formatter_log('INFO', '点击并按住'), 'value': '点击并按住成功'})
+        self._log.append({'title': formatter_log('INFO', '点击并按住'), 'value': '点击并按住成功'})
 
     @action_group(SeleniumStepType.MouseAction)
     def release(self, obj: ElementSerializers, timeout: int = 5):
@@ -426,7 +424,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).release(self.find_element(obj, timeout)).perform()
-        self.log.append({'title': formatter_log('INFO', '释放'), 'value': '释放成功'})
+        self._log.append({'title': formatter_log('INFO', '释放'), 'value': '释放成功'})
 
     @action_group(SeleniumStepType.MouseAction)
     def drag_and_drop(self, obj1: ElementSerializers, obj2: ElementSerializers, timeout: int = 5):
@@ -439,7 +437,7 @@ class SeleniumBaseAction:
         """
         ele1, ele2 = self.find_element(obj1, timeout), self.find_element(obj2, timeout)
         ActionChains(self.driver).drag_and_drop(ele1, ele2).perform()
-        self.log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
+        self._log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
 
     @action_group(SeleniumStepType.MouseAction)
     def drag_and_drop_by_offset(self, obj: ElementSerializers, x_offset: int, y_offset: int, timeout: int = 5):
@@ -453,7 +451,7 @@ class SeleniumBaseAction:
         """
         source = self.find_element(obj, timeout)
         ActionChains(self.driver).drag_and_drop_by_offset(source, x_offset, y_offset).perform()
-        self.log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
+        self._log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
 
     # 键盘操作
     @action_group(SeleniumStepType.KeyboardAction)
@@ -463,7 +461,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).send_keys(Keys.ENTER).perform()
-        self.log.append({'title': formatter_log('INFO', '按回车键'), 'value': f'按回车键成功'})
+        self._log.append({'title': formatter_log('INFO', '按回车键'), 'value': f'按回车键成功'})
 
     @action_group(SeleniumStepType.KeyboardAction)
     def press_tab(self):
@@ -472,7 +470,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).send_keys(Keys.TAB).perform()
-        self.log.append({'title': formatter_log('INFO', '按Tab键'), 'value': f'按Tab键成功'})
+        self._log.append({'title': formatter_log('INFO', '按Tab键'), 'value': f'按Tab键成功'})
 
     @action_group(SeleniumStepType.KeyboardAction)
     def press_esc(self):
@@ -481,7 +479,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).send_keys(Keys.ESCAPE).perform()
-        self.log.append({'title': formatter_log('INFO', '按Esc键'), 'value': f'按Esc键成功'})
+        self._log.append({'title': formatter_log('INFO', '按Esc键'), 'value': f'按Esc键成功'})
 
     @action_group(SeleniumStepType.KeyboardAction)
     def press_other(self, key_name: str):
@@ -491,7 +489,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).send_keys(key_name).perform()
-        self.log.append({'title': formatter_log('INFO', '按其他键'), 'value': f'{key_name}'})
+        self._log.append({'title': formatter_log('INFO', '按其他键'), 'value': f'{key_name}'})
 
     @action_group(SeleniumStepType.KeyboardAction)
     def press_ctrl_a(self):
@@ -500,7 +498,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).key_down(Keys.CONTROL).send_keys('a').key_up(Keys.CONTROL).perform()
-        self.log.append({'title': formatter_log('INFO', '按Ctrl+A'), 'value': f'按Ctrl+A成功'})
+        self._log.append({'title': formatter_log('INFO', '按Ctrl+A'), 'value': f'按Ctrl+A成功'})
 
     @action_group(SeleniumStepType.KeyboardAction)
     def press_ctrl_c(self):
@@ -509,7 +507,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).key_down(Keys.CONTROL).send_keys('c').key_up(Keys.CONTROL).perform()
-        self.log.append({'title': formatter_log('INFO', '按Ctrl+C'), 'value': f'按Ctrl+C成功'})
+        self._log.append({'title': formatter_log('INFO', '按Ctrl+C'), 'value': f'按Ctrl+C成功'})
 
     @action_group(SeleniumStepType.KeyboardAction)
     def press_ctrl_v(self):
@@ -518,7 +516,7 @@ class SeleniumBaseAction:
         return: None
         """
         ActionChains(self.driver).key_down(Keys.CONTROL).send_keys('V').key_up(Keys.CONTROL).perform()
-        self.log.append({'title': formatter_log('INFO', '按Ctrl+V'), 'value': f'按Ctrl+V成功'})
+        self._log.append({'title': formatter_log('INFO', '按Ctrl+V'), 'value': f'按Ctrl+V成功'})
 
     # 弹窗操作
     @action_group(SeleniumStepType.AlertHandling)
@@ -531,7 +529,7 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
         alter = self.driver.switch_to.alert
         text = alter.text
-        self.log.append({'title': formatter_log('INFO', '获取弹窗文本内容'), 'value': f'{text}'})
+        self._log.append({'title': formatter_log('INFO', '获取弹窗文本内容'), 'value': f'{text}'})
         return text
 
     @action_group(SeleniumStepType.AlertHandling)
@@ -544,7 +542,7 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
         alter = self.driver.switch_to.alert
         alter.accept()
-        self.log.append({'title': formatter_log('INFO', '点击弹窗中的接受/确定按钮'), 'value': '点击弹窗中的接受/确定按钮成功'})
+        self._log.append({'title': formatter_log('INFO', '点击弹窗中的接受/确定按钮'), 'value': '点击弹窗中的接受/确定按钮成功'})
 
     @action_group(SeleniumStepType.AlertHandling)
     def alert_dismiss(self, timeout: int = 5):
@@ -556,7 +554,7 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
         alter = self.driver.switch_to.alert
         alter.dismiss()
-        self.log.append({'title': formatter_log('INFO', '点击弹框的取消/拒绝按钮'), 'value': '点击弹框的取消/拒绝按钮成功'})
+        self._log.append({'title': formatter_log('INFO', '点击弹框的取消/拒绝按钮'), 'value': '点击弹框的取消/拒绝按钮成功'})
 
     @action_group(SeleniumStepType.AlertHandling)
     def alert_send_keys(self, value: str, timeout: int = 5):
@@ -569,7 +567,7 @@ class SeleniumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
         alter = self.driver.switch_to.alert
         alter.send_keys(value)
-        self.log.append({'title': formatter_log('INFO', '在弹框中输入内容'), 'value': f'{value}'})
+        self._log.append({'title': formatter_log('INFO', '在弹框中输入内容'), 'value': f'{value}'})
 
     @action_group(SeleniumStepType.JavaScriptExecution)
     def execute_script(self, script: str):
@@ -625,7 +623,8 @@ class SeleniumBaseAction:
                 self.wait_element_located(web_obj, timeout)
                 return self.driver.find_element(web_obj['by'], web_obj['value'])
             except TimeoutException:
-                self.log.append({'title': formatter_log('INFO', f'查找元素'), 'value': f'查找元素失败'})
+                base64_str = 'data:image/png;base64,' + self.driver.get_screenshot_as_base64()
+                self._log.append({'title': formatter_log('ERROR', f'查找元素失败'), 'value': f'', 'uri': base64_str})
                 continue
 
         return self._get_driver_by_ai(obj, web_loc_list)
@@ -640,9 +639,8 @@ class SeleniumBaseAction:
         屏幕截图
         return str
         """
-        base64_str = self.driver.get_screenshot_as_base64()
-        self.log.append({'title': formatter_log('INFO', '屏幕截图'), 'value': f'{base64_str}', 'uri': base64_str})
-        return base64_str
+        base64_str = 'data:image/png;base64,' + self.driver.get_screenshot_as_base64()
+        self._log.append({'title': formatter_log('INFO', '屏幕截图'), 'value': '', 'uri': base64_str})
 
     @action_group(SeleniumStepType.CookiesManagement)
     def add_cookie(self, cookie_value: dict):
@@ -653,7 +651,7 @@ class SeleniumBaseAction:
         """
         self.driver.add_cookie(cookie_value)
         cookie_value = json.dumps(cookie_value)
-        self.log.append({'title': formatter_log('INFO', '添加cookie'), 'value': f'{cookie_value}'})
+        self._log.append({'title': formatter_log('INFO', '添加cookie'), 'value': f'{cookie_value}'})
 
     @action_group(SeleniumStepType.CookiesManagement)
     def get_cookie(self, cookie_name: str):
@@ -664,7 +662,7 @@ class SeleniumBaseAction:
         """
         cookie = self.driver.get_cookie(cookie_name)
         cookie_value = json.dumps(cookie)
-        self.log.append({'title': formatter_log('INFO', '获取cookie'), 'value': f'{cookie_value}'})
+        self._log.append({'title': formatter_log('INFO', '获取cookie'), 'value': f'{cookie_value}'})
         return cookie
 
     @action_group(SeleniumStepType.CookiesManagement)
@@ -675,7 +673,7 @@ class SeleniumBaseAction:
         """
         cookies = self.driver.get_cookies()
         cookie_value = json.dumps(cookies)
-        self.log.append({'title': formatter_log('INFO', '获取所有cookie'), 'value': f'{cookie_value}'})
+        self._log.append({'title': formatter_log('INFO', '获取所有cookie'), 'value': f'{cookie_value}'})
         return cookies
 
     @action_group(SeleniumStepType.CookiesManagement)
@@ -686,7 +684,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.delete_cookie(cookie_name)
-        self.log.append({'title': formatter_log('INFO', '删除指定cookie'), 'value': f'删除指定cookie成功'})
+        self._log.append({'title': formatter_log('INFO', '删除指定cookie'), 'value': f'删除指定cookie成功'})
 
     @action_group(SeleniumStepType.CookiesManagement)
     def delete_cookies(self):
@@ -696,7 +694,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.delete_all_cookies()
-        self.log.append({'title': formatter_log('INFO', '删除所有cookies'), 'value': f'删除所有cookies成功'})
+        self._log.append({'title': formatter_log('INFO', '删除所有cookies'), 'value': f'删除所有cookies成功'})
 
     @action_group(SeleniumStepType.WindowSwitching)
     def switch_frame(self, obj: ElementSerializers, timeout: int = 5):
@@ -708,7 +706,7 @@ class SeleniumBaseAction:
         """
         frame = self.find_element(obj, timeout)
         self.driver.switch_to.frame(frame)
-        self.log.append({'title': formatter_log('INFO', '进入指定frame'), 'value': '进入指定frame成功'})
+        self._log.append({'title': formatter_log('INFO', '进入指定frame'), 'value': '进入指定frame成功'})
 
     @action_group(SeleniumStepType.WindowSwitching)
     def exit_frame(self):
@@ -717,7 +715,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.switch_to.default_content()
-        self.log.append({'title': formatter_log('INFO', '退出frame'), 'value': '退出frame成功'})
+        self._log.append({'title': formatter_log('INFO', '退出frame'), 'value': '退出frame成功'})
 
     @action_group(SeleniumStepType.WindowSwitching)
     def get_current_window_name(self):
@@ -726,7 +724,7 @@ class SeleniumBaseAction:
         return: Str 返回当前窗口的名称
         """
         name = self.driver.current_window_handle
-        self.log.append({'title': formatter_log('INFO', '获取当前窗口句柄的名称'), 'value': f'{name}'})
+        self._log.append({'title': formatter_log('INFO', '获取当前窗口句柄的名称'), 'value': f'{name}'})
 
     @action_group(SeleniumStepType.WindowSwitching)
     def get_window_handles(self):
@@ -735,7 +733,7 @@ class SeleniumBaseAction:
         return: Str 获取当前会话所有窗口句柄的名称
         """
         name = self.driver.window_handles
-        self.log.append({'title': formatter_log('INFO', '获取当前会话所有窗口句柄的名称'), 'value': f'{name}'})
+        self._log.append({'title': formatter_log('INFO', '获取当前会话所有窗口句柄的名称'), 'value': f'{name}'})
 
     @action_group(SeleniumStepType.WindowSwitching)
     def get_window_handles(self, handler_name: str):
@@ -745,7 +743,7 @@ class SeleniumBaseAction:
         return: None
         """
         self.driver.switch_to.window(handler_name)
-        self.log.append({'title': formatter_log('INFO', '切换指定窗口'), 'value': f'{handler_name}'})
+        self._log.append({'title': formatter_log('INFO', '切换指定窗口'), 'value': f'{handler_name}'})
 
     @action_group(SeleniumStepType.SelectClass)
     def select_by_label(self, obj: ElementSerializers, label_text: str, timeout: int = 5):
@@ -757,7 +755,7 @@ class SeleniumBaseAction:
         return: None
         """
         Select(self.find_element(obj, timeout)).select_by_visible_text(label_text)
-        self.log.append( {'title': formatter_log('INFO', '按文本选择下拉列表选项'), 'value': f'按文本选中成功:{label_text}'})
+        self._log.append( {'title': formatter_log('INFO', '按文本选择下拉列表选项'), 'value': f'按文本选中成功:{label_text}'})
 
     @action_group(SeleniumStepType.SelectClass)
     def deselect_by_label(self, obj: ElementSerializers, label_text: str, timeout: int = 5):
@@ -769,7 +767,7 @@ class SeleniumBaseAction:
         return: None
         """
         Select(self.find_element(obj, timeout)).deselect_by_visible_text(label_text)
-        self.log.append({'title': formatter_log('INFO', '按文本取消选择下拉列表选项'), 'value': f'按文本取消选中成功:{label_text}'})
+        self._log.append({'title': formatter_log('INFO', '按文本取消选择下拉列表选项'), 'value': f'按文本取消选中成功:{label_text}'})
 
     @action_group(SeleniumStepType.SelectClass)
     def select_by_value(self, obj: ElementSerializers, value: str, timeout: int = 5):
@@ -782,7 +780,7 @@ class SeleniumBaseAction:
         """
 
         Select(self.find_element(obj, timeout)).select_by_value(value)
-        self.log.append({'title': formatter_log('INFO', '按值选择下拉列表选项'), 'value': f'按值选中成功:{value}'})
+        self._log.append({'title': formatter_log('INFO', '按值选择下拉列表选项'), 'value': f'按值选中成功:{value}'})
 
     @action_group(SeleniumStepType.SelectClass)
     def deselect_by_value(self, obj: ElementSerializers, value: str, timeout: int = 5):
@@ -795,7 +793,7 @@ class SeleniumBaseAction:
         """
 
         Select(self.find_element(obj, timeout)).deselect_by_value(value)
-        self.log.append({'title': formatter_log('INFO', '按值取消选择下拉列表选项'), 'value': f'按值取消选中成功:{value}'})
+        self._log.append({'title': formatter_log('INFO', '按值取消选择下拉列表选项'), 'value': f'按值取消选中成功:{value}'})
 
     @action_group(SeleniumStepType.SelectClass)
     def select_by_index(self, obj: ElementSerializers, index: int, timeout: int = 5):
@@ -808,7 +806,7 @@ class SeleniumBaseAction:
         """
 
         Select(self.find_element(obj, timeout)).select_by_index(index)
-        self.log.append({'title': formatter_log('INFO', '按索引选择下拉列表选项'), 'value': f'按索引选中成功:{index}'})
+        self._log.append({'title': formatter_log('INFO', '按索引选择下拉列表选项'), 'value': f'按索引选中成功:{index}'})
 
     @action_group(SeleniumStepType.SelectClass)
     def deselect_by_index(self, obj: ElementSerializers, index: int, timeout: int = 5):
@@ -821,7 +819,7 @@ class SeleniumBaseAction:
         """
 
         Select(self.find_element(obj, timeout)).deselect_by_index(index)
-        self.log.append({'title': formatter_log('INFO', '按索引取消选择下拉列表选项'), 'value': f'按索引取消选中成功:{index}'})
+        self._log.append({'title': formatter_log('INFO', '按索引取消选择下拉列表选项'), 'value': f'按索引取消选中成功:{index}'})
 
     @action_group(SeleniumStepType.SelectClass)
     def deselect_all(self, obj: ElementSerializers, timeout: int = 5):
@@ -832,7 +830,7 @@ class SeleniumBaseAction:
         return: None
         """
         Select(self.find_element(obj, timeout)).deselect_all()
-        self.log.append({'title': formatter_log('INFO', '取消所有选中项'), 'value': '取消所有选中项成功'})
+        self._log.append({'title': formatter_log('INFO', '取消所有选中项'), 'value': '取消所有选中项成功'})
 
     @action_group(SeleniumStepType.SelectClass)
     def get_all_options(self, obj: ElementSerializers, timeout: int = 5):
@@ -843,7 +841,7 @@ class SeleniumBaseAction:
         return: List 所有选项的元素对象
         """
         options = Select(self.find_element(obj, timeout)).options
-        self.log.append({'title': formatter_log('INFO', '获取所有选项'), 'value': '获取所有选项成功'})
+        self._log.append({'title': formatter_log('INFO', '获取所有选项'), 'value': '获取所有选项成功'})
         return options
 
     @action_group(SeleniumStepType.SelectClass)
@@ -855,13 +853,17 @@ class SeleniumBaseAction:
         return: List 所有选中选项的元素对象
         """
         options = Select(self.find_element(obj, timeout)).all_selected_options
-        self.log.append({'title': formatter_log('INFO', '获取所有选中的选项元素对象'), 'value': '获取所有选中的选项元素对象成功'})
+        self._log.append({'title': formatter_log('INFO', '获取所有选中的选项元素对象'), 'value': '获取所有选中的选项元素对象成功'})
         return options
 
 
-selenium_actions = [{'id': key, 'name': key, 'script': inspect.getsource(value), 'params': get_function_params(value),
-                     'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')],
-                     'group': value.__dict__.get('group')}
+selenium_actions = [{
+                    'id': key,
+                    'name': key,
+                    'script': inspect.getsource(value),
+                    'params': get_function_params(value),
+                    'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')],
+                    'group': value.__dict__.get('group')}
                     for key, value in SeleniumBaseAction.__dict__.items()
                     if not key.startswith('_')]
 
@@ -882,38 +884,17 @@ def get_obj_params_value(element_id, env_id):
 def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
     step_id = step['id']
     plant_id = step['plant']
+    host = EnvPlant.objects.all().get(env=env_id, plant=plant_id, is_delete=False).host
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
-    replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     keyword = step['keyword']
-    params_list, host = list(), None
-    for params_obj in step['func_params']:
-        if params_obj['type'] == 'EleObject':
-            host, obj = get_obj_params_value(params_obj['value'], env_id)
-            params_list.append(obj)
-        else:
-            value = replace_request_data(str(params_obj['value']))
-            value = replace_all_func_value(faker_function_map, value)
-            if params_obj['type'] == 'Str':
-                value = value
-            elif params_obj['type'] == 'Int':
-                value = int(value)
-            elif params_obj['type'] == 'Float':
-                value = float(value)
-            elif params_obj['type'] == 'Bool':
-                if value.upper() == "TRUE":
-                    value = True
-                else:
-                    value = False
-            else:
-                value = ast.literal_eval(value)
-            params_list.append(value)
-
+    func_params = func_list_to_dict(step['func_params'], {}, case_params, case_logs_obj)
+    case_params.stepResponse[f'{step_id}']['funcParams'] = func_params
     if host not in manager_obj.driver_manager and host is not None:
         manager_obj.driver_manager[host] = SeleniumBaseAction(case_params, case_logs_obj, host,
                                                               manager_obj.web_executor_id, plant_id,
                                                               manager_obj, step_id)
     exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
-    return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], *params_list)
+    return_value = selenium_func_map[keyword](manager_obj.driver_manager[host], **func_params)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
     exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
 
