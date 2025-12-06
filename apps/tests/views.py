@@ -294,7 +294,10 @@ def get_plant_script_action_keys(project_id):
         if not plant_obj['children']:
             plant_obj['disabled'] = True
         for module_obj in plant_obj['children']:
-            module_obj['children'] = PythonScript.objects.all().filter(module=module_obj['id'], is_delete=False).values()
+            user_funcs = PythonScript.objects.all().filter(module=module_obj['id'], is_delete=False)
+            module_obj['children'] = []
+            for obj in user_funcs:
+                module_obj['children'].append({'id': obj.id, 'name': obj.desc})
             if not module_obj['children']:
                 module_obj['disabled'] = True
     return plants
@@ -492,9 +495,12 @@ def run_system_function(request: Request):
     """
     执行平台系统函数并返回函数执行结果
     """
-    function_name = request.data.get('name')
-    params_info = request.data.get('params')
-    return Response(data=run_debug_system_function(function_name, params_info), status=200)
+    try:
+        function_name = request.data.get('name')
+        params_info = request.data.get('params')
+        return Response(data=run_debug_system_function(function_name, params_info), status=200)
+    except Exception as e:
+        return Response(data={'error': [str(e)]}, status=400)
 
 
 @api_view(['POST'])

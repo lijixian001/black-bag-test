@@ -40,7 +40,7 @@ def get_function_params(function_name):
     获取函数名,函数参数类型,函数参数默认值
     """
     a = inspect.signature(function_name).parameters
-    func_desc = [new_str.strip() for new_str in function_name.__doc__.strip().split('\n')]
+    func_desc = [new_str.strip() for new_str in function_name.__doc__.strip().split('\n')] if function_name.__doc__ else None
 
     params_list = []
     index = 0
@@ -49,7 +49,7 @@ def get_function_params(function_name):
             continue
         params_info = dict()
         params_info['function_name'] = function_name.__name__
-        params_info['explain'] = func_desc[index + 1][len(name) + 1:]
+        params_info['explain'] = func_desc[index + 1][len(name) + 1:] if func_desc else ''
         params_info['name'] = name
         params_info['type'] = ParamsTypeMap[param.annotation]
         # 判断参数是否有默认值

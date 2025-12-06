@@ -242,7 +242,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
 
     # 判断是否执行该步骤
     if not step['is_run']:
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'step.is_run=False'), 'value': '该步骤已跳过'})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '该步骤已跳过'), 'value': '该步骤已设置为不执行'})
         return None
     # 判断该步骤是否是逻辑控制器
     if step['type'] == StepType.Control:

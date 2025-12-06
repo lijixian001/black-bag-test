@@ -83,6 +83,7 @@ class BasePageNumberPagination(PageNumberPagination):
         except NotFound:
             return []
 
+
 class CustomRender(JSONRenderer):
 
     def render(self, data, accepted_media_type=None, renderer_context=None):

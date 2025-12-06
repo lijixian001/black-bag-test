@@ -107,6 +107,24 @@ class SeleniumStepType:
     SelectClass = 11  # 下拉框处理
 
 
+class SystemFuncType:
+    StringGenerate = '字符串生成器'
+    BuildFunc = '内置函数'
+    OtherInfo = '其他信息'
+    TextInfo = '文本信息'
+    PersonInfo = '个人信息'
+    CarInfo = '车辆信息'
+    BankInfo = '银行信息'
+    PhoneInfo = '手机信息'
+    PythonBaseData = '基本类型数据'
+    AddressInfo = '地址信息'
+    ColorInfo = '颜色信息'
+    CompanyInfo = '公司信息'
+    JobInfo = '工作信息'
+    TimeInfo = '时间信息'
+    InternetInfo = '网络信息'
+
+
 def action_group(name):
     """
     为函数添加分组
