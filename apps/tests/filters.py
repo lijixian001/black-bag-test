@@ -8,15 +8,15 @@ class CaseFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
     module = rest_framework.BaseInFilter(lookup_expr='in')
     tag = rest_framework.BaseInFilter(lookup_expr='in')
-    # type = rest_framework.CharFilter(method='filter_type', field_name='type')
+
     #
     # def filter_type(self, queryset, name, value):
     #     return queryset.filter(type__contains=[value])
 
     class Meta:
         model = Case
-        fields = ['name', 'module', 'tag', 'project', 'is_data_factory', 'recent_test_result',
-                  'create_by', 'update_by', 'is_performance']
+        fields = ['name', 'module', 'tag', 'project', 'recent_test_result',
+                  'create_by', 'update_by', 'type']
 
 
 class TagFilter(rest_framework.FilterSet):
@@ -30,7 +30,6 @@ class TagFilter(rest_framework.FilterSet):
 class StepFilter(rest_framework.FilterSet):
     desc = rest_framework.CharFilter(lookup_expr='contains')
 
-
     class Meta:
         model = Step
         fields = ['desc', 'type', 'project', 'create_by', 'update_by']
@@ -42,8 +41,6 @@ class CaseRunLogsFilter(rest_framework.FilterSet):
     plant = rest_framework.BaseInFilter(field_name='case__module__plant', lookup_expr='in')
     tag = rest_framework.BaseInFilter(field_name='case__tag', lookup_expr='in')
 
-
-
     class Meta:
         model = CaseRunLog
-        fields = ['id', 'case', 'report', 'is_data_factory', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name']
+        fields = ['id', 'case', 'report', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name']

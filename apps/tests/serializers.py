@@ -71,6 +71,7 @@ class CaseSerializer(BaseSerializer):
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     plant = serializers.IntegerField(source='module.plant.id', read_only=True)
     tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
+    type_name = serializers.CharField(source='get_type_display', read_only=True)
     # step = serializers.ListSerializer(child=CaseStepSerializer(), required=False, read_only=True)
     run_times = serializers.SerializerMethodField()
     all_run_times = serializers.SerializerMethodField()
@@ -103,7 +104,7 @@ class CaseSerializer(BaseSerializer):
     #         type_names.append()
 
     def get_run_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, is_data_factory=True, case_id=obj.id).count()
+        return CaseRunLog.objects.filter(is_delete=False, case_id=obj.id).count()
 
     def get_all_run_times(self, obj):
         return CaseRunLog.objects.filter(is_delete=False, case_id=obj.id).count()
@@ -138,19 +139,16 @@ class CaseDetailSerializer(BaseSerializer):
         fields = '__all__'
 
     def get_all_run_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, case_id=obj.id, is_data_factory=True).count()
+        return CaseRunLog.objects.filter(is_delete=False, case_id=obj.id).count()
 
     def get_all_success_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.SUCCESS, case_id=obj.id,
-                                         is_data_factory=True).count()
+        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.SUCCESS, case_id=obj.id).count()
 
     def get_all_fail_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.FAIL, case_id=obj.id,
-                                         is_data_factory=True).count()
+        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.FAIL, case_id=obj.id).count()
 
     def get_all_error_times(self, obj):
-        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.ERROR, case_id=obj.id,
-                                         is_data_factory=True).count()
+        return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.ERROR, case_id=obj.id).count()
 
 
 class RunCaseSerializer(BaseSerializer):

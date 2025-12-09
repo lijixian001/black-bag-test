@@ -11,6 +11,7 @@ from apps.interfaces.models import Api
 from apps.tests.models import Case
 from apps.reports.models import Report
 from apps.envs.models import Module
+type_list = [Case.FunctionCaseType.API, Case.FunctionCaseType.WEB_UI, Case.FunctionCaseType.APP_UI]
 
 
 class ProjectSerializer(BaseSerializer):
@@ -81,8 +82,8 @@ class ProjectSerializer(BaseSerializer):
             return {'x_data': [], 's_data': [], 'f_data': [], 'e_data': []}
 
     def get_tag_info(self, obj):
-        result = Case.objects.all().filter(project=obj, is_delete=False, is_data_factory=False
-                                           ).order_by().values('tag', 'tag__name').annotate(count=Count('tag'))
+        result = Case.objects.all().filter(
+            project=obj, is_delete=False).order_by().values('tag', 'tag__name').annotate(count=Count('tag'))
         tag_names = []
         tag_count = []
         for case_obj in result:
@@ -124,35 +125,11 @@ class ProjectSerializer(BaseSerializer):
         return obj.step_set.filter(is_delete=False).count()
 
     def get_case_info(self, obj):
-        api_count = obj.case_set.annotate(
-            type_str=Concat(Value(",", output_field=CharField()), F("type"),
-                            Value(",", output_field=CharField()), output_field=CharField())  # 变成 ",type1,type2,"
-        ).filter(
-            type_str__contains='API',  # 确保精确匹配
-            is_delete=False,
-            is_data_factory=False,
-            is_performance=False
-        ).count()
-        web_count = obj.case_set.annotate(
-            type_str=Concat(Value(",", output_field=CharField()), F("type"),
-                            Value(",", output_field=CharField()), output_field=CharField())  # 变成 ",type1,type2,"
-        ).filter(
-            type_str__contains='WEB_UI',  # 确保精确匹配
-            is_delete=False,
-            is_data_factory=False,
-            is_performance=False
-        ).count()
-        app_count = obj.case_set.annotate(
-            type_str=Concat(Value(",", output_field=CharField()), F("type"),
-                            Value(",", output_field=CharField()), output_field=CharField())  # 变成 ",type1,type2,"
-        ).filter(
-            type_str__contains='APP_UI',  # 确保精确匹配
-            is_delete=False,
-            is_data_factory=False,
-            is_performance=False
-        ).count()
-        f_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=False).count()
-        p_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=True).count()
+        api_count = obj.case_set.filter(type=Case.FunctionCaseType.API, is_delete=False).count()
+        web_count = obj.case_set.filter(type=Case.FunctionCaseType.WEB_UI, is_delete=False).count()
+        app_count = obj.case_set.filter(type=Case.FunctionCaseType.APP_UI, is_delete=False).count()
+        f_num = obj.case_set.filter(is_delete=False, type__in=type_list).count()
+        p_num = obj.case_set.filter(is_delete=False, type=Case.FunctionCaseType.Performer).count()
         return {
             'count': [f_num, p_num, api_count, web_count, app_count],
             'name': ['功能用例数', '性能用例数', 'API用例数', 'WEB UI用例数', 'APP UI用例数'],
@@ -202,14 +179,10 @@ class ProjectSerializer(BaseSerializer):
         }
 
     def get_recent_test_result(self, obj):
-        success_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=False,
-                                          recent_test_result=1).count()
-        fail_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=False,
-                                       recent_test_result=2).count()
-        error_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=False,
-                                        recent_test_result=3).count()
-        no_run_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=False,
-                                         recent_test_result=4).count()
+        success_num = obj.case_set.filter(is_delete=False, type__in=type_list, recent_test_result=1).count()
+        fail_num = obj.case_set.filter(is_delete=False, type__in=type_list, recent_test_result=2).count()
+        error_num = obj.case_set.filter(is_delete=False, type__in=type_list, recent_test_result=3).count()
+        no_run_num = obj.case_set.filter(is_delete=False, type__in=type_list, recent_test_result=4).count()
         return [
             {'value': success_num, 'name': '成功'},
             {'value': fail_num, 'name': '失败'},
@@ -218,18 +191,18 @@ class ProjectSerializer(BaseSerializer):
         ]
 
     def get_test_case_type(self, obj):
-        f_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=False).count()
-        p_num = obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=True).count()
+        f_num = obj.case_set.filter(is_delete=False, type__in=type_list).count()
+        p_num = obj.case_set.filter(is_delete=False, type=Case.FunctionCaseType.Performer).count()
         return [
             {'value': f_num, 'name': '功能测试用例'},
             {'value': p_num, 'name': '性能测试用例'},
         ]
 
     def get_case_number(self, obj):
-        return obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=False).count()
+        return obj.case_set.filter(is_delete=False, type__in=type_list).count()
 
     def get_p_case_number(self, obj):
-        return obj.case_set.filter(is_delete=False, is_data_factory=False, is_performance=True).count()
+        return obj.case_set.filter(is_delete=False, type=Case.FunctionCaseType.Performer).count()
 
     def get_interface_number(self, obj):
         return Api.objects.all().filter(module__project=obj, is_delete=False).count()

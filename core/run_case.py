@@ -12,7 +12,7 @@ from core.step.run_sql import run_step_sql
 import core.system_function.faker as sys_function
 from core.step_model import StepModel, StepResponse
 from apps.projects.models import Project
-from apps.tests.models import Case, Step, CaseRunLog, CaseSteps, CaseType
+from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
 from apps.tests.serializers import RunCaseSerializer, StepSerializer
 from core.system_function.faker import faker_function_map
 from core.com.msg_push import send_dingtalk_message
@@ -109,10 +109,10 @@ error_case_filter = {
 }
 
 api_case_filter = {
-    'case__type': CaseType.API
+    'case__type': Case.FunctionCaseType.API
 }
 web_ui_case_filter = {
-    'case__type': CaseType.WEB_UI
+    'case__type': Case.FunctionCaseType.WEB_UI
 }
 
 api_success_case_filter = api_case_filter | success_case_filter
@@ -123,24 +123,13 @@ ui_fail_case_filter = web_ui_case_filter | fail_case_filter
 ui_error_case_filter = web_ui_case_filter | error_case_filter
 
 
-def get_cases_by_type(project_id, case_types: list):
+def get_cases_by_type(project_id, case_type):
     """
     通过用例类型获取用例ID集合
     """
-    cases = set()
-    for case_type in case_types:
-        cases = cases.union(set(
-            Case.objects.annotate(
-                type_str=Concat(Value(",", output_field=CharField()), F("type"),
-                                Value(",", output_field=CharField()), output_field=CharField())  # 变成 ",type1,type2,"
-            ).filter(
-                project=project_id,
-                type_str__contains=case_type,  # 确保精确匹配
-                is_delete=False,
-                is_data_factory=False,
-            ).values_list('id', flat=True)
-        ))
-    return cases
+
+    return set(Case.objects.all().filter(is_delete=False, project=project_id,
+                                         type=case_type).values_list('id', flat=True))
 
 
 def get_cases_by_module(project_id, value):
@@ -604,7 +593,7 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count
         group(task_set).apply_async()
 
     else:
-       group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, is_async)
+        group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, is_async)
 
 
 def end_run_push_msg(env_obj, report_obj):

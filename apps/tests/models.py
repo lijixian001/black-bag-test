@@ -2,12 +2,6 @@ from django.db import models
 from utils.base import BaseModel
 
 
-class CaseType:
-    API = 'API'
-    WEB_UI = 'WEB_UI'
-    APP_UI = 'APP_UI'
-
-
 class Case(BaseModel):
 
     class CaseResult(models.IntegerChoices):
@@ -21,11 +15,16 @@ class Case(BaseModel):
         PerformerTest = 2, '性能用例'
         FactoryTest = 3, '造数用例'
 
+    class FunctionCaseType(models.IntegerChoices):
+        API = 1, 'API Case'
+        WEB_UI = 2, 'WEB_UI Case'
+        APP_UI = 3, 'APP_UI Case'
+        CREATE_DATA = 4, 'DATA CASE'
+        Performer = 5, 'Performance Case'
+
     name = models.CharField(verbose_name='用例名称', max_length=20, unique=True, error_messages={'unique': '用例名称不能重复'})
-    type = models.JSONField(verbose_name='用例类型', default=list)
+    type = models.IntegerField(verbose_name='用例类型', default=FunctionCaseType.API, choices=FunctionCaseType.choices)
     tag = models.ManyToManyField('Tag', help_text='标签')
-    is_data_factory = models.BooleanField(default=False, help_text='是否可作为数据工厂', verbose_name='是否可作为数据工厂')
-    is_performance = models.BooleanField(default=False, help_text='是否性能测试用例', verbose_name='是否性能测试用例')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     params = models.JSONField(verbose_name='用例全局变量设置', default=list)
@@ -130,7 +129,6 @@ class CaseRunLog(BaseModel):
     case = models.ForeignKey(Case, on_delete=models.CASCADE)
     case_name = models.CharField(max_length=200, help_text='测试用例名称')
     env = models.ForeignKey('envs.Env',  on_delete=models.DO_NOTHING)
-    is_data_factory = models.BooleanField(default=False, help_text='是否作为数据工厂执行', verbose_name='是否作为数据工厂执行')
     report = models.ForeignKey('reports.Report', on_delete=models.DO_NOTHING, null=True)
     logs = models.JSONField(verbose_name='用例执行日志')
     result = models.IntegerField(verbose_name='用例执行结果', default=CaseResult.SUCCESS, choices=CaseResult.choices)

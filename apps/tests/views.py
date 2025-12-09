@@ -88,19 +88,7 @@ class CaseViewSet(BaseModelViewSet):
         return response
 
     def list(self, request, *args, **kwargs):
-        case_type = request.query_params.get('type')
-        queryset = self.filter_queryset(self.get_queryset())
-        # 实现根据用例类型过滤用例
-        if case_type:
-            queryset = list(filter(lambda case: case_type in case.type, queryset))
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            response = self.get_paginated_response(serializer.data)
-        else:
-            serializer = self.get_serializer(queryset, many=True)
-            response = Response(serializer.data)
-
+        response = super().list(request, *args, **kwargs)
         for case_obj in response.data['results']:
             del case_obj['step']
         return response
