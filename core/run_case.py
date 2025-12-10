@@ -123,20 +123,11 @@ ui_fail_case_filter = web_ui_case_filter | fail_case_filter
 ui_error_case_filter = web_ui_case_filter | error_case_filter
 
 
-def get_cases_by_type(project_id, case_types):
+def get_cases_by_type(project_id, case_type):
     """
     通过用例类型获取用例ID集合
     """
-    type_list = []
-    for case_type in case_types:
-        if case_type == 'API':
-            type_list.append(Case.FunctionCaseType.API)
-        elif case_type == 'WEB_UI':
-            type_list.append(Case.FunctionCaseType.WEB_UI)
-        elif case_type == 'APP_UI':
-            type_list.append(Case.FunctionCaseType.APP_UI)
-    return set(Case.objects.all().filter(is_delete=False, project=project_id,
-                                         type__in=type_list).values_list('id', flat=True))
+    return set(Case.objects.all().filter(is_delete=False, project=project_id,type=case_type).values_list('id', flat=True))
 
 
 def get_cases_by_module(project_id, value):

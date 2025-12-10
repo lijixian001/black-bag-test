@@ -6,7 +6,12 @@ from utils.base import BaseModel
 
 class Suite(BaseModel):
 
-    type = models.JSONField(verbose_name='套件类型', default=list)
+    class SuiteType(models.IntegerChoices):
+        API = 1, 'API'
+        WEB_UI = 2, "WEB_UI"
+        APP_UI = 3, 'APP_UI'
+
+    type = models.IntegerField(verbose_name='套件类型', default=SuiteType.API, choices=SuiteType.choices)
     name = models.CharField(verbose_name='套件名称', max_length=50)
     rerun_times = models.IntegerField(verbose_name='批跑用例失败重试次数', default=0)
     web_executor = models.ForeignKey('envs.EnvWebExecutor', verbose_name='所属web执行器节点', on_delete=models.DO_NOTHING, null=True, blank=True, default=None)
