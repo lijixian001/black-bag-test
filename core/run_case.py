@@ -300,7 +300,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         case_log_info = []
         case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
                                    time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
-                                   is_data_factory=case.is_data_factory, case_name=case_name)
+                                   case_name=case_name)
         save_test_log(run_start_time, case_logs_obj)
 
         # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
