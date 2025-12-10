@@ -26,7 +26,7 @@ from core.step.run_appium import appium_actions
 from core.step.run_selenium import selenium_actions
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
 from core.common import get_function_params
-from core.step_model import SeleniumStepType
+from core.step_model import SeleniumStepType, AppiumStepType
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 from utils.user_exception import EnvServiceNotExistException
 from celery import shared_task
@@ -568,6 +568,8 @@ def get_appium_keys(request: Request):
     size = int(request.query_params.get('size'))
     find_equal = request.query_params.get('find_equal')
     name = request.query_params.get('name')
+    step_type = request.query_params.get('type')
+    step_type = int(step_type) if step_type else 0
     start = (page - 1) * size
     if name:
         if find_equal == 'true':
@@ -576,6 +578,9 @@ def get_appium_keys(request: Request):
             old_data = [obj for obj in appium_actions if name in obj['name']]
     else:
         old_data = appium_actions
+
+    if step_type != AppiumStepType.All:
+        old_data = [obj for obj in appium_actions if step_type == obj['group']]
 
     if start + size < len(old_data):
         keys = old_data[start: start + size]

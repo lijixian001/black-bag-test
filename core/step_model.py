@@ -107,6 +107,16 @@ class SeleniumStepType:
     SelectClass = 11  # 下拉框处理
 
 
+class AppiumStepType:
+    All = 0  # 全部操作
+    ElementAction = 1  # 元素操作
+    MouseAction = 3  # 鼠标操作
+    KeyboardAction = 4  # 键盘操作
+    WaitAction = 5  # 等待机制
+    Content = 6  # 上下文切换
+    Screenshots = 10  # 屏幕截图
+
+
 class SystemFuncType:
     StringGenerate = '字符串生成器'
     BuildFunc = '内置函数'
