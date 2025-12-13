@@ -1472,9 +1472,9 @@ faker_function_list = [
                 "children": [obj for obj in system_func_actions if obj['group'] == SystemFuncType.PhoneInfo]
             },
             {
-                "name": SystemFuncType.PhoneInfo,
+                "name": SystemFuncType.PersonInfo,
                 "id": 'faker_person',
-                "children": [obj for obj in system_func_actions if obj['group'] == SystemFuncType.PhoneInfo]
+                "children": [obj for obj in system_func_actions if obj['group'] == SystemFuncType.PersonInfo]
             },
             {
                 "name": SystemFuncType.CompanyInfo,

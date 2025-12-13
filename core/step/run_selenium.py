@@ -297,7 +297,7 @@ class SeleniumBaseAction:
         timeout: 查找元素超时时间, int, 必填，默认5s
         return: str CSS属性值
         """
-        attr_value = self.find_element(obj, timeout).value_of_css_property()
+        attr_value = self.find_element(obj, timeout).value_of_css_property(name)
         self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
         return attr_value
 

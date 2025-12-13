@@ -41,6 +41,7 @@ class Element(BaseModel):
     android = models.JSONField(verbose_name='android', default=[])
 
     class Meta:
+        ordering = ['-create_time']
         db_table = 'tb_element'
         verbose_name = '元素表'
         verbose_name_plural = verbose_name

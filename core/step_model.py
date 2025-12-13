@@ -110,7 +110,8 @@ class SeleniumStepType:
 class AppiumStepType:
     All = 0  # 全部操作
     ElementAction = 1  # 元素操作
-    MouseAction = 3  # 鼠标操作
+    PhoneAction = 2  # 手机操作
+    AlertHandling = 3  # 弹窗操作
     KeyboardAction = 4  # 键盘操作
     WaitAction = 5  # 等待机制
     Content = 6  # 上下文切换

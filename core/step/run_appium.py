@@ -1,3 +1,4 @@
+import json
 import os
 import inspect
 import time
@@ -9,11 +10,13 @@ from selenium.webdriver.support.select import Select
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver import ActionChains
 from selenium.webdriver.support.wait import WebDriverWait
+from selenium.common.exceptions import TimeoutException, NoSuchElementException
 from selenium.webdriver.support import expected_conditions
 from webdriver_manager.chrome import ChromeDriverManager
 from apps.elements.serializers import ElementSerializers
 from apps.envs.models import EnvPlant, EnvWebExecutor, EnvAppExecutor
 from apps.elements.models import Element
+import core.system_function.faker as sys_function
 from core.common import formatter_log, get_function_params
 from appium.options.android import UiAutomator2Options
 from appium.options.ios import XCUITestOptions
@@ -32,7 +35,7 @@ class AppiumBaseAction:
         self.activity_name = activity_name
 
         app_obj = EnvAppExecutor.objects.get(id=executor_id)
-        if app_obj.platform_name == 1:
+        if app_obj.platform_name == EnvAppExecutor.DeviceType.Android:
             self.platform_name = 'Android'
             self.isAndroid = True
             self.device_driver = 'UiAutomator2'
@@ -45,7 +48,8 @@ class AppiumBaseAction:
             "appium:automationName": self.device_driver,
             "appium:appPackage": self.package_name,
             "appium:appActivity": self.activity_name,
-            "appium:noReset": "true",
+            "appium:noReset": True,
+            "appium:forceAppLaunch": True,
             # "chromedriverExecutable": 'D:\PythonProject\AutoTest\chromedriver.exe'
         }
         if case_logs_obj.report is None:
@@ -54,6 +58,7 @@ class AppiumBaseAction:
             else XCUITestOptions().load_capabilities(desired_caps)
         self.driver = webdriver.Remote(command_executor=app_obj.hub_url, options=self.device_options)
         self.case_params = case_params
+        self.case_logs_obj = case_logs_obj
 
     @property
     def _log(self):
@@ -80,9 +85,8 @@ class AppiumBaseAction:
         return None
         """
 
-        loc_method, loc_value = self.__loc(obj)
         WebDriverWait(self.driver, timeout, 0.5).until(
-            expected_conditions.visibility_of_element_located((loc_method, loc_value)))
+            expected_conditions.visibility_of_element_located((obj['by'], obj['value'])))
 
     @action_group(AppiumStepType.ElementAction)
     def find_element(self, obj: ElementSerializers, timeout: int = 5):
@@ -92,12 +96,11 @@ class AppiumBaseAction:
         timeout: 查找元素超时时间, int, 必填，默认5s
         return obj 元素对象
         """
-        app_loc_list = obj['web']
+        app_loc_list = obj['android'] if self.isAndroid else obj['ios']
         for app_obj in app_loc_list:
             try:
-                loc_method, loc_value = self.__loc(app_obj)
                 self.wait_element_located(app_obj, timeout)
-                return self.driver.find_element(loc_method, loc_value)
+                return self.driver.find_element(app_obj['by'], app_obj['value'])
             except TimeoutException:
                 base64_str = 'data:image/png;base64,' + self.driver.get_screenshot_as_base64()
                 self._log.append({'title': formatter_log('ERROR', f'查找元素失败'), 'value': f'', 'uri': base64_str})
@@ -137,6 +140,112 @@ class AppiumBaseAction:
         self.find_element(obj, timeout).clear()
         self._log.append({'title': formatter_log('INFO', '清空内容'), 'value': f'清空内容成功'})
 
+    @action_group(AppiumStepType.ElementAction)
+    def get_text(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        获取文本
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str 文本内容
+        """
+        text = self.find_element(obj, timeout).text
+        self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
+        return text
+
+    @action_group(AppiumStepType.ElementAction)
+    def get_page_source(self):
+        """
+        获取页面源码
+        return: str 返回当前页面的html内容
+        """
+        page_source = self.driver.page_source
+        self._log.append({'title': formatter_log('INFO', '获取页面源码'), 'value': f'{page_source}'})
+
+    @action_group(AppiumStepType.ElementAction)
+    def get_tag_name(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        获取标签名
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str 元素标签名
+        """
+        tag_name = self.find_element(obj, timeout).tag_name
+        self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
+        return tag_name
+
+    @action_group(AppiumStepType.ElementAction)
+    def get_attribute(self, obj: ElementSerializers, name: str, timeout: int = 5):
+        """
+        获取属性
+        obj: 元素对象, 必填
+        name: 元素属性名称, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str 元素属性值
+        """
+        attr_value = self.find_element(obj, timeout).get_attribute(name)
+        self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
+        return attr_value
+
+    @action_group(AppiumStepType.ElementAction)
+    def get_css_property(self, obj: ElementSerializers, name: str, timeout: int = 5):
+        """
+        获取CSS属性
+        obj: 元素对象, 必填
+        name: CSS属性名称, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: str CSS属性值
+        """
+        attr_value = self.find_element(obj, timeout).value_of_css_property(name)
+        self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
+        return attr_value
+
+    @action_group(AppiumStepType.ElementAction)
+    def scroll_into_view(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        将元素移动到屏幕可见区域
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: None
+        """
+        self.driver.execute_script("arguments[0].scrollIntoView();", self.find_element(obj, timeout))
+        self._log.append({'title': formatter_log('INFO', '将元素移动到屏幕可见区域'), 'value': '将元素移动到屏幕可见区域成功'})
+
+    @action_group(AppiumStepType.ElementAction)
+    def is_displayed(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        元素是否显示
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: bool True 显示, False 不显示
+        """
+        result = self.find_element(obj, timeout).is_displayed()
+        self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
+        return result
+
+    @action_group(AppiumStepType.ElementAction)
+    def is_enabled(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        元素是否可用
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: bool True 可用, False 不可用
+        """
+        result = self.find_element(obj, timeout).is_enabled()
+        self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{result}'})
+        return attr_value
+
+    @action_group(AppiumStepType.ElementAction)
+    def is_selected(self, obj: ElementSerializers, timeout: int = 5):
+        """
+        元素是否选中
+        obj: 元素对象, 必填
+        timeout: 查找元素超时时间, int, 必填，默认5s
+        return: bool True 选中, False 非选中
+        """
+        result = self.find_element(obj, timeout).is_selected()
+        self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
+        return attr_value
+
     @action_group(AppiumStepType.Screenshots)
     def screenshot(self):
         """
@@ -146,108 +255,6 @@ class AppiumBaseAction:
         base64_str = 'data:image/png;base64,' + self.driver.get_screenshot_as_base64()
         self._log.append({'title': formatter_log('INFO', '屏幕截图'), 'value': '', 'uri': base64_str})
 
-    def get_text(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        获取元素文本得值
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 元素文本值
-        """
-        uri = self.__save_png()
-        text = self.find_element(obj, timeout).text
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【get_text】执行成功'),
-                                                    'value': f'{self.__text(obj)}中获取到元素文本值为 -> {text}', 'uri': uri})
-        return text
-
-    def get_tag_name(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        获取元素标签名
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 元素标签名
-        """
-        uri = self.__save_png()
-        tag_name = self.find_element(obj, timeout).tag_name
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【get_tag_name】执行成功'),
-                                                    'value': f'{self.__text(obj)}中获取到元素标签名为 -> {tag_name}', 'uri': uri})
-        return tag_name
-
-    def get_attribute(self, obj: ElementSerializers, name: str, timeout: int = 5):
-        """
-        获取元素的属性
-        obj: 元素对象, 必填
-        name: 元素属性名称, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 元素属性值
-        """
-        uri = self.__save_png()
-        attr_value = self.find_element(obj, timeout).get_attribute(name)
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【get_attribute】执行成功'),
-                                                    'value': f'{self.__text(obj)}获取到元素属性名为{name}的属性值为 -> {attr_value}',
-                                                    'uri': uri})
-        return attr_value
-
-    def get_alert_text(self, obj: ElementSerializers, timeout: int = 5):
-        """
-        获取Alert警告弹框的文本内容
-        obj: 元素对象, 必填
-        timeout: 超时时间, int, 非必填，默认5s
-        return: str 弹框的文本内容
-        """
-        uri = self.__save_png()
-        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
-        alter = self.driver.switch_to.alert
-        text = alter.text
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【get_alert_text】执行成功'),
-                                                    'value': f'{self.__text(obj)}获取到alert文本值为：{text}',
-                                                    'uri': uri})
-        return text
-
-    def get_title(self, obj: ElementSerializers):
-        """
-        获取当前页面的标题
-        obj: 元素对象, 必填
-        return: str 当前页面的标题
-        """
-        uri = self.__save_png()
-        title = self.driver.title
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【get_title】执行成功'),
-                                                    'value': f'获取到页面标题为 -> {title}', 'uri': uri})
-        return title
-
-    def back(self, obj: ElementSerializers):
-        """
-        后退
-        obj: 元素对象, 必填
-        return: None
-        """
-        uri = self.__save_png()
-        self.driver.back()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【back】执行成功'),
-                                                    'value': '返回浏览器上一页', 'uri': uri})
-
-    def forward(self, obj: ElementSerializers):
-        """
-        前进
-        obj: 元素对象, 必填
-        return: None
-        """
-        uri = self.__save_png()
-        self.driver.forward()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【forward】执行成功'),
-                                                    'value': '返回浏览器下一页', 'uri': uri})
-
-    def refresh(self, obj: ElementSerializers):
-        """
-        刷新
-        obj: 元素对象, 必填
-        return: None
-        """
-        uri = self.__save_png()
-        self.driver.refresh()
-        self.case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', 'Appium关键字【refresh】执行成功'),
-                                                    'value': '刷新浏览器', 'uri': uri})
-
     def __terminate_app(self):
         """
         关闭app
@@ -256,6 +263,215 @@ class AppiumBaseAction:
         return: None
         """
         self.driver.terminate_app(self.package_name)
+
+    # 手机操作
+    @action_group(AppiumStepType.PhoneAction)
+    def back(self):
+        """
+        返回上一页
+        return: None
+        """
+        self.driver.back()
+        self._log.append({'title': formatter_log('INFO', '返回上一页'), 'value': '成功返回上一页'})
+
+    @action_group(AppiumStepType.PhoneAction)
+    def forward(self):
+        """
+        返回下一页
+        return: None
+        """
+        self.driver.forward()
+        self._log.append({'title': formatter_log('INFO', '返回下一页'), 'value': '成功返回下一页'})
+
+    @action_group(AppiumStepType.PhoneAction)
+    def swipe_down(self, start_x: float = 0.5, start_y: float = 0.7, end_x: float = 0.5, end_y: float = 0.3,
+                   duration_ms: int = 1000):
+        """
+        向下滑动
+        :start_x 屏幕宽度的比例 0-1
+        :start_y 屏幕高度的比例 0-1
+        :end_x 屏幕宽度的比例 0-1
+        :end_y 屏幕高度的比例 0-1
+        :duration_ms: 滑动持续时间（毫秒），时间越长滑动越慢
+        """
+        # 获取屏幕尺寸
+        window_size = self.driver.get_window_size()
+        width = window_size['width']
+        height = window_size['height']
+
+        # 计算起点和终点坐标
+        # 起点：屏幕水平中点，垂直方向70%位置（靠下）
+        # 终点：屏幕水平中点，垂直方向30%位置（靠上）
+        start_x = width * start_x
+        start_y = height * start_y
+        end_x = width * end_x
+        end_y = height * end_y
+
+        # 执行滑动
+        self.driver.swipe(start_x, start_y, end_x, end_y, duration_ms)
+        self._log.append({'title': formatter_log('INFO', '向下滑动'), 'value': '成功向下滑动'})
+
+    @action_group(AppiumStepType.PhoneAction)
+    def swipe_up(self, start_x: float = 0.5, start_y: float = 0.3, end_x: float = 0.5, end_y: float = 0.7,
+                 duration_ms: int = 1000):
+        """
+        向上滑动
+        :start_x 屏幕宽度的比例 0-1
+        :start_y 屏幕高度的比例 0-1
+        :end_x 屏幕宽度的比例 0-1
+        :end_y 屏幕高度的比例 0-1
+        :duration_ms: 滑动持续时间（毫秒），时间越长滑动越慢
+        """
+        # 获取屏幕尺寸
+        window_size = self.driver.get_window_size()
+        width = window_size['width']
+        height = window_size['height']
+
+        # 计算起点和终点坐标
+        # 起点：屏幕水平中点，垂直方向70%位置（靠下）
+        # 终点：屏幕水平中点，垂直方向30%位置（靠上）
+        start_x = width * start_x
+        start_y = height * start_y
+        end_x = width * end_x
+        end_y = height * end_y
+
+        # 执行滑动
+        self.driver.swipe(start_x, start_y, end_x, end_y, duration_ms)
+        self._log.append({'title': formatter_log('INFO', '向上滑动'), 'value': '成功向上滑动'})
+
+    @action_group(AppiumStepType.PhoneAction)
+    def swipe_left(self, start_x: float = 0.8, start_y: float = 0.5, end_x: float = 0.2, end_y: float = 0.5,
+                   duration_ms: int = 800):
+        """
+        向左滑动
+        :start_x 屏幕宽度的比例 0-1
+        :start_y 屏幕高度的比例 0-1
+        :end_x 屏幕宽度的比例 0-1
+        :end_y 屏幕高度的比例 0-1
+        :duration_ms 滑动持续时间（毫秒），时间越长滑动越慢
+        """
+        # 获取屏幕尺寸
+        window_size = self.driver.get_window_size()
+        width = window_size['width']
+        height = window_size['height']
+
+        start_x = width * start_x
+        start_y = height * start_y
+        end_x = width * end_x
+        end_y = height * end_y
+
+        # 执行滑动
+        self.driver.swipe(start_x, start_y, end_x, end_y, duration_ms)
+        self._log.append({'title': formatter_log('INFO', '向左滑动'), 'value': '成功向左滑动'})
+
+    @action_group(AppiumStepType.PhoneAction)
+    def swipe_right(self, start_x: float = 0.2, start_y: float = 0.5, end_x: float = 0.8, end_y: float = 0.5,
+                    duration_ms: int = 800):
+        """
+        向右滑动
+        :start_x 屏幕宽度的比例 0-1
+        :start_y 屏幕高度的比例 0-1
+        :end_x 屏幕宽度的比例 0-1
+        :end_y 屏幕高度的比例 0-1
+        :duration_ms 滑动持续时间（毫秒），时间越长滑动越慢
+        """
+        # 获取屏幕尺寸
+        window_size = self.driver.get_window_size()
+        width = window_size['width']
+        height = window_size['height']
+
+        # 计算起点和终点坐标
+        # 起点：屏幕水平方向80%位置，垂直中点（靠右）
+        # 终点：屏幕水平方向20%位置，垂直中点（靠左）
+        start_x = width * start_x
+        start_y = height * start_y
+        end_x = width * end_x
+        end_y = height * end_y
+
+        # 执行滑动
+        self.driver.swipe(start_x, start_y, end_x, end_y, duration_ms)
+        self._log.append({'title': formatter_log('INFO', '向右滑动'), 'value': '成功向右滑动'})
+
+    # 上下文操作
+    @action_group(AppiumStepType.Content)
+    def get_contexts(self):
+        """
+        获取所有上下文
+        return: 所有上下文列表
+        """
+        contexts = self.driver.contexts
+        _contexts = json.dumps(contexts)
+        self._log.append({'title': formatter_log('INFO', '获取上下文'), 'value': f'{_contexts}'})
+
+    @action_group(AppiumStepType.Content)
+    def get_current_context(self):
+        """
+        获取当前上下文
+        return: 当前所属上下文
+        """
+        context = self.driver.current_context
+        self._log.append({'title': formatter_log('INFO', '获取当前上下文'), 'value': f'{context}'})
+
+    @action_group(AppiumStepType.Content)
+    def switch_to_context(self, content_name: str):
+        """
+        切换上下文
+        :content_name: 上下文名称
+        return: 上下文列表
+        """
+        self.driver.switch_to.context(content_name)
+        self._log.append({'title': formatter_log('INFO', '切换上下文'), 'value': f'{content_name}'})
+
+    # 弹窗操作
+    @action_group(AppiumStepType.AlertHandling)
+    def get_alert_text(self, timeout: int = 5):
+        """
+        获取弹窗文本内容
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: str 弹框的文本内容
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        text = alter.text
+        self._log.append({'title': formatter_log('INFO', '获取弹窗文本内容'), 'value': f'{text}'})
+        return text
+
+    @action_group(AppiumStepType.AlertHandling)
+    def alert_accept(self, timeout: int = 5):
+        """
+        点击弹窗中的接受/确定按钮
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: None
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        alter.accept()
+        self._log.append({'title': formatter_log('INFO', '点击弹窗中的接受/确定按钮'), 'value': '点击弹窗中的接受/确定按钮成功'})
+
+    @action_group(AppiumStepType.AlertHandling)
+    def alert_dismiss(self, timeout: int = 5):
+        """
+        点击弹框的取消/拒绝按钮
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: None
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        alter.dismiss()
+        self._log.append({'title': formatter_log('INFO', '点击弹框的取消/拒绝按钮'), 'value': '点击弹框的取消/拒绝按钮成功'})
+
+    @action_group(AppiumStepType.AlertHandling)
+    def alert_send_keys(self, value: str, timeout: int = 5):
+        """
+        在弹框中输入内容
+        value: 输入的内容
+        timeout: 等待弹窗出现超时时间, int, 必填，默认5s
+        return: None
+        """
+        WebDriverWait(self.driver, timeout, 0.5).until(expected_conditions.alert_is_present())
+        alter = self.driver.switch_to.alert
+        alter.send_keys(value)
+        self._log.append({'title': formatter_log('INFO', '在弹框中输入内容'), 'value': f'{value}'})
 
 
 appium_actions = [{
@@ -286,7 +502,7 @@ def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_t
     step_id = step['id']
     plant_id = step['plant']
     env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=plant_id, is_delete=False)
-    package_name = env_plant_obj.package_name
+    package_name = env_plant_obj.package
     activity_name = env_plant_obj.activity
 
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
@@ -297,10 +513,10 @@ def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_t
     if package_name not in manager_obj.driver_manager and package_name is not None:
         manager_obj.driver_manager[package_name] = AppiumBaseAction(case_params, case_logs_obj, package_name,
                                                                     activity_name, manager_obj.app_executor_id)
-    exec_and_return(manager_obj, env_id, step['setup'], case_params, case_logs_obj)
+    exec_and_return(manager_obj, step['setup'], case_logs_obj, formatter_log, case_params, sys_function)
     return_value = appium_func_map[keyword](manager_obj.driver_manager[package_name], **func_params)
     case_params.stepResponse[f'{step_id}']['funcReturn'] = return_value
-    exec_and_return(manager_obj, env_id, step['teardown'], case_params, case_logs_obj)
+    exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
     loop_assert_by_check_list(step['check'], case_params, case_logs_obj)
