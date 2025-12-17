@@ -35,6 +35,7 @@ from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number
 from celery import shared_task, group
+from celery.exceptions import MaxRetriesExceededError
 from functools import partial
 from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog
@@ -171,7 +172,7 @@ def get_suite_cases(suite_obj):
             if index == 0:
                 cases = cases.union(sub_cases)
             else:
-                cases = cases.intersection(sub_cases) if suite_condition_obj[index - 1][
+                cases = cases.intersection(sub_cases) if suite_obj.conditions[index - 1][
                                                              'andOr'] == 'And' else cases.union(sub_cases)
 
         return list(all_cases.intersection(cases))
@@ -365,7 +366,10 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             get_all_type_case_number(report_obj)
             count_report_info(case, report_obj)
             if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
-                self.retry(countdown=3, max_retries=rerun_times)
+                try:
+                    self.retry(countdown=3, max_retries=rerun_times)
+                except MaxRetriesExceededError:
+                    continue
 
 
 def get_run_step_data(case):
@@ -534,7 +538,6 @@ def run_env_script(script, update_env_params_info, sys_function):
 def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
     env_obj = Env.objects.all().get(id=env_id)
     run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
-    run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
     suite_obj = Suite.objects.all().get(id=suite_id)
     cases = get_suite_cases(suite_obj)
     all_case_num = get_all_case_num(cases)
@@ -544,6 +547,7 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
                                        detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
                                                'module': {}, 'tag': {}})
     run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count)
+    run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
     if suite_obj.push_msg:
         end_run_push_msg(env_obj, report_obj)
 
