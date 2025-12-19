@@ -243,6 +243,10 @@ class TestConfigApp(QWidget):
 
 
 if __name__ == '__main__':
+    # pyinstaller -F --icon=./core/locust/locust.ico
+    # --add-data
+    # "C:\Users\18273\AppData\Local\Programs\Python\Python39\Lib\site-packages\locust\webui\dist;locust/webui/dist"
+    # main.py
     app = QApplication(sys.argv)
     window = TestConfigApp()
     window.show()
