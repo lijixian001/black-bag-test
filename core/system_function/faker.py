@@ -10,13 +10,33 @@ from faker import Faker
 from Crypto.Cipher import PKCS1_v1_5
 from Crypto.PublicKey import RSA
 from core.step_model import action_group, SystemFuncType
-from core.com.enum_obj import ParamsTypeMap
 
 _faker = Faker('zh-CN')
 
 MAX_ENCRYPT_BLOCK = 117  # RSA with PKCS1_v1_5 can encrypt 117 bytes at a time for 1024-bit key
 
 MAX_DECRYPT_BLOCK = 128  # RSA 1024-bit密钥解密块大小
+
+
+class ParamsType:
+    STRING = "Str"
+    INT = 'Int'
+    FLOAT = 'Float'
+    BOOL = 'Bool'
+    DICT = 'Dict'
+    LIST = "List"
+    TUPLE = 'Tuple'
+
+
+ParamsTypeMap = {
+    int: ParamsType.INT,
+    float: ParamsType.FLOAT,
+    str: ParamsType.STRING,
+    bool: ParamsType.BOOL,
+    dict: ParamsType.DICT,
+    list: ParamsType.LIST,
+    tuple: ParamsType.TUPLE,
+}
 
 
 def _get_function_params(function_name):

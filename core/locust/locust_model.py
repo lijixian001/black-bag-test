@@ -69,7 +69,6 @@ def set_locust_env_params(env, case_id, env_id, user_id, server_host):
 #     if environment.mode != 'Work':
 
 
-
 def __record_data_to_db(environment, is_done=False):
     mode = environment.mode
     case_id = environment.case_id
@@ -159,6 +158,7 @@ def __record_data_to_db(environment, is_done=False):
         if is_done:
             report_data['test_process'] = 1
         requests.put(url=server_host + f'/report/locust/{environment.report_id}/', json=report_data)
+
 
 @events.test_stop.add_listener
 def on_test_stop(environment, **kwargs):
@@ -250,6 +250,7 @@ def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_
     web_ui.greenlet.join()
     return web_ui
 
+
 def record_data_to_db(environment):
     def record_data_to_db_func() -> None:
         runner = environment.runner
@@ -263,7 +264,7 @@ def record_data_to_db(environment):
 
 
 def start_standalone_locust_headless_programmatically(mode, case_id, env_id, user_id, server_host, run_times, rate,
-                                                      user_num, test_host):
+                                                      user_num, test_host, report_id):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     set_locust_env_params(env, case_id, env_id, user_id, server_host)
@@ -272,6 +273,7 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
     env.case_id = case_id
     env.env_id = env_id
     env.user_id = user_id
+    env.report_id = report_id
     env.server_host = server_host
     env.max_user = user_num
     env.rate = rate
@@ -283,6 +285,7 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
     env.events.init.fire(environment=env, runner=runner)
     # start a greenlet that periodically outputs the current stats
     gevent.spawn(stats_printer(env.stats))
+    gevent.spawn(record_data_to_db(env))
     # in 30 seconds stop the runner
     gevent.spawn_later(run_times, runner.quit)
 
@@ -293,7 +296,7 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
 
 def start_system_standalone_locust_headless_programmatically(steps, env_params, host_list,  case_id, env_id, user_id,
                                                              run_times, rate, user_num, test_host, report_id):
-    server_host = 'http://192.168.2.127:8000'
+    server_host = 'http://127.0.0.1:8000'
 
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)

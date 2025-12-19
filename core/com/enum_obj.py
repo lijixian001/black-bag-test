@@ -30,5 +30,4 @@ ParamsTypeMap = {
     list: ParamsType.LIST,
     tuple: ParamsType.TUPLE,
     ElementSerializers:  ParamsType.EleObject
-
 }

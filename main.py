@@ -1,6 +1,8 @@
 import gevent.monkey
 gevent.monkey.patch_all()
 import sys
+import requests
+import time
 from PyQt5.QtCore import QUrl
 from PyQt5.QtGui import QDesktopServices
 from core.locust.locust_model import (
@@ -118,6 +120,25 @@ class TestConfigApp(QWidget):
         # 初始化显示模式
         self.toggleFields()
 
+    @staticmethod
+    def get_report_id(server_host, case_id, user_id, env_id, max_user, rate, duration, cpu=0, memory=0):
+        start_time = time.strftime('%Y-%m-%dT%H:%M:%S')
+        report_data = {
+            'case': case_id,
+            'user': user_id,
+            'env': env_id,
+            'max_user': max_user,
+            'rate': rate,
+            'cpu': cpu,
+            'memory': memory,
+            'duration': duration,
+            'start_time': start_time,
+            'end_time': start_time
+        }
+        response = requests.post(url=server_host + f'/report/locust/', json=report_data).json()
+        print(response, 'data')
+        return response['result']['id']
+
     def toggleFields(self):
         """根据选择的运行模式隐藏或显示相关字段"""
         run_mode = self.run_mode_combobox.currentText()
@@ -201,9 +222,11 @@ class TestConfigApp(QWidget):
                                                                 web_port)
 
             else:
+                report_id = self.get_report_id(backend_domain, case_id, user_id, env_id, concurrent_users,
+                                               users_per_second, run_time)
                 start_standalone_locust_headless_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
                                                                   run_time, users_per_second, concurrent_users,
-                                                                  test_domain)
+                                                                  test_domain, report_id)
         elif work_mode == 'Master':
             if run_mode == 'WebUI':
                 url = QUrl(f"http://127.0.0.1:{web_port}")  # 替换为你的网址
