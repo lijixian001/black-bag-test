@@ -29,3 +29,8 @@ class LocustReportViewSet(BaseModelViewSet):
         request.data['project'] = Env.objects.get(id=env).project.id
         response = super(LocustReportViewSet, self).create(request, *args, **kwargs)
         return response
+
+    def update(self, request, *args, **kwargs):
+        env = request.data.get('env')
+        request.data['project'] = Env.objects.get(id=env).project.id
+        return super().update(request, *args, **kwargs)

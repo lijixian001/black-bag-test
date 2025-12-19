@@ -8,7 +8,7 @@ from html import escape
 from itertools import chain
 from locust import stats as stats_module
 from locust.exception import LocustError
-from locust.runners import STATE_STOPPED, STATE_STOPPING, MasterRunner
+from locust.runners import STATE_STOPPED, STATE_STOPPING, MasterRunner, STATE_RUNNING, STATE_SPAWNING
 from locust.stats import sort_stats, update_stats_history
 from locust.user.inspectuser import get_ratio
 from locust.util.date import format_duration, format_utc_timestamp
@@ -66,21 +66,11 @@ def set_locust_env_params(env, case_id, env_id, user_id, server_host):
 # @events.test_start.add_listener
 # def on_test_start(environment, **kwargs):
 #     """在整个测试开始时执行，只执行一次"""
-#     # global steps, env_params, locust_client_mng
-#
-#     case_id = environment.case_id
-#     env_id = environment.env_id
-#     user_id = environment.user_id
-#     server_host = environment.server_host
-#     request_data = {'case_id': case_id, 'env_id': env_id, 'server_host': server_host, 'user_id': user_id}
-#     init_data = requests.post(url=server_host + '/test/init_data/', json=request_data).json()['result']
-#     environment.steps = init_data['steps']
-#     environment.env_params = init_data['env_params']
-#     environment.host_list = init_data['host_list']
+#     if environment.mode != 'Work':
 
 
-@events.test_stop.add_listener
-def on_test_stop(environment, **kwargs):
+
+def __record_data_to_db(environment, is_done=False):
     mode = environment.mode
     case_id = environment.case_id
     env_id = environment.env_id
@@ -163,10 +153,16 @@ def on_test_stop(environment, **kwargs):
             'cpu': cpu_info,
             'memory': memory_info,
             'rate': rate,
-            "percentiles_to_chart": stats_module.PERCENTILES_TO_CHART,
+            "percentiles_to_chart": stats_module.PERCENTILES_TO_CHART
         }
         server_host = environment.server_host
-        requests.post(url=server_host + '/report/locust/', json=report_data)
+        if is_done:
+            report_data['test_process'] = 1
+        requests.put(url=server_host + f'/report/locust/{environment.report_id}/', json=report_data)
+
+@events.test_stop.add_listener
+def on_test_stop(environment, **kwargs):
+    __record_data_to_db(environment, is_done=True)
 
 
 def _deal_history_data(history):
@@ -254,6 +250,17 @@ def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_
     web_ui.greenlet.join()
     return web_ui
 
+def record_data_to_db(environment):
+    def record_data_to_db_func() -> None:
+        runner = environment.runner
+        while True:
+            __record_data_to_db(environment)
+            gevent.sleep(1)
+            if runner.state != STATE_RUNNING and runner.state != STATE_SPAWNING:
+                break
+
+    return record_data_to_db_func
+
 
 def start_standalone_locust_headless_programmatically(mode, case_id, env_id, user_id, server_host, run_times, rate,
                                                       user_num, test_host):
@@ -285,14 +292,17 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
 
 
 def start_system_standalone_locust_headless_programmatically(steps, env_params, host_list,  case_id, env_id, user_id,
-                                                             run_times, rate, user_num, test_host):
+                                                             run_times, rate, user_num, test_host, report_id):
+    server_host = 'http://192.168.2.127:8000'
+
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     env.system_run = True
     env.case_id = case_id
     env.env_id = env_id
     env.user_id = user_id
-    env.server_host = 'http://192.168.2.15:18000'
+    env.server_host = server_host
+    env.report_id = report_id
 
     env.steps = steps
     env.env_params = env_params
@@ -307,14 +317,13 @@ def start_system_standalone_locust_headless_programmatically(steps, env_params, 
     runner = env.create_local_runner()
     env.stats.reset_all()
 
-
     runner.start(user_num, spawn_rate=rate)
     gevent.spawn(stats_history, runner)
     # 3. 触发初始化事件（如果你注册了事件钩子）
     env.events.init.fire(environment=env, runner=runner)
     # in 30 seconds stop the runner
     # start a greenlet that periodically outputs the current stats
-    gevent.spawn(stats_printer(env.stats))
+    gevent.spawn(record_data_to_db(env))
     gevent.spawn_later(run_times, runner.quit)
 
     # wait for the greenlets

@@ -24,10 +24,15 @@ class Report(BaseModel):
 
 class LocustReport(BaseModel):
 
+    class TestProcess(models.IntegerChoices):
+        Done = 1, '已完成'
+        Doing = 2, '压测中'
+
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     env = models.ForeignKey('envs.Env', on_delete=models.PROTECT)
     case = models.ForeignKey('tests.Case', on_delete=models.PROTECT)
     user = models.ForeignKey('users.User', on_delete=models.PROTECT)
+    test_process = models.IntegerField(help_text='压测并发用户数', default=TestProcess.Doing, choices=TestProcess.choices)
     max_user = models.IntegerField(help_text='压测并发用户数')
     rate = models.IntegerField(help_text='每秒启动用户数')
     cpu = models.FloatField(help_text='cpu使用率')

@@ -1,8 +1,8 @@
 import copy
 import os
+import time
+from threading import Thread
 from django.http import StreamingHttpResponse
-from django.db import IntegrityError
-from rest_framework import status
 from core.locust.locust_model import start_system_standalone_locust_headless_programmatically
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view
@@ -12,7 +12,7 @@ from utils.base import BasePageNumberPagination
 from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter, TagFilter
 from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
 from apps.scripts.models import PythonScript
-from apps.projects.models import Project
+from apps.reports.models import LocustReport
 from apps.interfaces.models import Api
 from black_bag.settings import BASE_DIR
 from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
@@ -308,18 +308,28 @@ def case_run(request: Request):
 
 @api_view(['POST'])
 def locust_run(request: Request):
+    start_time= time.strftime("%Y-%m-%d %H:%M:%S")
     env_id = request.data.get('env_id')
     case_id = request.data.get('case_id')
+    project_id = request.data.get('project_id')
     users_per_second = request.data.get('users_per_second')
     concurrent_users = request.data.get('concurrent_users')
     durations = request.data.get('durations')
-    # run_locust_standalone(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users)
-    run_locust_standalone.delay(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users)
-    return Response(data='成功', status=200)
+    report = LocustReport.objects.create(**{'case_id': case_id, 'user_id': request.user.id, 'env_id': env_id,
+                                            'cpu': 0, 'memory': 0, 'rate': users_per_second, 'project_id': project_id,
+                                            'max_user': concurrent_users, 'duration': durations,
+                                            'start_time': start_time, 'end_time': start_time})
+    thread = Thread(
+        target=run_locust_standalone,
+        args=(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users, report.id)
+    )
+    thread.daemon = True  # 设置为守护线程
+    thread.start()
+    # run_locust_standalone(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users, report.id)
+    # run_locust_standalone.delay(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users)
+    return Response(data={'report_id': report.id}, status=200)
 
-
-@shared_task
-def run_locust_standalone(case_id, env_id, user_id, run_times, rate, user_num):
+def run_locust_standalone(case_id, env_id, user_id, run_times, rate, user_num, report_id):
     case = Case.objects.all().get(id=case_id)
     steps, host_set = get_run_step_data(case, env_id=env_id, user_id=user_id)
     steps = build_tree(steps)
@@ -327,7 +337,7 @@ def run_locust_standalone(case_id, env_id, user_id, run_times, rate, user_num):
     test_host = host_list[0]
     env_params = get_env_params_by_env_id(env_id=env_id)
     start_system_standalone_locust_headless_programmatically(steps, env_params, host_list,  case_id, env_id, user_id,
-                                                             run_times, rate, user_num, test_host)
+                                                             run_times, rate, user_num, test_host, report_id)
 
 
 @api_view(['POST'])

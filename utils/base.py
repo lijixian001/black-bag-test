@@ -32,7 +32,8 @@ class BaseSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
-        validated_data['update_by'] = self.context['user']
+        if validated_data.get('update_by') and not isinstance(validated_data['update_by'], AnonymousUser):
+            validated_data['update_by'] = self.context['user']
         return super().update(instance, validated_data)
 
     # class Meta:

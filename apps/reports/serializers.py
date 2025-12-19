@@ -49,6 +49,7 @@ class LocustReportSerializer(BaseSerializer):
     user_name = serializers.CharField(source='user.username', read_only=True)
     start_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S')
     end_time = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S')
+    test_process_name = serializers.CharField(source='get_test_process_display', read_only=True)
 
     class Meta:
         model = LocustReport
