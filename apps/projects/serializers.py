@@ -1,16 +1,12 @@
+from datetime import timezone, timedelta
 from rest_framework import serializers
-from django.utils.functional import cached_property
 from django.db.models import Count
-from django.db.models import F, Value, CharField
-from django.db.models.functions import Concat
 from .models import Project, ProjectAppeal
 from utils.base import BaseSerializer
 from apps.users.models import User
-from apps.users.serializers import UserNameSerializers
 from apps.interfaces.models import Api
 from apps.tests.models import Case
 from apps.reports.models import Report
-from apps.envs.models import Module
 type_list = [Case.FunctionCaseType.API, Case.FunctionCaseType.WEB_UI, Case.FunctionCaseType.APP_UI]
 
 
@@ -55,31 +51,25 @@ class ProjectSerializer(BaseSerializer):
             representation.pop('suite_number', None)
             representation.pop('tag_number', None)
             representation.pop('step_number', None)
-
-
         return representation
 
-
     def get_suite_info(self, obj):
-        x_data = []
-        s_data = []
-        f_data = []
-        e_data = []
-        obj.report_set.filter()
-        last_report_obj = Report.objects.last()
-        if last_report_obj:
-            report_set = obj.report_set.filter(is_delete=False, suite=last_report_obj.suite)[:7]
-            for report_obj in report_set:
-                x_data.append(report_obj.create_time)
-                s_time_data = [report_obj.create_time, round(report_obj.success_case_number / report_obj.all_case_number, 2) if report_obj.all_case_number else 0]
-                f_time_data = [report_obj.create_time, round(report_obj.fail_case_number / report_obj.all_case_number, 2) if report_obj.all_case_number else 0]
-                e_time_data = [report_obj.create_time, round(report_obj.error_case_number / report_obj.all_case_number, 2) if report_obj.all_case_number else 0]
-                f_data.append(f_time_data)
-                s_data.append(s_time_data)
-                e_data.append(e_time_data)
-            return {'x_data': x_data, 's_data': s_data, 'f_data': f_data, 'e_data': e_data}
-        else:
-            return {'x_data': [], 's_data': [], 'f_data': [], 'e_data': []}
+        x_data, s_data, f_data, e_data = [], [], [], []
+        # obj.report_set.filter()
+        # last_report_obj = Report.objects.last()
+        report_set = Report.objects.filter(is_delete=False)[:15]
+        for report_obj in report_set[::-1]:
+            x_data.append(report_obj.create_time.astimezone(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S'))
+            s_time_data = round(report_obj.success_case_number / report_obj.all_case_number,
+                                2) if report_obj.all_case_number else 0
+            f_time_data = round(report_obj.fail_case_number / report_obj.all_case_number,
+                                2) if report_obj.all_case_number else 0
+            e_time_data = round(report_obj.error_case_number / report_obj.all_case_number,
+                                2) if report_obj.all_case_number else 0
+            f_data.append(f_time_data * 100)
+            s_data.append(s_time_data * 100)
+            e_data.append(e_time_data * 100)
+        return {'x_data': x_data, 's_data': s_data, 'f_data': f_data, 'e_data': e_data}
 
     def get_tag_info(self, obj):
         result = Case.objects.all().filter(

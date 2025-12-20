@@ -1,3 +1,4 @@
+from datetime import timedelta, timezone
 from utils.base import BaseSerializer
 from apps.reports.models import Report, LocustReport
 
@@ -13,6 +14,21 @@ class ReportSerializer(BaseSerializer):
     fail_percent = serializers.SerializerMethodField()
     modules = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
+    history = serializers.SerializerMethodField()
+
+    def get_history(self, obj):
+        x_data, s_data, f_data, e_data = [], [], [], []
+        report_set = Report.objects.filter(is_delete=False, suite=obj.suite)[:15]
+        for report_obj in report_set[::-1]:
+            x_data.append(report_obj.create_time.astimezone(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S'))
+            s_time_data = round(report_obj.success_case_number / report_obj.all_case_number, 2) if report_obj.all_case_number else 0
+            f_time_data = round(report_obj.fail_case_number / report_obj.all_case_number, 2) if report_obj.all_case_number else 0
+            e_time_data = round(report_obj.error_case_number / report_obj.all_case_number, 2) if report_obj.all_case_number else 0
+            f_data.append(f_time_data * 100)
+            s_data.append(s_time_data * 100)
+            e_data.append(e_time_data * 100)
+        return {'x_data': x_data, 's_data': s_data, 'f_data': f_data, 'e_data': e_data}
+
 
     def get_success_percent(self, obj):
         if obj.all_case_number:
