@@ -50,7 +50,7 @@ class TestConfigApp(QWidget):
 
         # 运行模式
         self.run_mode_combobox = QComboBox(self)
-        self.run_mode_combobox.addItems(['WebUI', 'Headless'])
+        self.run_mode_combobox.addItems(['Headless']) # WebUI
         self.run_mode_combobox.currentIndexChanged.connect(self.toggleFields)
         self.form_layout.addRow('运行模式:', self.run_mode_combobox)
 
@@ -81,10 +81,10 @@ class TestConfigApp(QWidget):
         self.form_layout.addRow('期望Work节点数量:', self.work_count_input)
 
         # Web UI 端口
-        self.web_port_input = QSpinBox(self)
-        self.web_port_input.setRange(1, self.max_num)
-        self.web_port_input.setValue(8089)
-        self.form_layout.addRow('前端访问端口:', self.web_port_input)
+        # self.web_port_input = QSpinBox(self)
+        # self.web_port_input.setRange(1, self.max_num)
+        # self.web_port_input.setValue(8089)
+        # self.form_layout.addRow('前端访问端口:', self.web_port_input)
 
         # 压测域名
         self.test_domain_input = QLineEdit(self)
@@ -149,14 +149,14 @@ class TestConfigApp(QWidget):
             self.work_count_input.setEnabled(False)
             if run_mode == 'WebUI':
                 self.test_domain_input.setEnabled(False)
-                self.web_port_input.setEnabled(True)
+                # self.web_port_input.setEnabled(True)
                 self.concurrent_users_input.setEnabled(False)
                 self.users_per_second_input.setEnabled(False)
                 self.run_time_input.setEnabled(False)
                 self.submit_button.setText("启动Web服务")
             else:
                 self.backend_domain_input.setEnabled(True)
-                self.web_port_input.setEnabled(False)
+                # self.web_port_input.setEnabled(False)
                 self.test_domain_input.setEnabled(True)
                 self.concurrent_users_input.setEnabled(True)
                 self.users_per_second_input.setEnabled(True)
@@ -167,7 +167,7 @@ class TestConfigApp(QWidget):
             if run_mode == 'WebUI':
                 self.test_domain_input.setEnabled(False)
                 self.work_count_input.setEnabled(False)
-                self.web_port_input.setEnabled(True)
+                # self.web_port_input.setEnabled(True)
                 self.concurrent_users_input.setEnabled(False)
                 self.users_per_second_input.setEnabled(False)
                 self.run_time_input.setEnabled(False)
@@ -175,7 +175,7 @@ class TestConfigApp(QWidget):
             else:
                 self.work_count_input.setEnabled(True)
                 self.backend_domain_input.setEnabled(True)
-                self.web_port_input.setEnabled(False)
+                # self.web_port_input.setEnabled(False)
                 self.test_domain_input.setEnabled(True)
                 self.concurrent_users_input.setEnabled(True)
                 self.users_per_second_input.setEnabled(True)
@@ -186,7 +186,7 @@ class TestConfigApp(QWidget):
             self.work_count_input.setEnabled(False)
             if run_mode == 'WebUI':
                 self.test_domain_input.setEnabled(False)
-                self.web_port_input.setEnabled(False)
+                # self.web_port_input.setEnabled(False)
                 self.concurrent_users_input.setEnabled(False)
                 self.users_per_second_input.setEnabled(False)
                 self.run_time_input.setEnabled(False)
@@ -201,7 +201,8 @@ class TestConfigApp(QWidget):
 
         # 获取输入的值
         backend_domain = self.backend_domain_input.text()
-        web_port = self.web_port_input.value()
+        # web_port = self.web_port_input.value()
+        web_port = 8089
         test_domain = self.test_domain_input.text()
         run_mode = self.run_mode_combobox.currentText()
         work_mode = self.work_mode_combobox.currentText()
@@ -215,19 +216,21 @@ class TestConfigApp(QWidget):
         work_count = self.work_count_input.value()
 
         if work_mode == 'Standalone':
+            report_id = self.get_report_id(backend_domain, case_id, user_id, env_id, concurrent_users,
+                                           users_per_second, run_time)
             if run_mode == 'WebUI':
                 url = QUrl(f"http://127.0.0.1:{web_port}")  # 替换为你的网址
                 QDesktopServices.openUrl(url)
                 start_standalone_locust_web_ui_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
-                                                                web_port)
+                                                                web_port, report_id)
 
             else:
-                report_id = self.get_report_id(backend_domain, case_id, user_id, env_id, concurrent_users,
-                                               users_per_second, run_time)
                 start_standalone_locust_headless_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
                                                                   run_time, users_per_second, concurrent_users,
                                                                   test_domain, report_id)
         elif work_mode == 'Master':
+            report_id = self.get_report_id(backend_domain, case_id, user_id, env_id, concurrent_users,
+                                           users_per_second, run_time)
             if run_mode == 'WebUI':
                 url = QUrl(f"http://127.0.0.1:{web_port}")  # 替换为你的网址
                 QDesktopServices.openUrl(url)
@@ -237,7 +240,7 @@ class TestConfigApp(QWidget):
             else:
                 start_master_locust_headless_programmatically(work_mode, case_id, env_id, user_id, backend_domain,
                                                               run_time, users_per_second, concurrent_users, test_domain,
-                                                              work_count)
+                                                              work_count, report_id)
         else:
             start_work_locust_programmatically(work_mode, case_id, env_id, user_id, backend_domain, master_ip)
 

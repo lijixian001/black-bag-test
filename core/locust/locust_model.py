@@ -219,7 +219,7 @@ class UserModel(HttpUser):
         run_locust_case(self, self.environment.steps, self.locust_client_mng, self.environment.env_params)
 
 
-def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port):
+def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port, report_id):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     set_locust_env_params(env, case_id, env_id, user_id, server_host)
@@ -227,6 +227,7 @@ def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_
     env.mode = mode
     env.env_id = env_id
     env.user_id = user_id
+    env.report_id = report_id
     env.server_host = server_host
     env.stats.reset_all()
 
@@ -234,6 +235,7 @@ def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_
     # start a greenlet that save current stats to history
     runner = env.create_local_runner()
     gevent.spawn(stats_history, runner)
+    gevent.spawn(record_data_to_db(env))
     # 2. 启动 Web UI
     web_ui = env.create_web_ui("127.0.0.1", web_port)
 
@@ -376,7 +378,7 @@ def start_master_locust_web_ui_programmatically(mode, case_id, env_id, user_id, 
 
 
 def start_master_locust_headless_programmatically(mode, case_id, env_id, user_id, server_host, run_times, rate,
-                                                  user_num, test_host, work_count):
+                                                  user_num, test_host, work_count, report_id):
     # 1. 创建 Environment 和 Runner
     env = Environment(user_classes=[UserModel], events=events)
     set_locust_env_params(env, case_id, env_id, user_id, server_host)
@@ -388,6 +390,7 @@ def start_master_locust_headless_programmatically(mode, case_id, env_id, user_id
     env.server_host = server_host
     env.max_user = user_num
     env.rate = rate
+    env.report_id = report_id
     runner = env.create_master_runner()
 
     # 3. 触发初始化事件（如果你注册了事件钩子）
@@ -402,7 +405,7 @@ def start_master_locust_headless_programmatically(mode, case_id, env_id, user_id
         print(f"🌐 已连接{len(runner.clients.ready)}个work节点, 等待{work_count}个work节点连接后开始执行压测")
         time.sleep(1)
     print(f"🌐 已连接{len(runner.clients.ready)}个work节点,开始执行压测")
-
+    gevent.spawn(record_data_to_db(env))
     runner.start(user_num, spawn_rate=rate)
     # in 30 seconds stop the runner
     gevent.spawn_later(run_times, runner.quit)
