@@ -31,15 +31,20 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 
 - 接口自动化
     - 接口场景自动化步骤编写
-        ![](images/api_auto.png)
+        ![输入图片说明](images/api_auto.png)
+
     - 接口依赖无需参数提取，直接一键绑定
-        ![](images/api_params_bind.png)
+        ![输入图片说明](images/api_params_bind.png)
+
     - 接口动态数据生成
         ![输入图片说明](images/api_dynamic.png)
+
     - 接口文档字段格式和类型校验
         ![输入图片说明](images/api_doc_check.png)
+
     - 接口断言校验一键绑定变量
         ![输入图片说明](images/api_check.png)
+
     - 详细的用例执行日志
         ![输入图片说明](images/api_test_log.png)
 
