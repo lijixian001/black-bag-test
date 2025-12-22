@@ -56,14 +56,17 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
     ![输入图片说明](images/func_report_1.png)
     ![输入图片说明](images/func_report_2.png)
 
-- UI自动化
-    - 选择执行器执行测试
-    ![输入图片说明](images/web_test.png)
-    - 元素库支持多组循环定位和定位失败AI修正并更新元素库
-    ![输入图片说明](images/element_mng.png)
+- web_UI自动化
+    ![输入图片说明](images/web_ui.png)
 
-- 造数平台，支持API造数和SQL造数
-    ![输入图片说明](images/data.png)
+- APP_UI自动化
+    ![输入图片说明](images/app_ui.png)
+
+- 元素库
+   ![输入图片说明](images/loc_db.png)
+
+- 用例管理
+    ![输入图片说明](images/case_mng.png)
 
 - [快速开始](https://gitee.com/zengqicheng/black-bag-test/wikis/1.%20%E5%88%9B%E5%BB%BA%E9%A1%B9%E7%9B%AE)
 
