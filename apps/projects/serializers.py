@@ -27,6 +27,7 @@ class ProjectSerializer(BaseSerializer):
     script_number = serializers.SerializerMethodField()
     report_number = serializers.SerializerMethodField()
     p_report_number = serializers.SerializerMethodField()
+    msg_push_type_name = serializers.CharField(source='get_msg_push_type_display', read_only=True)
     # module_detail = serializers.SerializerMethodField()
     tag_info = serializers.SerializerMethodField()
     recent_test_result = serializers.SerializerMethodField()
