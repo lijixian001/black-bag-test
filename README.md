@@ -49,7 +49,12 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
         ![输入图片说明](images/api_test_log.png)
 
 - 性能测试报告
-    ![输入图片说明](images/locust_report.png)
+    ![输入图片说明](images/locust_report_1.png)
+    ![输入图片说明](images/locust_report_2.png)
+
+- 功能测试报告
+    ![输入图片说明](images/func_report_1.png)
+    ![输入图片说明](images/func_report_2.png)
 
 - UI自动化
     - 选择执行器执行测试
