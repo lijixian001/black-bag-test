@@ -225,7 +225,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
                                  apiStatusCode=None, apiResponseHeaders={}, apiResponseCookies={},
                                  apiResponseBody={}, funcReturn=None, funcParams=None, runTimes=0)
     case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
-    case_logs_obj.logs.append({'step_desc': f'step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
+    case_logs_obj.logs.append({'step_desc': f'Step{step["step_index"] + 1} -> ' + step['desc'], 'logs': []})
     set_step_params(case_params, case_logs_obj, step, faker_function_map)
 
     # 判断是否执行该步骤
@@ -308,7 +308,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         case_params = CaseParams(envParams={}, caseParams={}, stepResponse={}, caseData=one_case_data)
 
         # 为用例变量添加环境全局变量
-        case_logs_obj.logs.append({'step_desc': 'setup -> 设置环境变量', 'logs': []})
+        case_logs_obj.logs.append({'step_desc': 'Setup -> 设置环境变量', 'logs': []})
         env_query_set = get_env_params_by_env_id(env_id)
         if env_query_set:
             for env_params_obj in env_query_set:
@@ -319,7 +319,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': None})
 
         # 设置用例全局变量
-        case_logs_obj.logs.append({'step_desc': 'setup -> 设置用例变量', 'logs': []})
+        case_logs_obj.logs.append({'step_desc': 'Setup -> 设置用例变量', 'logs': []})
         try:
             set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
         except Exception as e:
@@ -330,7 +330,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             manager_obj.close_all()
             return case, case_logs_obj
 
-        case_logs_obj.logs.append({'step_desc': 'setup -> 设置测试数据集', 'logs': []})
+        case_logs_obj.logs.append({'step_desc': 'Setup -> 设置测试数据集', 'logs': []})
         set_case_data_params(case_params, case_logs_obj, faker_function_map)
         case_data = json.dumps(case_params.caseData, indent=4, ensure_ascii=False)
         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置测试数据集'), 'value': case_data})
