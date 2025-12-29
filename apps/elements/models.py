@@ -33,7 +33,7 @@ class Element(BaseModel):
         FLUTTER_INTEGRATION_TEXT_CONTAINING = AppiumBy.FLUTTER_INTEGRATION_TEXT_CONTAINING, '-flutter text containing'
 
     project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
-    page = models.ForeignKey('envs.Page', on_delete=models.PROTECT)
+    module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='元素名称', max_length=20)
     type = models.CharField(verbose_name='元素类型', default='web', max_length=20)
     web = models.JSONField(verbose_name='web', default=[])
