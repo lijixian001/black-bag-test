@@ -124,7 +124,7 @@ class EnvPlant(BaseModel):
 
 class Service(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
-    name = models.CharField(verbose_name='服务名称', max_length=20)
+    name = models.CharField(verbose_name='服务名称', max_length=50)
 
     class Meta:
         db_table = 'tb_service'

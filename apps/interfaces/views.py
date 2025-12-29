@@ -328,16 +328,17 @@ def mock_api_run(request: Request):
     user_request.headers = api_list_to_dict(request.data.get('headers'), {})
     user_request.query_params = api_list_to_dict(request.data.get('params'), {})
     if request.data.get('body_type') == ApiMock.BodyType.Json:
-        json_body = api_list_to_dict(request.data.get('json_tree'), {} if  request.data.get('api_json_type') == 'object' else [])
+        json_body = api_list_to_dict(request.data.get('json_tree'), {} if request.data.get('api_json_type') == 'object' else [])
         user_request.json = json_body
     else:
         data_body = api_list_to_dict(request.data.get('data'), {})
         user_request.data = data_body
 
-    data, status_code = _api_mock_view(user_request, '/'.join(urlparse( request.data.get('url')).path.split('/')[2:]))
+    data, status_code = _api_mock_view(user_request, '/'.join(urlparse(request.data.get('url')).path.split('/')[2:]))
     if isinstance(data, dict):
         data = json.dumps(data, indent=4, ensure_ascii=False)
     return Response(data=data, status=status_code)
+
 
 def run_api_request(host, service_id, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
 
@@ -368,7 +369,7 @@ def _api_mock_view(request, sub_path):
     api_id = sub_path.strip('/').split('/')[0]
     api_mock_queryset = ApiMock.objects.filter(is_delete=False, api=api_id, is_enable=True)
     if not api_mock_queryset.exists():
-        return Response(data='该接口没有创建Mock规则或者没有启用', status=200)
+        return '该接口没有创建Mock规则或者没有启用', 200
 
     match_mock_obj = None
     for api_mock_obj in api_mock_queryset:
@@ -391,6 +392,7 @@ def _api_mock_view(request, sub_path):
         return data, match_mock_obj.status_code
     else:
         return '跟随API文档配置待实现', 200
+
 
 @api_view(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
 def api_mock_view(request: Request, sub_path=None):
