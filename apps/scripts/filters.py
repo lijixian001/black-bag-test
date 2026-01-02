@@ -18,7 +18,7 @@ class EnumScriptFilter(rest_framework.FilterSet):
 
     class Meta:
         model = EnumScript
-        fields = ['name', 'module']
+        fields = ['name', 'module', 'create_by', 'update_by']
 
 
 class FileFilter(rest_framework.FilterSet):
@@ -26,4 +26,4 @@ class FileFilter(rest_framework.FilterSet):
 
     class Meta:
         model = File
-        fields = ['name', 'project']
+        fields = ['name', 'project', 'create_by', 'update_by']
