@@ -38,6 +38,7 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 
 ##### 接口文档
     ![输入图片说明](images/api_doc.png)
+    ![输入图片说明](images/api_doc_2.png)
 
 ##### 接口测试
     ![输入图片说明](images/api_test.png)
