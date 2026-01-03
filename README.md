@@ -78,7 +78,7 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
     ![输入图片说明](images/web_ui.png)
 
 ##### APP_UI自动化
-    ![输入图片说明](images/app_ui.png)
+    ![输入图片说明](images/app_ui_2.png)
 
 ##### 元素库
    ![输入图片说明](images/loc_db.png)
