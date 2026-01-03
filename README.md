@@ -16,7 +16,7 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 
 
 ##### 登录页
-    ![输入图片说明](images/login.png)
+   ![输入图片说明](images/login.png)
 
 ##### 用户角色控制
     ![输入图片说明](images/role.png)
