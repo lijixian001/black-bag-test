@@ -116,14 +116,14 @@ class SeleniumBaseAction:
 
     # 浏览器操作
     @action_group(SeleniumStepType.DriverAction)
-    def get(self, obj: ElementSerializers, need_add_cookie: bool = False):
+    def get(self, uri: str, need_add_cookie: bool = False):
         """
         打开浏览器并访问URL
-        obj: 元素对象, 必填, 通过元素所属页面去关联对应的URL地址
+        uri: 页面路径, 必填
         need_add_cookie: 是否需要添加Cookie，如果是,则从环境管理中的Cookie中自动添加Cookie绕过登录操作
         return: None
         """
-        url = self.host + obj['page_url']
+        url = self.host + uri
         if need_add_cookie:
             self.driver.get(url)
             self.__deal_cookies()
