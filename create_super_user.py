@@ -40,49 +40,49 @@ permissions = [
         'parent': 0,
         'children': [
             {
-                'name': '环境列表',
+                'name': '环境配置',
                 'level': 2,
                 'path': '/env/env',
                 'icon': 'Share',
                 'parent': 1,
             },
             {
-                'name': '服务列表',
+                'name': '服务配置',
                 'level': 2,
                 'path': '/env/service',
                 'icon': 'SwitchFilled',
                 'parent': 1,
             },
             {
-                'name': '产品列表',
+                'name': '产品配置',
                 'level': 2,
                 'path': '/env/plant',
                 'icon': 'Box',
                 'parent': 1,
             },
+            # {
+            #     'name': '模块列表',
+            #     'level': 2,
+            #     'path': '/env/module',
+            #     'icon': 'Memo',
+            #     'parent': 1,
+            # },
+            # {
+            #     'name': '页面列表',
+            #     'level': 2,
+            #     'path': '/env/page',
+            #     'icon': 'Document',
+            #     'parent': 1,
+            # },
+            # {
+            #     'name': '请求头列表',
+            #     'level': 2,
+            #     'path': '/env/header',
+            #     'icon': 'Coordinate',
+            #     'parent': 1,
+            # },
             {
-                'name': '模块列表',
-                'level': 2,
-                'path': '/env/module',
-                'icon': 'Memo',
-                'parent': 1,
-            },
-            {
-                'name': '页面列表',
-                'level': 2,
-                'path': '/env/page',
-                'icon': 'Document',
-                'parent': 1,
-            },
-            {
-                'name': '请求头列表',
-                'level': 2,
-                'path': '/env/header',
-                'icon': 'Coordinate',
-                'parent': 1,
-            },
-            {
-                'name': '数据库列表',
+                'name': '数据库配置',
                 'level': 2,
                 'path': '/env/db',
                 'icon': 'Setting',
@@ -99,7 +99,7 @@ permissions = [
         'parent': 0,
         'children': [
             {
-                'name': '元素列表',
+                'name': '元素库',
                 'level': 2,
                 'path': '/common/element',
                 'icon': 'Grape',
@@ -180,26 +180,26 @@ permissions = [
                 'parent': 1,
             },
             {
-                'name': '功能用例',
+                'name': '用例列表',
                 'level': 2,
                 'path': '/test/case',
                 'icon': 'Coin',
                 'parent': 1,
             },
-            {
-                'name': '造数平台',
-                'level': 2,
-                'path': '/test/factory',
-                'icon': 'Printer',
-                'parent': 1
-            },
-            {
-                'name': '性能用例',
-                'level': 2,
-                'path': '/test/performance',
-                'icon': 'MostlyCloudy',
-                'parent': 1
-            },
+            # {
+            #     'name': '造数平台',
+            #     'level': 2,
+            #     'path': '/test/factory',
+            #     'icon': 'Printer',
+            #     'parent': 1
+            # },
+            # {
+            #     'name': '性能用例',
+            #     'level': 2,
+            #     'path': '/test/performance',
+            #     'icon': 'MostlyCloudy',
+            #     'parent': 1
+            # },
         ]
     },
     {
