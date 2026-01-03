@@ -13,7 +13,9 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 - 异步框架：Celery
 
 #### 平台介绍
-- 项目首页
+
+
+##### 登录页
     ![输入图片说明](images/index_3.png)
     ![输入图片说明](images/index_2.png)
 
