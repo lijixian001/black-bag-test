@@ -12,7 +12,7 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 - 中间件：Redis
 - 异步框架：Celery
 
-#### 快速开始
+#### 平台介绍
 - 项目首页
     ![输入图片说明](images/index_3.png)
     ![输入图片说明](images/index_2.png)
