@@ -57,10 +57,10 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 ![输入图片说明](images/api_dynamic.png)
 
 ###### 接口文档字段格式和类型校验
-![输入图片说明](images/api_doc_check.png)
+![输入图片说明](images/api_respone_check.png)
 
 ###### 接口断言校验一键绑定变量
-![输入图片说明](images/api_check.png)
+![输入图片说明](images/check_info.png)
 
 ###### 详细的用例执行日志
 ![输入图片说明](images/api_test_detail_log.png)
@@ -69,6 +69,7 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 ![输入图片说明](images/locust_1.png)
 ![输入图片说明](images/locust_2.png)
 ![输入图片说明](images/locust_3.png)
+
 ##### 功能测试报告
 ![输入图片说明](images/func_report_3.png)
 ![输入图片说明](images/func_report_4.png)
