@@ -21,6 +21,6 @@ CELERY_RESULT_BACKEND = 'redis://192.168.2.204:6379/1'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'auto_plat.db'
+        'NAME': BASE_DIR / 'black_bag_test.db'
     }
 }

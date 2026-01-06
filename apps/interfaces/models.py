@@ -58,18 +58,18 @@ class ApiMock(BaseModel):
     desc = models.CharField(verbose_name='mock描述', max_length=200)
     is_enable = models.BooleanField(default=False, help_text='是否启用', verbose_name='是否启用')
     headers = models.JSONField(verbose_name='请求头')
-    json = models.JSONField(verbose_name='json/application', default=[])
+    json = models.JSONField(verbose_name='json/application', default=list)
     status_code = models.IntegerField(verbose_name='mock响应状态码', default=200)
     timeout = models.IntegerField(verbose_name='mock延长响应时间', default=0)
-    json_tree = models.JSONField(verbose_name='json_tree', default=[])
+    json_tree = models.JSONField(verbose_name='json_tree', default=list)
     body_type = models.IntegerField(verbose_name='body类型', default=BodyType.Json, choices=BodyType.choices)
     response_type = models.IntegerField(verbose_name='resbody类型', default=ResBodyType.Doc, choices=ResBodyType.choices)
     api_json_type = models.CharField(verbose_name='json根类型', default='object', max_length=15)
     api_response_type = models.CharField(verbose_name='response根类型', default='object', max_length=15)
     data = models.JSONField(verbose_name='form-data')
     params = models.JSONField(verbose_name='查询参数')
-    response = models.JSONField(verbose_name='数据返回体', default=[])
-    response_tree = models.JSONField(verbose_name='数据返回体', default=[])
+    response = models.JSONField(verbose_name='数据返回体', default=list)
+    response_tree = models.JSONField(verbose_name='数据返回体', default=list)
 
     class Meta:
         db_table = 'tb_api_mock'

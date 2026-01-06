@@ -1,8 +1,5 @@
-import re
-
 from django.db import models
 from django.contrib.auth.models import AbstractUser
-from django.core.exceptions import ValidationError
 
 from utils.base import BaseModel
 
@@ -30,15 +27,6 @@ class User(AbstractUser, BaseModel):
     REQUIRED_FIELDS = ['email']
 
 
-# class UserProject(BaseModel):
-#     user = models.ForeignKey(User, on_delete=models.PROTECT)
-#     project = models.ForeignKey('projects.Project', on_delete=models.DO_NOTHING)
-#     is_leader = models.BooleanField(default=False, help_text='是否是项目负责人')
-#
-#     class Meta:
-#         db_table = 'tb_user_project'
-#         verbose_name = '用户项目表'
-#         verbose_name_plural = verbose_name
 class Group(BaseModel):
     name = models.CharField('分组名称', help_text='分组名称', max_length=20)
     sort = models.IntegerField('排序值', default=0)

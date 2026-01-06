@@ -1,9 +1,8 @@
 from django.db import models
 from utils.base import BaseModel
-from apps.interfaces.models import Api
 from selenium.webdriver.common.by import By
 from appium.webdriver.common.appiumby import AppiumBy
-from selenium import webdriver
+
 
 
 class Element(BaseModel):
@@ -36,9 +35,9 @@ class Element(BaseModel):
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
     name = models.CharField(verbose_name='元素名称', max_length=20)
     type = models.CharField(verbose_name='元素类型', default='web', max_length=20)
-    web = models.JSONField(verbose_name='web', default=[])
-    ios = models.JSONField(verbose_name='ios', default=[])
-    android = models.JSONField(verbose_name='android', default=[])
+    web = models.JSONField(verbose_name='web', default=list)
+    ios = models.JSONField(verbose_name='ios', default=list)
+    android = models.JSONField(verbose_name='android', default=list)
 
     class Meta:
         ordering = ['-create_time']

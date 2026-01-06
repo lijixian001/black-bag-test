@@ -10,16 +10,6 @@
 # python manage.py makemigrations scripts
 # python manage.py makemigrations suites
 # python manage.py makemigrations tests
-# python manage.py migrate users
-# python manage.py migrate projects
-# python manage.py migrate elements
-# python manage.py migrate envs
-# python manage.py migrate interfaces
-# python manage.py migrate reports
-# python manage.py migrate scripts
-# python manage.py migrate suites
-# python manage.py migrate tests
-# python manage.py makemigrations
 # python manage.py migrate
 
 #if [ $? -ne 0 ];then

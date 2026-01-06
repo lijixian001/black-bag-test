@@ -34,10 +34,10 @@ INSTALLED_APPS = [
     'apps.projects.apps.ProjectsConfig',
     'apps.envs.apps.EnvsConfig',
     'apps.interfaces.apps.InterfacesConfig',
-    'apps.scripts.apps.ScriptsConfig',
-    'apps.tests.apps.TestsConfig',
     'apps.elements.apps.ElementsConfig',
+    'apps.scripts.apps.ScriptsConfig',
     'apps.suites.apps.SuitesConfig',
+    'apps.tests.apps.TestsConfig',
     'apps.reports.apps.ReportsConfig',
     'apps.tools.apps.ToolsConfig'
 ]
