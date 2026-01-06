@@ -9,7 +9,7 @@ class ProjectFilter(rest_framework.FilterSet):
 
     class Meta:
         model = Project
-        fields = ['name', 'desc', 'leader', 'user']
+        fields = ['name', 'desc', 'leader', 'user', 'create_by']
 
 
 class ProjectAppealFilter(rest_framework.FilterSet):
