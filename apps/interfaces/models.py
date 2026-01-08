@@ -35,6 +35,7 @@ class Api(BaseModel):
     data = models.JSONField(verbose_name='form-data')
     params = models.JSONField(verbose_name='查询参数')
     response = models.JSONField(verbose_name='数据返回体')
+    response_tree = models.JSONField(verbose_name='数据返回体', default=list)
 
     class Meta:
         db_table = 'tb_api'

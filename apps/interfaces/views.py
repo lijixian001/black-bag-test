@@ -386,12 +386,18 @@ def _api_mock_view(request, sub_path):
         return '该接口请求没有满足Mock触发条件', 200
     # 设置响应延长时间
     time.sleep(match_mock_obj.timeout / 1000)
+    data_type = {} if match_mock_obj.api_response_type == 'object' else []
     if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
-        data_type = {} if match_mock_obj.api_response_type == 'object' else []
         data = api_list_to_dict(match_mock_obj.response_tree, data_type)
         return data, match_mock_obj.status_code
     else:
-        return '跟随API文档配置待实现', 200
+        api_obj = Api.objects.get(is_delete=False, id=api_id)
+        for obj in api_obj.response_tree:
+            if int(obj['response_status']) == match_mock_obj.status_code:
+                data = api_list_to_dict(obj['response_data'], data_type)
+                return data, match_mock_obj.status_code
+
+        return '该接口文档响应体没有对应的响应状态码', match_mock_obj.status_code
 
 
 @api_view(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
@@ -417,13 +423,17 @@ def api_mock_view(request: Request, sub_path=None):
         return Response(data='该接口请求没有满足Mock触发条件', status=200)
     # 设置响应延长时间
     time.sleep(match_mock_obj.timeout / 1000)
-
+    data_type = {} if match_mock_obj.api_response_type == 'object' else []
     if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
-        data_type = {} if match_mock_obj.api_response_type == 'object' else []
         data = api_list_to_dict(match_mock_obj.response_tree, data_type)
         return Response(data=data, status=match_mock_obj.status_code)
     else:
-        return Response(data='跟随API文档配置待实现：请选择Json', status=200)
+        api_obj = Api.objects.get(is_delete=False, id=api_id)
+        for obj in api_obj.response_tree:
+            if int(obj['response_status']) == match_mock_obj.status_code:
+                data = api_list_to_dict(obj['response_data'], data_type)
+                return Response(data=data, status=match_mock_obj.status_code)
+        return Response(data='该接口文档响应体没有对应的响应状态码', status=200)
 
 
 def check_headers_condition(act_headers, exp_headers, result=True):
