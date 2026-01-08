@@ -54,7 +54,7 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 ![输入图片说明](images/step_params_bind.png)
 
 ###### 接口动态数据生成
-![输入图片说明](images/api_dynamic.png)
+![输入图片说明](images/api_dynamic_data.png)
 
 ###### 接口文档字段格式和类型校验
 ![输入图片说明](images/api_respone_check.png)
