@@ -1,5 +1,5 @@
 # 基础镜像 python:3.9-alpine
-FROM dev-harbor.tuns.com.cn/base/python-testplatform:3.9-alpine
+FROM python:3.9-alpine
 
 # 创建app目录并切换进入目录下
 WORKDIR /app
