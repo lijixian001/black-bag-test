@@ -4,6 +4,45 @@ from utils.base import BaseModel
 def default_case_data():
     return {'name': ['params_1'], 'value': []}
 
+
+class FuncCase(BaseModel):
+
+    class StepType(models.IntegerChoices):
+        TEXT = 1, '文本描述'
+        STEP = 2, '步骤描述'
+
+    class IsAutoed(models.IntegerChoices):
+        CAN = 1, '全自动化'
+        HalfDone = 2, '半自动化'
+        NoCan = 3, '手工测试'
+
+    class AutoStatus(models.IntegerChoices):
+        Done = 1, '已完成'
+        HalfDone = 2, '进行中'
+        NoDone = 3, '未开始'
+
+    name = models.CharField(verbose_name='用例名称', max_length=50, unique=True, error_messages={'unique': '用例名称不能重复'})
+    tag = models.ManyToManyField('Tag', help_text='标签')
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    owner = models.ForeignKey('users.User', on_delete=models.PROTECT, help_text='用例负责人')
+    module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
+    setup_condition = models.TextField(help_text='前置条件')
+    case_mark = models.TextField(help_text='用例备注')
+    step_type = models.IntegerField(verbose_name='步骤类型', default=StepType.STEP, choices=StepType.choices)
+    step_text = models.TextField(verbose_name='文本步骤类型')
+    exp_text = models.TextField(verbose_name='期望结果')
+    step_table = models.JSONField(verbose_name='表格步骤描述', default=list)
+    can_autoed = models.IntegerField(verbose_name='是否可实现自动化', default=IsAutoed.NoCan, choices=IsAutoed.choices)
+    case = models.ManyToManyField('Case', help_text='关联自动化用例')
+    auto_status =  models.IntegerField(verbose_name='自动化状态', default=AutoStatus.NoDone, choices=AutoStatus.choices)
+
+    class Meta:
+        db_table = 'tb_func_case'
+        verbose_name = '功能用例表'
+        verbose_name_plural = verbose_name
+        ordering = ['-update_time']
+
+
 class Case(BaseModel):
 
     class CaseResult(models.IntegerChoices):

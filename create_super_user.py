@@ -99,24 +99,38 @@ permissions = [
         'parent': 0,
         'children': [
             {
-                'name': '元素库',
+                'name': '文件管理',
+                'level': 2,
+                'path': '/common/file',
+                'icon': 'Files',
+                'parent': 1,
+            },
+            {
+                'name': '元素配置',
                 'level': 2,
                 'path': '/common/element',
                 'icon': 'Grape',
                 'parent': 1,
             },
             {
-                'name': '枚举值列表',
+                'name': '常量配置',
                 'level': 2,
                 'path': '/common/enum',
                 'icon': 'TakeawayBox',
                 'parent': 1,
             },
             {
-                'name': '自定义函数',
+                'name': '用户函数',
                 'level': 2,
                 'path': '/common/python',
                 'icon': 'EditPen',
+                'parent': 1,
+            },
+            {
+                'name': '步骤管理',
+                'level': 2,
+                'path': '/test/step',
+                'icon': 'Connection',
                 'parent': 1,
             },
             {
@@ -131,13 +145,6 @@ permissions = [
                 'level': 2,
                 'path': '/common/appium',
                 'icon': 'Cellphone',
-                'parent': 1,
-            },
-            {
-                'name': '文件管理',
-                'level': 2,
-                'path': '/common/file',
-                'icon': 'Files',
                 'parent': 1,
             },
         ]
@@ -173,14 +180,14 @@ permissions = [
                 'parent': 1,
             },
             {
-                'name': '步骤列表',
+                'name': '功能用例',
                 'level': 2,
-                'path': '/test/step',
-                'icon': 'Connection',
+                'path': '/test/func_case',
+                'icon': 'Briefcase',
                 'parent': 1,
             },
             {
-                'name': '用例列表',
+                'name': '自动化用例',
                 'level': 2,
                 'path': '/test/case',
                 'icon': 'Coin',
@@ -203,7 +210,7 @@ permissions = [
         ]
     },
     {
-        'name': '套件管理',
+        'name': '测试计划',
         'level': 1,
         'path': 'suite',
         'icon': 'Film',
