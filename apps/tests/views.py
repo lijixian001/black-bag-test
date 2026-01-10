@@ -191,7 +191,7 @@ class StepViewSet(BaseModelViewSet):
         CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index, step_params=step_params,
                                  create_by_id=user.id, update_by_id=user.id)
 
-        return Response(data='成功', status=201)
+        return Response(data={'step_id': step_id}, status=201)
 
     def destroy(self, request, *args, **kwargs):
         user = self.request.user
