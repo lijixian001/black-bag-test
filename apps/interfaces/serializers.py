@@ -12,6 +12,7 @@ class ApiSerializers(BaseSerializer):
     plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     service_name = serializers.CharField(source='service.name', read_only=True)
     status_name = serializers.CharField(source='get_status_display', read_only=True)
+    service = serializers.PrimaryKeyRelatedField(read_only=True, help_text="服务ID（根据模块自动获取）")
     case_info = serializers.SerializerMethodField()
 
     class Meta:
@@ -27,6 +28,16 @@ class ApiSerializers(BaseSerializer):
         case_obj_set = Case.objects.filter(id__in=case_ids)
         case_serializer = CaseNameSerializer(case_obj_set, many=True)
         return case_serializer.data
+
+    def validate(self, attrs):
+        """
+        通过所属模块设置接口所属服务的值
+        """
+        # 获取模块和服务
+        module = attrs.get('module')
+        attrs['service'] = module.service
+
+        return attrs
 
 
 class ApiMockSerializers(BaseSerializer):
