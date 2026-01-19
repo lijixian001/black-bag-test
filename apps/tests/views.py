@@ -9,14 +9,14 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.request import Request
 from utils.base import BasePageNumberPagination
-from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter, TagFilter
-from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
+from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter, TagFilter, FuncCaseFilter
+from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps, FuncCase
 from apps.scripts.models import PythonScript
 from apps.reports.models import LocustReport
 from apps.interfaces.models import Api
 from black_bag.settings import BASE_DIR
 from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
-    CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer, RunCaseSerializer
+    CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer, RunCaseSerializer, FuncCaseSerializer
 from utils.base_view import BaseModelViewSet
 from apps.envs.models import Plant, Module, Headers, EnvService, EnvGlobalParams
 from core.run_case import run_one_case, StepType
@@ -30,6 +30,14 @@ from core.step_model import SeleniumStepType, AppiumStepType
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 from utils.user_exception import EnvServiceNotExistException
 from celery import shared_task
+
+
+class FuncCaseViewSet(BaseModelViewSet):
+    serializer_class = FuncCaseSerializer
+    queryset = FuncCase.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = FuncCaseFilter
 
 
 # 造数平台测试用例使用,获取用例所有得测试步骤

@@ -1,7 +1,15 @@
 from django_filters import rest_framework
 from django.db.models.expressions import RawSQL
 
-from apps.tests.models import Case, Step, CaseRunLog, Tag
+from apps.tests.models import Case, Step, CaseRunLog, Tag, FuncCase
+
+
+class FuncCaseFilter(rest_framework.FilterSet):
+    module = rest_framework.BaseInFilter(lookup_expr='in')
+
+    class Meta:
+        model = FuncCase
+        fields = ['name', 'module', 'tag', 'project', 'create_by', 'update_by']
 
 
 class CaseFilter(rest_framework.FilterSet):

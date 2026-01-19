@@ -1,7 +1,7 @@
 import copy
 from utils.base import BaseSerializer
 from rest_framework.validators import ValidationError
-from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps
+from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps, FuncCase
 from apps.projects.models import Project
 
 from rest_framework import serializers
@@ -117,6 +117,20 @@ class CaseSerializer(BaseSerializer):
 
     def get_all_error_times(self, obj):
         return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.ERROR, case_id=obj.id).count()
+
+
+class FuncCaseSerializer(BaseSerializer):
+    step_table = serializers.JSONField(required=False)
+    setup_condition = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    case_mark = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    step_text = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    exp_text = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    case = serializers.PrimaryKeyRelatedField(queryset=Case.objects.all(), many=True, write_only=True, required=False)
+    case_detail = CaseSerializer(source='case', many=True, read_only=True)
+
+    class Meta:
+        model = FuncCase
+        fields = '__all__'
 
 
 class CaseDetailSerializer(BaseSerializer):
