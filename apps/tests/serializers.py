@@ -121,10 +121,14 @@ class CaseSerializer(BaseSerializer):
 
 class FuncCaseSerializer(BaseSerializer):
     step_table = serializers.JSONField(required=False)
+    tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
+    can_autoed_name = serializers.CharField(source='get_can_autoed_display', read_only=True)
+    auto_status_name = serializers.CharField(source='get_auto_status_display', read_only=True)
     setup_condition = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     case_mark = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     step_text = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     exp_text = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    owner_name = serializers.CharField(source='owner.username', read_only=True)
     case = serializers.PrimaryKeyRelatedField(queryset=Case.objects.all(), many=True, write_only=True, required=False)
     case_detail = CaseSerializer(source='case', many=True, read_only=True)
 

@@ -9,7 +9,7 @@ class FuncCaseFilter(rest_framework.FilterSet):
 
     class Meta:
         model = FuncCase
-        fields = ['name', 'module', 'tag', 'project', 'create_by', 'update_by']
+        fields = ['name', 'module', 'tag', 'project', 'create_by', 'update_by', 'auto_status', 'owner']
 
 
 class CaseFilter(rest_framework.FilterSet):
