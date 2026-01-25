@@ -1,5 +1,7 @@
 from rest_framework.viewsets import ModelViewSet, GenericViewSet
 from rest_framework import generics, mixins, views
+from rest_framework.filters import OrderingFilter
+from django_filters.rest_framework import DjangoFilterBackend
 
 
 class BaseCreateModelViewSet(mixins.CreateModelMixin, GenericViewSet):
@@ -15,6 +17,8 @@ class BaseCreateModelViewSet(mixins.CreateModelMixin, GenericViewSet):
 
 
 class BaseModelViewSet(ModelViewSet):
+    filter_backends = [DjangoFilterBackend, OrderingFilter]
+    ordering_fields = ['create_time', 'update_time']
 
     def get_queryset(self):
         queryset = super().get_queryset()
