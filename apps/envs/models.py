@@ -81,7 +81,7 @@ class EnvAppExecutor(BaseModel):
     status = models.IntegerField(verbose_name='状态', default=ExecutorStatus.Enable, choices=ExecutorStatus.choices)
     platform_version = models.CharField(verbose_name='系统版本号', max_length=10)
     device_name = models.CharField(verbose_name='设备名称', max_length=50, unique=True)
-    device_desc = models.CharField(verbose_name='设备描述', max_length=60)
+    device_desc = models.CharField(verbose_name='设备描述', max_length=200)
     hub_url = models.URLField(verbose_name='hub执行地址')
     node_url = models.URLField(verbose_name='node地址')
 
