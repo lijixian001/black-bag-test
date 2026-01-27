@@ -174,12 +174,29 @@ class PlantSerializers(BaseSerializer):
 class EnvPlantSerializers(BaseSerializer):
     env_name = serializers.CharField(source='env.name', read_only=True)
     plant_name = serializers.CharField(source='plant.name', read_only=True)
-    type_name = serializers.CharField(source='get_type_display', read_only=True)
+    type = serializers.IntegerField(source='plant.type', read_only=True)
+    type_name = serializers.SerializerMethodField(read_only=True)
+
+    def get_type_name(self, obj):
+        # 使用 get_type_display() 获取枚举的显示文本
+        if obj.plant and hasattr(obj.plant, 'get_type_display'):
+            return obj.plant.get_type_display()
+        return None
 
     class Meta:
         model = EnvPlant
         fields = ['env_name', 'plant_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
                   'env', 'plant', 'host', 'activity', 'type_name', 'package', 'type']
+
+    def validate(self, attrs):
+        plant = attrs.get('plant')
+        env = attrs.get('env')
+        # 新增
+        env_plant_set = EnvPlant.objects.filter(plant=plant, is_delete=False, env=env)
+        if not self.instance:
+            if env_plant_set.exists():
+                raise serializers.ValidationError("同一产品同一环境只能配置一次")
+        return attrs
 
 
 class ModuleSerializers(BaseSerializer):

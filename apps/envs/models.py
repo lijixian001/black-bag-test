@@ -105,11 +105,7 @@ class EnvService(BaseModel):
 
 
 class EnvPlant(BaseModel):
-    class PlantType(models.IntegerChoices):
-        Web = 0, 'WEB'
-        APP = 1, 'APP '
 
-    type = models.IntegerField(default=PlantType.Web, choices=PlantType.choices, verbose_name='平台类型')
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_plant')
     plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属前端服务', related_name='env_plant')
     host = models.URLField(verbose_name='WEB平台域名', null=True, blank=True)
@@ -123,8 +119,10 @@ class EnvPlant(BaseModel):
 
 
 class Service(BaseModel):
+
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
     name = models.CharField(verbose_name='服务名称', max_length=50)
+    is_server_host = models.BooleanField(default=False, help_text='接口请求是否跟随服务', verbose_name='接口请求是否跟随服务')
 
     class Meta:
         db_table = 'tb_service'
@@ -132,8 +130,13 @@ class Service(BaseModel):
         verbose_name_plural = verbose_name
 
     def delete(self, *args, **kwargs):
-        if self.env_service.exists():
-            raise models.ProtectedError("无法删除该服务，因为存在关联的环境服务", self.env_service.all())
+        # 检查是否存在关联的环境配置
+        query = EnvService.objects.filter(is_delete=False, service=self.id)
+        if query.exists():
+            raise models.ProtectedError("无法删除该服务，因为该服务已配置关联环境", query)
+        query = ServiceModule.objects.filter(is_delete=False, service=self.id)
+        if query.exists():
+            raise models.ProtectedError("无法删除该服务，因为该服务已配置子模块", query)
         super().delete(*args, **kwargs)
 
 
@@ -191,8 +194,12 @@ class Plant(BaseModel):
 
     def delete(self, *args, **kwargs):
         # 检查是否存在关联的环境变量
-        if self.env_plant.exists():
-            raise models.ProtectedError("无法删除该平台，因为存在关联的环境平台", self.env_plant.all())
+        query = EnvPlant.objects.filter(is_delete=False, plant=self.id)
+        if query.exists():
+            raise models.ProtectedError("无法删除该产品，因为该产品已配置关联环境", query)
+        query = Module.objects.filter(is_delete=False, plant=self.id)
+        if query.exists():
+            raise models.ProtectedError("无法删除该产品，因为该产品已配置子模块", query)
         super().delete(*args, **kwargs)
 
 
