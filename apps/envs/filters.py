@@ -90,7 +90,7 @@ class EnvServiceFilter(rest_framework.FilterSet):
 
     class Meta:
         model = EnvService
-        fields = ['plant', 'service', 'create_by', 'update_by', 'env']
+        fields = ['service', 'create_by', 'update_by', 'env']
 
 
 class EnvDbFilter(rest_framework.FilterSet):
@@ -123,7 +123,6 @@ class ModuleFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
     id = rest_framework.BaseInFilter(lookup_expr='in')
 
-
     class Meta:
         model = Module
         fields = '__all__'
@@ -132,7 +131,6 @@ class ModuleFilter(rest_framework.FilterSet):
 class ServiceModuleFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')
     id = rest_framework.BaseInFilter(lookup_expr='in')
-
 
     class Meta:
         model = ServiceModule

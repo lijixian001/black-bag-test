@@ -94,8 +94,9 @@ class EnvAppExecutor(BaseModel):
 class EnvService(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_service')
     service = models.ForeignKey('Service', on_delete=models.PROTECT, verbose_name='所属后端服务', related_name='env_service')
-    plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属平台')
-    host_rules = models.JSONField(verbose_name='规则匹配域名', default=list)
+    # plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属平台')
+    host = models.URLField(verbose_name='服务域名配置')
+    # host_rules = models.JSONField(verbose_name='规则匹配域名', default=list)
 
     class Meta:
         db_table = 'tb_env_service'
@@ -262,9 +263,16 @@ class EnvDb(BaseModel):
 
 class Db(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.SET_NULL, null=True)
-    name = models.CharField(verbose_name='数据库名称', max_length=20)
+    name = models.CharField(verbose_name='数据库名称', max_length=50)
 
     class Meta:
         db_table = 'tb_db'
         verbose_name = '数据库表'
         verbose_name_plural = verbose_name
+
+    def delete(self, *args, **kwargs):
+        # 检查是否存在关联的环境变量
+        query = EnvDb.objects.filter(is_delete=False, db=self.id)
+        if query.exists():
+            raise models.ProtectedError("无法删除该数据库，因为该数据库已配置关联环境", query)
+        super().delete(*args, **kwargs)

@@ -130,26 +130,24 @@ class CookiesSerializers(BaseSerializer):
 class EnvServiceSerializers(BaseSerializer):
     env_name = serializers.CharField(source='env.name', read_only=True)
     service_name = serializers.CharField(source='service.name', read_only=True)
-    plant_name = serializers.CharField(source='plant.name', read_only=True)
 
     class Meta:
         model = EnvService
         fields = ['env_name', 'service_name', 'id', 'create_time', 'update_time', 'create_by_name', 'update_by_name',
-                  'env', 'service', 'host_rules', 'plant', 'plant_name']
+                  'env', 'service', 'host']
 
     def validate(self, attrs):
         service = attrs.get('service')
         env = attrs.get('env')
-        plant = attrs.get('plant')
         # 新增
-        env_service_set = EnvService.objects.filter(service=service, is_delete=False, env=env, plant=plant)
+        env_service_set = EnvService.objects.filter(service=service, is_delete=False, env=env)
         if not self.instance:
             if env_service_set.exists():
-                raise serializers.ValidationError("同一环境下,同一服务,同一平台下只能有一个接口域名匹配规则")
+                raise serializers.ValidationError("同一环境下同一服务下只能有一个接口域名规则")
         # 编辑
         else:
             if env_service_set.exists() and env_service_set[0].id != self.instance.id:
-                raise serializers.ValidationError("同一环境下,同一服务,同一平台下只能有一个接口域名匹配规则")
+                raise serializers.ValidationError("同一环境下同一服务下只能有一个接口域名规则")
         return attrs
 
 
@@ -161,6 +159,20 @@ class EnvDbSerializers(BaseSerializer):
     class Meta:
         model = EnvDb
         fields = '__all__'
+
+    def validate(self, attrs):
+        db = attrs.get('db')
+        env = attrs.get('env')
+        # 新增
+        env_db_set = EnvDb.objects.filter(db=db, is_delete=False, env=env)
+        if not self.instance:
+            if env_db_set.exists():
+                raise serializers.ValidationError("同一环境同一数据库下只能有一个配置")
+        # 编辑
+        else:
+            if env_db_set.exists() and env_db_set[0].id != self.instance.id:
+                raise serializers.ValidationError("同一环境同一数据库下只能有一个配置")
+        return attrs
 
 
 class PlantSerializers(BaseSerializer):
