@@ -187,7 +187,7 @@ permissions = [
                 'parent': 1,
             },
             {
-                'name': '自动化用例',
+                'name': '脚本用例',
                 'level': 2,
                 'path': '/test/case',
                 'icon': 'Coin',
