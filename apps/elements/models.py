@@ -33,7 +33,7 @@ class Element(BaseModel):
 
     project = models.ForeignKey('projects.Project', on_delete=models.CASCADE)
     module = models.ForeignKey('envs.Module', on_delete=models.PROTECT)
-    name = models.CharField(verbose_name='元素名称', max_length=20)
+    name = models.CharField(verbose_name='元素名称', max_length=50)
     type = models.CharField(verbose_name='元素类型', default='web', max_length=20)
     web = models.JSONField(verbose_name='web', default=list)
     ios = models.JSONField(verbose_name='ios', default=list)

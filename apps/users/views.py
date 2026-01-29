@@ -1,4 +1,5 @@
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework.permissions import AllowAny
 from rest_framework.validators import ValidationError
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
@@ -44,6 +45,8 @@ class UserViewSet(BaseModelViewSet):
 class GroupViewSet(BaseModelViewSet):
     serializer_class = GroupSerializer
     queryset = Group.objects.all()
+    permission_classes = [AllowAny]
+    authentication_classes = []
     # pagination_class = BasePageNumberPagination
     filterset_class = GroupFilter
 
@@ -59,6 +62,8 @@ class GroupViewSet(BaseModelViewSet):
 class NavigationViewSet(BaseModelViewSet):
     serializer_class = NavigationSerializer
     queryset = Navigation.objects.all()
+    permission_classes = [AllowAny]
+    authentication_classes = []
     # pagination_class = BasePageNumberPagination
     filterset_class = NavigationFilter
 
