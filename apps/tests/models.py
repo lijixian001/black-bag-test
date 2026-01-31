@@ -65,7 +65,7 @@ class Case(BaseModel):
         CREATE_DATA = 4, 'DATA CASE'
         Performer = 5, 'Performance Case'
 
-    name = models.CharField(verbose_name='用例名称', max_length=20, unique=True, error_messages={'unique': '用例名称不能重复'})
+    name = models.CharField(verbose_name='用例名称', max_length=50, unique=True, error_messages={'unique': '用例名称不能重复'})
     type = models.IntegerField(verbose_name='用例类型', default=FunctionCaseType.API, choices=FunctionCaseType.choices)
     tag = models.ManyToManyField('Tag', help_text='标签')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)

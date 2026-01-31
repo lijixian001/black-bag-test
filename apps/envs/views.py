@@ -39,7 +39,9 @@ from apps.envs.serializers import (
     EnvAppExecutorSerializers,
     DbSerializers,
     EnvDbSerializers,
-    ServiceModuleSerializers
+    ServiceModuleSerializers,
+    EnvNamePlantSerializers,
+    EnvNameServiceSerializers
 )
 from apps.envs.filters import (
     EnvFilter,
@@ -291,6 +293,22 @@ def get_all_plant_module_two(request):
         plant['id'] = -plant['id']
         all_plant.append(plant)
     return Response(all_plant)
+
+
+@api_view(['GET'])
+def get_request_host(request):
+    """
+    根据服务ID和产品ID获取步骤的接口请求域名
+    """
+    service = request.query_params.get('service')
+    plant = request.query_params.get('plant')
+    if Service.objects.get(id=service).is_server_host:
+        env_service_hosts = EnvNameServiceSerializers(EnvService.objects.filter(is_delete=False, service=service),
+                                                      many=True).data
+        return Response({'is_server_host': True, 'env_hosts': env_service_hosts})
+    else:
+        env_plant_hosts = EnvNamePlantSerializers(EnvPlant.objects.filter(is_delete=False, plant=plant), many=True).data
+        return Response({'is_server_host': False, 'env_hosts': env_plant_hosts})
 
 
 @api_view(['GET'])

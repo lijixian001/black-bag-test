@@ -305,18 +305,32 @@ def import_api(request: Request):
 
 @api_view(['POST'])
 def api_run(request: Request):
-    host = request.data.get('host')
-    service_id = request.data.get('service')
-    headers = request.data.get('headers')
-    body_type = request.data.get('body_type')
-    params = request.data.get('params')
-    json_body = request.data.get('json_tree')
-    data_body = request.data.get('data')
-    api_json_type = request.data.get('api_json_type')
-    uri = request.data.get('url')
-    method = request.data.get('method')
-    response = run_api_request(host, service_id, headers, params, json_body, data_body, uri, method, api_json_type,
-                               body_type)
+    # 对应接口文档中的接口调试
+    if request.data.get('host'):
+        host = request.data.get('host')
+        headers = request.data.get('headers')
+        body_type = request.data.get('body_type')
+        params = request.data.get('params')
+        json_body = request.data.get('json_tree')
+        data_body = request.data.get('data')
+        api_json_type = request.data.get('api_json_type')
+        uri = request.data.get('url')
+        method = request.data.get('method')
+        response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
+                                   body_type)
+    # 对应单个步骤中的接口调试
+    else:
+        host = request.data.get('api_host')
+        headers = request.data.get('api_headers')
+        body_type = request.data.get('body_type')
+        params = request.data.get('api_params')
+        json_body = request.data.get('api_json_tree')
+        data_body = request.data.get('api_data')
+        api_json_type = request.data.get('api_json_type')
+        uri = request.data.get('api_uri')
+        method = request.data.get('api_method')
+        response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
+                                   body_type)
     if isinstance(response, dict):
         response = json.dumps(response, indent=4, ensure_ascii=False)
     return Response(data=response, status=200)
@@ -340,7 +354,7 @@ def mock_api_run(request: Request):
     return Response(data=data, status=status_code)
 
 
-def run_api_request(host, service_id, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
+def run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
 
     # 处理请求头和查询参数
     headers = api_list_to_dict(headers, {})

@@ -127,6 +127,22 @@ class CookiesSerializers(BaseSerializer):
         return attrs
 
 
+class EnvNameServiceSerializers(BaseSerializer):
+    env_name = serializers.CharField(source='env.name', read_only=True)
+
+    class Meta:
+        model = EnvService
+        fields = ['env_name',  'host']
+
+
+class EnvNamePlantSerializers(BaseSerializer):
+    env_name = serializers.CharField(source='env.name', read_only=True)
+
+    class Meta:
+        model = EnvPlant
+        fields = ['env_name',  'host']
+
+
 class EnvServiceSerializers(BaseSerializer):
     env_name = serializers.CharField(source='env.name', read_only=True)
     service_name = serializers.CharField(source='service.name', read_only=True)

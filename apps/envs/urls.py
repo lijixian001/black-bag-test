@@ -31,5 +31,6 @@ urlpatterns = [
     path('env/allPlantModuleCase/', views.get_all_plant_module_case, name='all_plant_module_case'),
     path('env/allModulePage/', views.get_all_plant_module_page, name='all_plant_module_page'),
     path('env/allPlantElement/', views.get_all_plant_element, name='all_plant_element'),
+    path('env/get_request_host/', views.get_request_host, name='get_request_host'),
 
 ]
