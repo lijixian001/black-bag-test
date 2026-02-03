@@ -129,7 +129,7 @@ class FuncCaseSerializer(BaseSerializer):
     step_text = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     exp_text = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     owner_name = serializers.CharField(source='owner.username', read_only=True)
-    case = serializers.PrimaryKeyRelatedField(queryset=Case.objects.all(), many=True, write_only=True, required=False)
+    case = serializers.PrimaryKeyRelatedField(queryset=Case.objects.all(), many=True, required=False)
     case_detail = CaseSerializer(source='case', many=True, read_only=True)
 
     class Meta:

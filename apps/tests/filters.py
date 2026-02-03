@@ -13,6 +13,7 @@ class FuncCaseFilter(rest_framework.FilterSet):
 
 
 class CaseFilter(rest_framework.FilterSet):
+    ids = rest_framework.BaseInFilter(field_name='id', lookup_expr='in')
     name = rest_framework.CharFilter(lookup_expr='contains')
     module = rest_framework.BaseInFilter(lookup_expr='in')
     tag = rest_framework.BaseInFilter(lookup_expr='in')
@@ -24,7 +25,7 @@ class CaseFilter(rest_framework.FilterSet):
     class Meta:
         model = Case
         fields = ['name', 'module', 'tag', 'project', 'recent_test_result',
-                  'create_by', 'update_by', 'type']
+                  'create_by', 'update_by', 'type', 'ids']
 
 
 class TagFilter(rest_framework.FilterSet):
