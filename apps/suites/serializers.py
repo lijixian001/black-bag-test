@@ -6,12 +6,18 @@ from django_celery_beat.models import PeriodicTask, CrontabSchedule
 from rest_framework.validators import ValidationError
 from rest_framework.serializers import ModelSerializer
 from apps.suites.models import Suite, CrontabTask
+from apps.tests.models import Case, FuncCase
+from apps.tests.serializers import CaseSerializer, FuncCaseSerializer
 
 from rest_framework import serializers
 
 
 class SuiteSerializer(BaseSerializer):
     type_name = serializers.CharField(source='get_type_display', read_only=True)
+    auto_cases = serializers.PrimaryKeyRelatedField(queryset=Case.objects.all(), many=True, required=False)
+    auto_cases_detail = CaseSerializer(source='auto_cases', many=True, read_only=True)
+    func_cases = serializers.PrimaryKeyRelatedField(queryset=FuncCase.objects.all(), many=True, required=False)
+    func_cases_detail = FuncCaseSerializer(source='func_cases', many=True, read_only=True)
 
     class Meta:
         model = Suite

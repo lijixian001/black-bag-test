@@ -31,9 +31,9 @@ class Suite(BaseModel):
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     push_msg = models.BooleanField(default=True, verbose_name='用例执行完是否推送消息', help_text='用例执行完是否推送消息')
     dynamic_conditions = models.JSONField(verbose_name='动态模式筛选用例条件')
-    static_case_ids = models.JSONField(verbose_name='静态模式用例ID集合', default=list, null=True, blank=True)
-    start_time = models.DateTimeField(help_text='计划开始时间', auto_now_add=True, verbose_name='计划开始时间')
-    end_time = models.DateTimeField(help_text='计划结束时间', auto_now=True, verbose_name='计划开始时间')
+    auto_cases = models.ManyToManyField('tests.Case', help_text='关联自动化用例')
+    func_cases = models.ManyToManyField('tests.FuncCase', help_text='关联功能用例')
+    start_end_time = models.JSONField(verbose_name='计划起止时间')
 
 
 class Meta:
