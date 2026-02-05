@@ -12,7 +12,8 @@ from apps.users.views import (
     color_setting,
     get_color_setting,
     GroupViewSet,
-    NavigationViewSet
+    NavigationViewSet,
+    get_usernames,
 )
 
 
@@ -27,6 +28,7 @@ router.register('register', UserRegister)
 
 urlpatterns = [
     path('user/login/', LoginView.as_view(), name='login'),
+    path('user/usernames/', get_usernames, name='usernames'),
     path('user/modify_pwd/', modify_pwd, name='modify_pwd'),
     path('user/color_setting/', color_setting, name='color_setting'),
     path('user/get_color_setting/', get_color_setting, name='get_color_setting'),

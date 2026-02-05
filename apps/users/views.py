@@ -19,7 +19,8 @@ from apps.users.serializers import (
     PermissionSerializer,
     RoleSerializer,
     RolePermissionSerializer,
-    NavigationSerializer
+    NavigationSerializer,
+    UserNameSerializers
 )
 from utils.base_view import BaseModelViewSet, BaseCreateModelViewSet
 from utils.base import BasePageNumberPagination
@@ -40,6 +41,12 @@ class UserViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = UserFilter
+
+    def get_queryset(self):
+        # 只在list操作时排除超级管理员
+        if self.action == 'list':
+            return super().get_queryset().exclude(username="admin")
+        return super().get_queryset()
 
 
 class GroupViewSet(BaseModelViewSet):
@@ -155,6 +162,12 @@ class RoleViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = RoleFilter
+
+    def get_queryset(self):
+        # 只在list操作时排除超级管理员
+        if self.action == 'list':
+            return super().get_queryset().exclude(name="超级管理员")
+        return super().get_queryset()
 
     @staticmethod
     def _get_permissions(role_id, is_add):
@@ -288,5 +301,15 @@ def get_color_setting(request: Request):
     return Response(data=data, status=200)
 
 
+@api_view(['GET'])
+def get_usernames(request: Request):
+    """获取所有用户的id和username列表"""
+    # 获取所有用户
+    users = User.objects.all()
+
+    # 使用你的序列化器
+    serializer = UserNameSerializers(users, many=True)
+
+    return Response(data=serializer.data, status=200)
 
 

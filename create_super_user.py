@@ -217,7 +217,7 @@ permissions = [
         'parent': 0,
         'children': [
             {
-                'name': '功能套件',
+                'name': '计划列表',
                 'level': 2,
                 'path': '/suite/list',
                 'icon': 'Orange',
@@ -281,7 +281,7 @@ def create_permissions():
 
 def create_role(permissions_ids):
     if not Role.objects.exists():
-        role_obj = Role.objects.create(name='admin_001')
+        role_obj = Role.objects.create(name='超级管理员')
         for permission_id in permissions_ids:
             RolePermission.objects.create(role_id=role_obj.id, permission_id=permission_id, has_permission=True,
                                           has_read_permission=True, has_delete_permission=True, has_add_permission=True,
@@ -293,8 +293,8 @@ def create_super_user():
     if not User.objects.exists():
         permissions_ids = create_permissions()
         role_obj = create_role(permissions_ids)
-        user_obj = User.objects.create_superuser(role_id=role_obj.id, username='admin_001', password='admin_001',
-                                                 email='admin_001@qq.com')
+        user_obj = User.objects.create_superuser(role_id=role_obj.id, username='admin', password='admin',
+                                                 email='admin@qq.com')
         Permission.objects.update(create_by=user_obj.id, update_by=user_obj.id)
         Role.objects.update(create_by=user_obj.id, update_by=user_obj.id)
         User.objects.update(create_by=user_obj.id, update_by=user_obj.id)
