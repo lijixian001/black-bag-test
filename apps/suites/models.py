@@ -23,7 +23,7 @@ class Suite(BaseModel):
     auto_type = models.IntegerField(verbose_name='脚本用例类型', default=AutoType.API, choices=AutoType.choices)
     name = models.CharField(verbose_name='计划名称', max_length=50)
     desc = models.CharField(verbose_name='计划描述', max_length=200)
-    rerun_times = models.IntegerField(verbose_name='批跑用例失败重试次数', default=0)
+    rerun_times = models.IntegerField(verbose_name='脚本用例失败重试次数', default=0)
     web_executor = models.ForeignKey('envs.EnvWebExecutor', verbose_name='所属web执行器节点', on_delete=models.DO_NOTHING,
                                      null=True, blank=True, default=None)
     app_executor = models.ForeignKey('envs.EnvAppExecutor', verbose_name='所属app执行器节点', on_delete=models.DO_NOTHING,
