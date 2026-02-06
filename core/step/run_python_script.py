@@ -5,10 +5,13 @@ import core.system_function.faker as sys_function
 
 
 def exec_and_return(manager_obj, script_code, case, formatter_log, case_params, sys_function):
+    from core.run_case import run_one_case
     if script_code:
         python_func_objs, script_code = parse_user_function(script_code)
         session = manager_obj.session_manager
         selenium = manager_obj.driver_manager
+        # 替换引用用例函数
+        script_code = replace_run_one_case(script_code, manager_obj.env_id, manager_obj.user_id)
         if parse_user_function(script_code):
             for python_func_obj in python_func_objs:
                 case_log = case.logs[-1]['logs']
@@ -40,4 +43,30 @@ def parse_user_function(python_script, pattern = r"user_function\.(\w+)\("):
         for func in matches:
             python_func_obj.append(PythonScript.objects.all().get(name=func, is_delete=False))
     return python_func_obj, python_script
+
+
+def replace_run_one_case(python_script, env_id, user_id):
+    """
+    将文本中的 run_one_case(数字) 替换为 run_one_case(env_id, 数字, user_id, 0, 0)
+
+    Args:
+        python_script: 要替换的原始python代码
+        env_id: 环境ID（作为第一个参数）
+        user_id: 用户ID（作为第三个参数）
+
+    Returns:
+        替换后的文本
+    """
+    # 正则模式：匹配 run_one_case(数字)
+    pattern = r'run_one_case\s*\(\s*(\d+)\s*\)'
+
+    # 替换函数
+    def replacement(match):
+        # 提取原始数字
+        case_id = match.group(1)
+        # 构建新格式
+        return f'run_one_case({env_id}, {case_id}, {user_id}, 0, 0)'
+
+    # 执行替换
+    return re.sub(pattern, replacement, python_script)
 

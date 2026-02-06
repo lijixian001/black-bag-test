@@ -51,9 +51,10 @@ class SuiteFilterMethod:
 
 
 class SessionDriverManage:
-    def __init__(self, report_id, user_id, web_executor_id, app_executor_id):
+    def __init__(self, report_id, user_id, web_executor_id, app_executor_id, env_id):
         self.report_id = report_id
         self.user_id = user_id
+        self.env_id = env_id
         self.session_manager = {}
         self.common_headers = {}
         self.driver_manager = {}
@@ -291,7 +292,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
     for index, one_case_data in enumerate(case_data):
         run_start_time = time.time()
         # 管理不同微服务的接口Session和浏览器Driver对象
-        manager_obj = SessionDriverManage(report_id, user_id, web_executor_id, app_executor_id)
+        manager_obj = SessionDriverManage(report_id, user_id, web_executor_id, app_executor_id, env_id)
         # manager_obj.add_executor_ids(web_executor_id, app_executor_id)
 
         # 用例执行情况和日志记录
