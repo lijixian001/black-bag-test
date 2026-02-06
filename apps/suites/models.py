@@ -33,14 +33,13 @@ class Suite(BaseModel):
     dynamic_conditions = models.JSONField(verbose_name='动态模式筛选用例条件')
     auto_cases = models.ManyToManyField('tests.Case', help_text='关联自动化用例')
     func_cases = models.ManyToManyField('tests.FuncCase', help_text='关联功能用例')
-    start_end_time = models.JSONField(verbose_name='计划起止时间')
+    start_end_time = models.JSONField(verbose_name='计划起止时间', help_text='计划起止时间')
 
-
-class Meta:
-    ordering = ['-create_time']
-    db_table = 'tb_suite'
-    verbose_name = '计划表'
-    verbose_name_plural = verbose_name
+    class Meta:
+        ordering = ['-create_time']
+        db_table = 'tb_suite'
+        verbose_name = '计划表'
+        verbose_name_plural = verbose_name
 
 
 class CrontabTask(BaseModel):
