@@ -1,6 +1,7 @@
 from datetime import timedelta, timezone
 from utils.base import BaseSerializer
 from apps.reports.models import Report, LocustReport
+from apps.tests.serializers import FuncCaseSerializer
 
 from rest_framework import serializers
 
@@ -8,6 +9,9 @@ from rest_framework import serializers
 class ReportSerializer(BaseSerializer):
 
     suite_name = serializers.CharField(source='suite.name', read_only=True)
+    suite_type = serializers.IntegerField(source='suite.plant_type', read_only=True)
+    suite_model = serializers.IntegerField(source='suite.plant_model', read_only=True)
+    suite_func_cases = FuncCaseSerializer(source='suite.func_cases', many=True, read_only=True)
     env_name = serializers.CharField(source='env.name', read_only=True)
     success_percent = serializers.SerializerMethodField()
     error_percent = serializers.SerializerMethodField()
@@ -28,7 +32,6 @@ class ReportSerializer(BaseSerializer):
             s_data.append(s_time_data * 100)
             e_data.append(e_time_data * 100)
         return {'x_data': x_data, 's_data': s_data, 'f_data': f_data, 'e_data': e_data}
-
 
     def get_success_percent(self, obj):
         if obj.all_case_number:

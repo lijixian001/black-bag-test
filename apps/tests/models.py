@@ -170,6 +170,7 @@ class CaseRunLog(BaseModel):
         ERROR = 3, '错误'
 
     case = models.ForeignKey(Case, on_delete=models.CASCADE)
+    func_case = models.ForeignKey(FuncCase, on_delete=models.CASCADE, null=True)
     case_name = models.CharField(max_length=200, help_text='测试用例名称')
     env = models.ForeignKey('envs.Env',  on_delete=models.DO_NOTHING)
     report = models.ForeignKey('reports.Report', on_delete=models.DO_NOTHING, null=True)

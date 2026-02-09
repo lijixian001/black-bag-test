@@ -38,7 +38,7 @@ from celery import shared_task, group
 from celery.exceptions import MaxRetriesExceededError
 from functools import partial
 from apps.suites.models import Suite
-from apps.tests.models import Case, Tag, CaseRunLog
+from apps.tests.models import Case, Tag, CaseRunLog, FuncCase
 from apps.envs.models import Env, EnvGlobalParams
 from apps.reports.models import Report
 from core.common import loop_for_iterator, get_env_params_by_env_id
@@ -129,7 +129,7 @@ def get_cases_by_type(project_id, case_type):
     """
     通过用例类型获取用例ID集合
     """
-    return set(Case.objects.all().filter(is_delete=False, project=project_id,type=case_type).values_list('id', flat=True))
+    return set(Case.objects.all().filter(is_delete=False, project=project_id, type=case_type).values_list('id', flat=True))
 
 
 def get_cases_by_module(project_id, value):
@@ -138,6 +138,14 @@ def get_cases_by_module(project_id, value):
     """
     return set(Case.objects.all().filter(project=project_id,
                                          module__in=value, is_delete=False).values_list('id', flat=True))
+
+
+def get_func_cases_by_module(project_id, value):
+    """
+    通过用例所属模块获取用例ID集合
+    """
+    return set(FuncCase.objects.all().filter(project=project_id,
+                                             module__in=value, is_delete=False).values_list('id', flat=True))
 
 
 def get_cases_by_tag(project_id, value: list):
@@ -152,10 +160,27 @@ def get_cases_by_tag(project_id, value: list):
     return case_dat
 
 
+def get_func_cases_by_tag(project_id, value: list):
+    """
+    通过用例标签获取用例ID集合
+    """
+    case_dat = set()
+    for tag_value in value:
+        tmp_set = Tag.objects.all().get(
+            project=project_id, id=tag_value).funccase_set.all().filter(is_delete=False).values_list('id', flat=True)
+        case_dat = case_dat.union(tmp_set)
+    return case_dat
+
+
 GetCasesFilterMap = {
     SuiteFilterMethod.ByCaseType: get_cases_by_type,
     SuiteFilterMethod.ByModule: get_cases_by_module,
     SuiteFilterMethod.ByTag: get_cases_by_tag
+}
+
+GetFuncCasesFilterMap = {
+    SuiteFilterMethod.ByModule: get_func_cases_by_module,
+    SuiteFilterMethod.ByTag: get_func_cases_by_tag
 }
 
 
@@ -164,22 +189,65 @@ def get_suite_cases(suite_obj):
     获取套件下所有的用例ID
     """
     project_id = suite_obj.project
-    all_cases = GetCasesFilterMap.get(SuiteFilterMethod.ByCaseType)(project_id, suite_obj.type)
-    if suite_obj.conditions:
-        cases = set()
-        for index, suite_condition_obj in enumerate(suite_obj.conditions):
-            method, value = suite_condition_obj['method'], suite_condition_obj['value']
-            sub_cases = GetCasesFilterMap.get(method)(project_id, value)
-            if index == 0:
-                cases = cases.union(sub_cases)
-            else:
-                cases = cases.intersection(sub_cases) if suite_obj.conditions[index - 1][
-                                                             'andOr'] == 'And' else cases.union(sub_cases)
 
-        return list(all_cases.intersection(cases))
+    # 按脚本用例,动态模式收集用例
+    if suite_obj.plant_type == Suite.PlanType.AUTO and suite_obj.plant_model == Suite.PlanModel.Dynamic:
+        all_cases = GetCasesFilterMap.get(SuiteFilterMethod.ByCaseType)(project_id, suite_obj.auto_type)
+        if suite_obj.dynamic_conditions:
+            cases = set()
+            for index, suite_condition_obj in enumerate(suite_obj.dynamic_conditions):
+                method, value = suite_condition_obj['method'], suite_condition_obj['value']
+                sub_cases = GetCasesFilterMap.get(method)(project_id, value)
+                if index == 0:
+                    cases = cases.union(sub_cases)
+                else:
+                    cases = cases.intersection(sub_cases) if suite_obj.conditions[index - 1][
+                                                                 'andOr'] == 'And' else cases.union(sub_cases)
 
+            return list(all_cases.intersection(cases))
+
+        else:
+            return list(all_cases)
+
+    # 按脚本用例,静态模式收集用例
+    elif suite_obj.plant_type == Suite.PlanType.AUTO and suite_obj.plant_model == Suite.PlanModel.STATIC:
+        return suite_obj.auto_cases
+
+    # 按功能用例,动态模式收集用例
+    elif suite_obj.plant_type == Suite.PlanType.FUNCTION and suite_obj.plant_model == Suite.PlanModel.Dynamic:
+        all_cases = set()
+        if suite_obj.dynamic_conditions:
+            cases = set()
+            for index, suite_condition_obj in enumerate(suite_obj.dynamic_conditions):
+                method, value = suite_condition_obj['method'], suite_condition_obj['value']
+                sub_cases = GetFuncCasesFilterMap.get(method)(project_id, value)
+                if index == 0:
+                    cases = cases.union(sub_cases)
+                else:
+                    cases = cases.intersection(sub_cases) if suite_obj.conditions[index - 1][
+                                                                 'andOr'] == 'And' else cases.union(sub_cases)
+            all_func_cases = list(all_cases.intersection(cases))
+            return len(all_func_cases), all_func_cases
+
+        else:
+            return len(list(all_cases)), list(all_cases)
+
+    # 按功能用例,静态模式收集用例
     else:
-        return list(all_cases)
+        all_case_number = suite_obj.func_cases.count()
+        all_func_cases = suite_obj.func_cases.values_list('id', flat=True)
+        return all_case_number, all_func_cases
+
+
+def get_auto_cases_by_func_cases(func_cases):
+    """通过功能用例获取脚本用例集合"""
+    # 查询所有与这些功能用例关联的自动化用例
+    auto_cases = Case.objects.filter(
+        funccase__id__in=func_cases,
+        is_delete=False
+    ).distinct().values_list('id', flat=True)  # 使用 distinct() 去重
+
+    return list(auto_cases)
 
 
 def get_case_number(report_obj, **kwargs):
@@ -276,7 +344,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
 
 @shared_task(bind=True)
 def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id,
-                 report_id=0, rerun_times=0, is_async=False):
+                 report_id=0, rerun_times=0, func_case_id=0):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -302,7 +370,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         case_log_info = []
         case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
                                    time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
-                                   case_name=case_name)
+                                   func_case_id=func_case_id, case_name=case_name)
         save_test_log(run_start_time, case_logs_obj)
 
         # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
@@ -364,8 +432,10 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
         if report_id:
-            get_all_type_case_number(report_obj)
-            count_report_info(case, report_obj)
+            # 判断是否按功能用例收集脚本, 功能用例收集脚本不执行这里的按脚本用例收集标签和模块的信息
+            if not func_case_id:
+                get_all_type_case_number(report_obj)
+                count_report_info(case, report_obj)
             if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
                 try:
                     self.retry(countdown=3, max_retries=rerun_times)
@@ -540,14 +610,24 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
     env_obj = Env.objects.all().get(id=env_id)
     run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
     suite_obj = Suite.objects.all().get(id=suite_id)
-    cases = get_suite_cases(suite_obj)
-    all_case_num = get_all_case_num(cases)
-    report_obj = Report.objects.create(name=report_name, all_case_number=all_case_num, project=suite_obj.project,
-                                       create_by_id=user_id, update_by_id=user_id, env=env_obj,
-                                       suite=suite_obj,
-                                       detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
-                                               'module': {}, 'tag': {}})
-    run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count)
+    if suite_obj.plant_type == Suite.PlanType.AUTO:
+        cases = get_suite_cases(suite_obj)
+        all_case_num = get_all_case_num(cases)
+        report_obj = Report.objects.create(name=report_name, all_case_number=all_case_num, project=suite_obj.project,
+                                           create_by_id=user_id, update_by_id=user_id, env=env_obj,
+                                           suite=suite_obj,
+                                           detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
+                                                   'module': {}, 'tag': {}})
+        run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count)
+    else:
+        all_func_case_num, all_func_cases = get_suite_cases(suite_obj)
+        report_obj = Report.objects.create(name=report_name, all_case_number=all_func_case_num, project=suite_obj.project,
+                                           create_by_id=user_id, update_by_id=user_id, env=env_obj,
+                                           suite=suite_obj,
+                                           detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
+                                                   'module': {}, 'tag': {}})
+        run_many_func_case(env_id, user_id, report_obj, suite_obj, all_func_cases, is_async, count)
+
     run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
     if suite_obj.push_msg:
         end_run_push_msg(env_obj, report_obj)
@@ -575,12 +655,22 @@ def split_list_by_groups_itertools(lst, n):
 
 
 @shared_task
-def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, is_async):
+def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times):
     for case_id in cases:
         run_one_case.apply(kwargs={'env_id': env_id, 'case_id': case_id, 'user_id': user_id,
                                    'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
-                                   'report_id': report_id, 'rerun_times': rerun_times,
-                                   'is_async': is_async})
+                                   'report_id': report_id, 'rerun_times': rerun_times, 'func_case_id': 0})
+
+
+@shared_task
+def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times):
+    for func_case_id in cases:
+        auto_cases = list(FuncCase.objects.all().get(id=func_case_id).case.values_list('id', flat=True))
+        for auto_case_id in auto_cases:
+            run_one_case.apply(kwargs={'env_id': env_id, 'case_id': auto_case_id, 'user_id': user_id,
+                                       'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
+                                       'report_id': report_id, 'rerun_times': rerun_times,
+                                       'func_case_id': func_case_id})
 
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count):
@@ -592,11 +682,28 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count
         all_group_cases = split_list_by_groups_itertools(cases, count)
         task_set = [group_run.s(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
                                 app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
-                                rerun_times=rerun_times, is_async=True) for group_cases in all_group_cases]
+                                rerun_times=rerun_times,
+                                ) for group_cases in all_group_cases]
         group(task_set).apply_async()
 
     else:
-        group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, is_async)
+        group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times)
+
+
+def run_many_func_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count):
+    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
+    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
+    rerun_times = suite_obj.rerun_times
+    report_id = report_obj.id
+    if is_async:
+        all_group_cases = split_list_by_groups_itertools(cases, count)
+        task_set = [func_group_run.s(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
+                                     app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
+                                     rerun_times=rerun_times) for group_cases in all_group_cases]
+        group(task_set).apply_async()
+
+    else:
+        func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times)
 
 
 def end_run_push_msg(env_obj, report_obj):

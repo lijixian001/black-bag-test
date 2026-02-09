@@ -122,6 +122,8 @@ class CaseSerializer(BaseSerializer):
 class FuncCaseSerializer(BaseSerializer):
     step_table = serializers.JSONField(required=False)
     tag_name = TagNameSerializer(many=True, read_only=True, source='tag')
+    module_name = serializers.CharField(source='module.name', read_only=True)
+    plant_name = serializers.CharField(source='module.plant.name', read_only=True)
     can_autoed_name = serializers.CharField(source='get_can_autoed_display', read_only=True)
     auto_status_name = serializers.CharField(source='get_auto_status_display', read_only=True)
     setup_condition = serializers.CharField(required=False, allow_blank=True, allow_null=True)

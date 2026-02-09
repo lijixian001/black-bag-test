@@ -15,12 +15,12 @@ CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
 
 
-CELERY_BROKER_URL = 'redis://192.168.2.204:6379/0'
-CELERY_RESULT_BACKEND = 'redis://192.168.2.204:6379/1'
+CELERY_BROKER_URL = 'redis://127.0.0.1:6379/0'
+CELERY_RESULT_BACKEND = 'redis://127.0.0.1:6379/1'
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'black_bag_test.db'
+        'NAME': BASE_DIR / 'release3.db'
     }
 }

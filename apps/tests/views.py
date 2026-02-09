@@ -238,6 +238,50 @@ class CaseRunLogsViewSet(BaseModelViewSet):
     filterset_class = CaseRunLogsFilter
 
 
+@api_view(['GET'])
+def get_logs_by_report(request: Request):
+    """
+     通过功能用例ID获取分组
+    """
+    page = int(request.query_params.get('page'))
+    size = int(request.query_params.get('size'))
+    report_id = request.query_params.get('report')
+
+    case_ids = list(set(CaseRunLog.objects.all().filter(report_id=report_id).values_list('func_case_id', flat=True)))
+
+    start = (page - 1) * size
+
+    if start + size < len(case_ids):
+        func_data = case_ids[start: start + size]
+    else:
+        func_data = case_ids[start:]
+
+    func_cases_obj = FuncCase.objects.filter(id__in=func_data)
+    func_cases_data = FuncCaseSerializer(func_cases_obj, many=True).data
+
+    for func_case_data in func_cases_data:
+        func_case_data['log_detail'] = CaseRunLog.objects.all().filter(report_id=report_id,
+                                                                       func_case_id=func_case_data['id']).values()
+        func_case_data['func_result'] = '成功'
+        func_case_data['auto_s'] = 0
+        func_case_data['auto_f'] = 0
+        func_case_data['auto_e'] = 0
+        for auto_case_log in func_case_data['log_detail']:
+            if auto_case_log['result'] == CaseRunLog.CaseResult.SUCCESS:
+                func_case_data['auto_s'] = func_case_data['auto_s'] + 1
+            elif auto_case_log['result'] == CaseRunLog.CaseResult.FAIL:
+                func_case_data['auto_f'] = func_case_data['auto_f'] + 1
+                func_case_data['func_result'] = '失败'
+            else:
+                func_case_data['auto_e'] = func_case_data['auto_e'] + 1
+                func_case_data['func_result'] = '失败'
+    data = {
+        'count': len(case_ids),
+        'results': func_cases_data
+    }
+    return Response(data=data, status=200)
+
+
 def get_plant_api_action_keys(project_id):
     plants = Plant.objects.all().filter(project=project_id, is_delete=False).values()
     for plant in plants:
@@ -316,7 +360,7 @@ def case_run(request: Request):
 
 @api_view(['POST'])
 def locust_run(request: Request):
-    start_time= time.strftime("%Y-%m-%d %H:%M:%S")
+    start_time = time.strftime("%Y-%m-%d %H:%M:%S")
     env_id = request.data.get('env_id')
     case_id = request.data.get('case_id')
     project_id = request.data.get('project_id')
@@ -336,6 +380,7 @@ def locust_run(request: Request):
     # run_locust_standalone(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users, report.id)
     # run_locust_standalone.delay(case_id, env_id, request.user.id, durations, users_per_second, concurrent_users)
     return Response(data={'report_id': report.id}, status=200)
+
 
 def run_locust_standalone(case_id, env_id, user_id, run_times, rate, user_num, report_id):
     case = Case.objects.all().get(id=case_id)
