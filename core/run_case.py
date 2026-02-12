@@ -91,9 +91,9 @@ class StepType:
 
 
 class ControlType:
-    IF = '1'     # IF 条件控制器
-    FOR = '2'     # 循环控制器
-    WHILE = '3'   # While 条件控制器
+    IF = '1'  # IF 条件控制器
+    FOR = '2'  # 循环控制器
+    WHILE = '3'  # While 条件控制器
     TRANSACTION = '4'  # 事务控制器
     SLEEP = '5'  # 等待时间控制器
 
@@ -129,7 +129,8 @@ def get_cases_by_type(project_id, case_type):
     """
     通过用例类型获取用例ID集合
     """
-    return set(Case.objects.all().filter(is_delete=False, project=project_id, type=case_type).values_list('id', flat=True))
+    return set(
+        Case.objects.all().filter(is_delete=False, project=project_id, type=case_type).values_list('id', flat=True))
 
 
 def get_cases_by_module(project_id, value):
@@ -226,7 +227,7 @@ def get_suite_cases(suite_obj):
                 else:
                     cases = cases.intersection(sub_cases) if suite_obj.conditions[index - 1][
                                                                  'andOr'] == 'And' else cases.union(sub_cases)
-            all_func_cases = list(all_cases.intersection(cases))
+            all_func_cases = list(cases)
             return len(all_func_cases), all_func_cases
 
         else:
@@ -258,13 +259,15 @@ def get_case_number(report_obj, **kwargs):
 def get_module_case_number(report_obj, module_id, **kwargs):
     # CaseRunLog.objects.filter(report=report_obj,
     #                           case__module=module_id, **kwargs).values_list('case', 'case_name').distinct().count()
-    return CaseRunLog.objects.filter(report=report_obj, case__module=module_id, **kwargs).values_list('case_id', 'case_name').distinct().count()
+    return CaseRunLog.objects.filter(report=report_obj, case__module=module_id, **kwargs).values_list('case_id',
+                                                                                                      'case_name').distinct().count()
 
 
 def get_tag_case_number(report_obj, tag_id, **kwargs):
     # CaseRunLog.objects.filter(report=report_obj,
     #                           case__tag=tag_id, **kwargs).values_list('case', 'case_name').distinct().count()
-    return CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id, **kwargs).values_list('case_id', 'case_name').distinct().count()
+    return CaseRunLog.objects.filter(report=report_obj, case__tag=tag_id, **kwargs).values_list('case_id',
+                                                                                                'case_name').distinct().count()
 
 
 step_type_map = {
@@ -441,6 +444,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
                     self.retry(countdown=3, max_retries=rerun_times)
                 except MaxRetriesExceededError:
                     continue
+        return case_logs_obj.result
 
 
 def get_run_step_data(case):
@@ -621,7 +625,8 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
         run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count)
     else:
         all_func_case_num, all_func_cases = get_suite_cases(suite_obj)
-        report_obj = Report.objects.create(name=report_name, all_case_number=all_func_case_num, project=suite_obj.project,
+        report_obj = Report.objects.create(name=report_name, all_case_number=all_func_case_num,
+                                           project=suite_obj.project,
                                            create_by_id=user_id, update_by_id=user_id, env=env_obj,
                                            suite=suite_obj,
                                            detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
@@ -664,13 +669,66 @@ def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_i
 
 @shared_task
 def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times):
+    report_obj = Report.objects.get(id=report_id)
     for func_case_id in cases:
-        auto_cases = list(FuncCase.objects.all().get(id=func_case_id).case.values_list('id', flat=True))
+        func_case_obj = FuncCase.objects.all().get(id=func_case_id)
+        auto_cases = list(func_case_obj.case.values_list('id', flat=True))
+        results = []
         for auto_case_id in auto_cases:
-            run_one_case.apply(kwargs={'env_id': env_id, 'case_id': auto_case_id, 'user_id': user_id,
-                                       'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
-                                       'report_id': report_id, 'rerun_times': rerun_times,
-                                       'func_case_id': func_case_id})
+            result = run_one_case.apply(kwargs={'env_id': env_id, 'case_id': auto_case_id, 'user_id': user_id,
+                                                'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
+                                                'report_id': report_id, 'rerun_times': rerun_times,
+                                                'func_case_id': func_case_id})
+            results.append(result.result)
+
+        # 统计模块信息
+        case_plant_name = func_case_obj.module.plant.name
+        case_module_name = func_case_obj.module.name
+        module_id = func_case_obj.module.id
+        plant_module = case_plant_name + '_' + case_module_name
+        module_filter_obj = {'text': plant_module, 'value': module_id}
+        plant_filter_obj = {'text': case_plant_name, 'value': func_case_obj.module.plant.id}
+        if module_filter_obj not in report_obj.detail['module_filter']:
+            report_obj.detail['module_filter'].append(module_filter_obj)
+
+        if plant_filter_obj not in report_obj.detail['plant_filter']:
+            report_obj.detail['plant_filter'].append(plant_filter_obj)
+
+        report_obj.detail['module'].setdefault(module_id, {})
+        report_obj.detail['module'][module_id].setdefault('all_case_number', 0)
+        report_obj.detail['module'][module_id].setdefault('success_number', 0)
+        report_obj.detail['module'][module_id].setdefault('fail_number', 0)
+        report_obj.detail['module'][module_id].setdefault('error_number', 0)
+        report_obj.detail['module'][module_id]['plant_name'] = case_plant_name
+        report_obj.detail['module'][module_id]['module_name'] = case_module_name
+        report_obj.detail['module'][module_id]['all_case_number'] += 1
+
+        # 统计标签信息
+        case_tags = func_case_obj.tag.all()
+        for tag_obj in case_tags:
+            tag_filter_obj = {'text': tag_obj.name, 'value': tag_obj.id}
+            if tag_filter_obj not in report_obj.detail['tag_filter']:
+                report_obj.detail['tag_filter'].append(tag_filter_obj)
+
+            report_obj.detail['tag'].setdefault(tag_obj.id, {})
+            report_obj.detail['tag'][tag_obj.id].setdefault('all_case_number', 0)
+            report_obj.detail['tag'][tag_obj.id].setdefault('success_number', 0)
+            report_obj.detail['tag'][tag_obj.id].setdefault('fail_number', 0)
+            report_obj.detail['tag'][tag_obj.id].setdefault('error_number', 0)
+            report_obj.detail['tag'][tag_obj.id]['name'] = tag_obj.name
+            report_obj.detail['tag'][tag_obj.id]['all_case_number'] += 1
+
+        # 如果测试结果全为1,代表 该功能用例对应的脚本用例全部执行成功
+        if set(results) == {1}:
+            report_obj.success_case_number += 1
+            report_obj.detail['tag'][tag_obj.id]['success_number'] += 1
+            report_obj.detail['module'][module_id]['success_number'] += 1
+        else:
+            report_obj.fail_case_number += 1
+            report_obj.detail['tag'][tag_obj.id]['fail_number'] += 1
+            report_obj.detail['module'][module_id]['fail_number'] += 1
+
+        report_obj.save()
 
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count):
@@ -712,7 +770,7 @@ def end_run_push_msg(env_obj, report_obj):
     if project_obj.msg_push_type == Project.MsgPushType.DingDing:
         send_dingtalk_message(webhook_url=project_obj.url,
                               report_url=f'http://192.168.2.35:18080/#/report/listView?id={report_obj.id}',
-                              case_rate=report_obj.success_case_number/report_obj.all_case_number,
+                              case_rate=report_obj.success_case_number / report_obj.all_case_number,
                               case_all=report_obj.all_case_number, case_pass=report_obj.success_case_number,
                               case_fail=report_obj.fail_case_number + report_obj.error_case_number,
                               case_skip=0, report_title=report_obj.name)
@@ -720,4 +778,3 @@ def end_run_push_msg(env_obj, report_obj):
         pass
     else:
         pass
-
