@@ -245,19 +245,33 @@ def get_logs_by_report(request: Request):
     """
     page = int(request.query_params.get('page'))
     size = int(request.query_params.get('size'))
+    result = request.query_params.get('result')
+    result = int(result) if result else None
+    tag = request.query_params.get('tag')
+    tag = tag.split(',') if tag else []
+    plant = request.query_params.get('plant')
+    plant = plant.split(',') if plant else []
+    module = request.query_params.get('module')
+    module = module.split(',') if module else []
     report_id = request.query_params.get('report')
 
     case_ids = list(set(CaseRunLog.objects.all().filter(report_id=report_id).values_list('func_case_id', flat=True)))
 
     start = (page - 1) * size
+    func_cases_obj = FuncCase.objects.filter(id__in=case_ids)
+    if tag:
+        func_cases_obj = func_cases_obj.filter(tag__in=tag)
+    if plant:
+        func_cases_obj = func_cases_obj.filter(module__plant__in=plant)
+    if module:
+        func_cases_obj = func_cases_obj.filter(module__in=plant)
 
-    if start + size < len(case_ids):
-        func_data = case_ids[start: start + size]
-    else:
-        func_data = case_ids[start:]
-
-    func_cases_obj = FuncCase.objects.filter(id__in=func_data)
     func_cases_data = FuncCaseSerializer(func_cases_obj, many=True).data
+
+    if start + size < len(func_cases_data):
+        func_cases_data = func_cases_data[start: start + size]
+    else:
+        func_cases_data = func_cases_data[start:]
 
     for func_case_data in func_cases_data:
         func_case_data['log_detail'] = CaseRunLog.objects.all().filter(report_id=report_id,
@@ -276,7 +290,7 @@ def get_logs_by_report(request: Request):
                 func_case_data['auto_e'] = func_case_data['auto_e'] + 1
                 func_case_data['func_result'] = '失败'
     data = {
-        'count': len(case_ids),
+        'count': len(func_cases_data),
         'results': func_cases_data
     }
     return Response(data=data, status=200)
