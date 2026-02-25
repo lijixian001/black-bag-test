@@ -1,12 +1,15 @@
 from datetime import timezone, timedelta
 from rest_framework import serializers
 from django.db.models import Count
+from django.db.models import Exists, OuterRef, Q
 from .models import Project, ProjectAppeal
 from utils.base import BaseSerializer
 from apps.users.models import User
 from apps.interfaces.models import Api
-from apps.tests.models import Case
+from apps.tests.models import Case, FuncCase, CaseSteps
 from apps.reports.models import Report
+from core.run_case import StepType
+
 type_list = [Case.FunctionCaseType.API, Case.FunctionCaseType.WEB_UI, Case.FunctionCaseType.APP_UI]
 
 
@@ -81,7 +84,15 @@ class ProjectSerializer(BaseSerializer):
             tag_names.append(case_obj['tag__name'])
             tag_count.append(case_obj['count'])
 
-        return {'tag_names': tag_names, 'tag_count': tag_count}
+        result = FuncCase.objects.all().filter(
+            project=obj, is_delete=False).order_by().values('tag', 'tag__name').annotate(count=Count('tag'))
+        f_tag_names = []
+        f_tag_count = []
+        for case_obj in result:
+            f_tag_names.append(case_obj['tag__name'])
+            f_tag_count.append(case_obj['count'])
+
+        return {'tag_names': tag_names, 'tag_count': tag_count, 'f_tag_names': f_tag_names, 'f_tag_count': f_tag_count}
 
     # def get_module_detail(self, obj):
     #     result = Case.objects.all().filter(project=obj, is_delete=False, is_data_factory=False
@@ -119,32 +130,57 @@ class ProjectSerializer(BaseSerializer):
         api_count = obj.case_set.filter(type=Case.FunctionCaseType.API, is_delete=False).count()
         web_count = obj.case_set.filter(type=Case.FunctionCaseType.WEB_UI, is_delete=False).count()
         app_count = obj.case_set.filter(type=Case.FunctionCaseType.APP_UI, is_delete=False).count()
-        f_num = obj.case_set.filter(is_delete=False, type__in=type_list).count()
-        p_num = obj.case_set.filter(is_delete=False, type=Case.FunctionCaseType.Performer).count()
+        data_count = obj.case_set.filter(type=Case.FunctionCaseType.CREATE_DATA, is_delete=False).count()
+        perfmon_count = obj.case_set.filter(type=Case.FunctionCaseType.Performer, is_delete=False).count()
+        f_num = obj.funccase_set.filter(is_delete=False).count()
+        autoed_case_count = obj.funccase_set.filter(is_delete=False, auto_status=1).count()
+        no_autoed_case_count = f_num - autoed_case_count
+        a_num = obj.case_set.filter(is_delete=False).count()
         return {
-            'count': [f_num, p_num, api_count, web_count, app_count],
-            'name': ['功能用例数', '性能用例数', 'API用例数', 'WEB UI用例数', 'APP UI用例数'],
+            'count': [f_num, a_num, api_count, web_count, app_count, data_count, perfmon_count],
+            'name': ['功能用例数', '脚本用例数', '接口用例数', 'WEB用例数', 'APP用例数', '造数用例数', '性能用例数'],
             'case_type': [
-                {'value': api_count, 'name': 'API'},
-                {'value': web_count, 'name': 'WEB UI'},
-                {'value': app_count, 'name': 'APP UI'},
+                {'value': api_count, 'name': '接口用例数'},
+                {'value': web_count, 'name': 'WEB用例数'},
+                {'value': app_count, 'name': 'APP用例数'},
+                {'value': data_count, 'name': '造数用例数'},
+                {'value': perfmon_count, 'name': '性能用例数'},
+            ],
+            'func_case_autoed_persent': [
+                {'value': autoed_case_count, 'name': '已覆盖'},
+                {'value': no_autoed_case_count, 'name': '未覆盖'}
             ],
             'test_case_type': [
-                {'value': f_num, 'name': '功能测试用例'},
-                {'value': p_num, 'name': '性能测试用例'},
+                {'value': f_num, 'name': '功能用例'},
+                {'value': a_num, 'name': '脚本用例'},
             ]
         }
 
     def get_api_info(self, obj):
-        api_count = Api.objects.all().filter(module__project=obj, is_delete=False).count()
-        get_count = Api.objects.all().filter(module__project=obj, is_delete=False, method='GET').count()
-        post_count = Api.objects.all().filter(module__project=obj, is_delete=False, method='POST').count()
-        put_count = Api.objects.all().filter(module__project=obj, is_delete=False, method='PUT').count()
-        delete_count = Api.objects.all().filter(module__project=obj, is_delete=False, method='DELETE').count()
-        head_count = Api.objects.all().filter(module__project=obj, is_delete=False, method='HEAD').count()
-        options_count = Api.objects.all().filter(module__project=obj, is_delete=False, method='OPTIONS').count()
-        patch_count = Api.objects.all().filter(module__project=obj, is_delete=False, method='PATCH').count()
-        service_stats = Api.objects.filter(is_delete=False, service__project=obj).values('service__name').annotate(
+        api_query_set = Api.objects.all()
+
+        # 创建子查询：检查API是否关联用例
+        case_subquery = CaseSteps.objects.filter(
+            is_delete=False,
+            step__keyword=OuterRef('id'),  # 注意这里修改为双下划线访问关联字段
+            step__is_delete=False
+        ).filter(
+            Q(step__type=StepType.Request) |
+            Q(step__type=StepType.ComStep, step__com_step_type=StepType.Request)
+        )
+
+        autoed_api_count = api_query_set.annotate(is_autoed=Exists(case_subquery)).filter(is_autoed=True).count()
+        no_autoed_api_count = api_query_set.annotate(is_autoed=Exists(case_subquery)).filter(is_autoed=False).count()
+
+        api_count = api_query_set.filter(module__project=obj, is_delete=False).count()
+        get_count = api_query_set.filter(module__project=obj, is_delete=False, method='GET').count()
+        post_count = api_query_set.filter(module__project=obj, is_delete=False, method='POST').count()
+        put_count = api_query_set.filter(module__project=obj, is_delete=False, method='PUT').count()
+        delete_count = api_query_set.filter(module__project=obj, is_delete=False, method='DELETE').count()
+        head_count = api_query_set.filter(module__project=obj, is_delete=False, method='HEAD').count()
+        options_count = api_query_set.filter(module__project=obj, is_delete=False, method='OPTIONS').count()
+        patch_count = api_query_set.filter(module__project=obj, is_delete=False, method='PATCH').count()
+        service_stats = api_query_set.filter(is_delete=False, service__project=obj).values('service__name').annotate(
             api_count=Count('id')
         ).order_by('-api_count')
 
@@ -164,6 +200,10 @@ class ProjectSerializer(BaseSerializer):
                 {'value': options_count, 'name': 'OPTIONS'},
                 {'value': patch_count, 'name': 'PATCH'},
 
+            ],
+            'api_coverage_type':  [
+                {'value': autoed_api_count, 'name': '已覆盖'},
+                {'value': no_autoed_api_count, 'name': '未覆盖'}
             ],
             'services': services,
             'service_count': counts
