@@ -246,7 +246,7 @@ def get_logs_by_report(request: Request):
     page = int(request.query_params.get('page'))
     size = int(request.query_params.get('size'))
     result = request.query_params.get('result')
-    result = int(result) if result else None
+    result = result.split(',') if result else []
     tag = request.query_params.get('tag')
     tag = tag.split(',') if tag else []
     plant = request.query_params.get('plant')
@@ -268,31 +268,75 @@ def get_logs_by_report(request: Request):
 
     func_cases_data = FuncCaseSerializer(func_cases_obj, many=True).data
 
-    if start + size < len(func_cases_data):
-        func_cases_data = func_cases_data[start: start + size]
-    else:
-        func_cases_data = func_cases_data[start:]
+    # 通过功能用例执行结果过滤
+    if len(result) == 1:
+        tmp_func_cases_data = []
+        for func_case_data in func_cases_data:
+            func_case_data['log_detail'] = CaseRunLog.objects.all().filter(report_id=report_id,
+                                                                           func_case_id=func_case_data['id']).values()
+            func_case_data['func_result'] = 1
+            func_case_data['func_result_text'] = '成功'
+            func_case_data['auto_s'] = 0
+            func_case_data['auto_f'] = 0
+            func_case_data['auto_e'] = 0
+            for auto_case_log in func_case_data['log_detail']:
+                if auto_case_log['result'] == CaseRunLog.CaseResult.SUCCESS:
+                    func_case_data['auto_s'] = func_case_data['auto_s'] + 1
+                elif auto_case_log['result'] == CaseRunLog.CaseResult.FAIL:
+                    func_case_data['auto_f'] = func_case_data['auto_f'] + 1
+                    func_case_data['func_result'] = 2
+                    func_case_data['func_result_text'] = '失败'
+                else:
+                    func_case_data['auto_e'] = func_case_data['auto_e'] + 1
+                    func_case_data['func_result'] = 2
+                    func_case_data['func_result_text'] = '失败'
 
-    for func_case_data in func_cases_data:
-        func_case_data['log_detail'] = CaseRunLog.objects.all().filter(report_id=report_id,
-                                                                       func_case_id=func_case_data['id']).values()
-        func_case_data['func_result'] = '成功'
-        func_case_data['auto_s'] = 0
-        func_case_data['auto_f'] = 0
-        func_case_data['auto_e'] = 0
-        for auto_case_log in func_case_data['log_detail']:
-            if auto_case_log['result'] == CaseRunLog.CaseResult.SUCCESS:
-                func_case_data['auto_s'] = func_case_data['auto_s'] + 1
-            elif auto_case_log['result'] == CaseRunLog.CaseResult.FAIL:
-                func_case_data['auto_f'] = func_case_data['auto_f'] + 1
-                func_case_data['func_result'] = '失败'
-            else:
-                func_case_data['auto_e'] = func_case_data['auto_e'] + 1
-                func_case_data['func_result'] = '失败'
-    data = {
-        'count': len(func_cases_data),
-        'results': func_cases_data
-    }
+            if func_case_data['func_result'] == int(result[0]):
+                tmp_func_cases_data.append(func_case_data)
+
+
+        if start + size < len(tmp_func_cases_data):
+            tmp_func_cases_data = tmp_func_cases_data[start: start + size]
+        else:
+            tmp_func_cases_data = tmp_func_cases_data[start:]
+
+        data = {
+            'count': len(tmp_func_cases_data),
+            'results': tmp_func_cases_data
+        }
+
+    else:
+
+        if start + size < len(func_cases_data):
+            func_cases_data = func_cases_data[start: start + size]
+        else:
+            func_cases_data = func_cases_data[start:]
+
+        for func_case_data in func_cases_data:
+            func_case_data['log_detail'] = CaseRunLog.objects.all().filter(report_id=report_id,
+                                                                           func_case_id=func_case_data['id']).values()
+            func_case_data['func_result'] = 1
+            func_case_data['func_result_text'] = '成功'
+            func_case_data['auto_s'] = 0
+            func_case_data['auto_f'] = 0
+            func_case_data['auto_e'] = 0
+            for auto_case_log in func_case_data['log_detail']:
+                if auto_case_log['result'] == CaseRunLog.CaseResult.SUCCESS:
+                    func_case_data['auto_s'] = func_case_data['auto_s'] + 1
+                elif auto_case_log['result'] == CaseRunLog.CaseResult.FAIL:
+                    func_case_data['auto_f'] = func_case_data['auto_f'] + 1
+                    func_case_data['func_result'] = 2
+                    func_case_data['func_result_text'] = '失败'
+                else:
+                    func_case_data['auto_e'] = func_case_data['auto_e'] + 1
+                    func_case_data['func_result'] = 2
+                    func_case_data['func_result_text'] = '失败'
+
+
+        data = {
+            'count': len(func_cases_data),
+            'results': func_cases_data
+        }
     return Response(data=data, status=200)
 
 
