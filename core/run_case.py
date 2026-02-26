@@ -347,7 +347,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
 
 @shared_task(bind=True)
 def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id,
-                 report_id=0, rerun_times=0, func_case_id=0):
+                 report_id=0, rerun_times=0, func_case_id=None):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
