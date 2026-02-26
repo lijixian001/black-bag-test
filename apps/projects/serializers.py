@@ -20,8 +20,8 @@ class ProjectSerializer(BaseSerializer):
     env_number = serializers.SerializerMethodField()
     service_number = serializers.SerializerMethodField()
     plant_number = serializers.SerializerMethodField()
-    module_number = serializers.SerializerMethodField()
-    page_number = serializers.SerializerMethodField()
+    db_number = serializers.SerializerMethodField()
+    file_number = serializers.SerializerMethodField()
     element_number = serializers.SerializerMethodField()
     api_info = serializers.SerializerMethodField()
     step_number = serializers.SerializerMethodField()
@@ -241,11 +241,11 @@ class ProjectSerializer(BaseSerializer):
     def get_element_number(self, obj):
         return obj.element_set.filter(is_delete=False).count()
 
-    def get_page_number(self, obj):
-        return obj.page_set.filter(is_delete=False).count()
+    def get_file_number(self, obj):
+        return obj.file_set.filter(is_delete=False).count()
 
-    def get_module_number(self, obj):
-        return obj.module_set.filter(is_delete=False).count()
+    def get_db_number(self, obj):
+        return obj.db_set.filter(is_delete=False).count()
 
     def get_plant_number(self, obj):
         return obj.plant_set.filter(is_delete=False).count()
