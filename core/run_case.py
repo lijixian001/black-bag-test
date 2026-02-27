@@ -664,7 +664,7 @@ def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_i
     for case_id in cases:
         run_one_case.apply(kwargs={'env_id': env_id, 'case_id': case_id, 'user_id': user_id,
                                    'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
-                                   'report_id': report_id, 'rerun_times': rerun_times, 'func_case_id': 0})
+                                   'report_id': report_id, 'rerun_times': rerun_times, 'func_case_id': None})
 
 
 @shared_task
