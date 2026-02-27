@@ -212,7 +212,7 @@ def get_suite_cases(suite_obj):
 
     # 按脚本用例,静态模式收集用例
     elif suite_obj.plant_type == Suite.PlanType.AUTO and suite_obj.plant_model == Suite.PlanModel.STATIC:
-        return suite_obj.auto_cases
+        return suite_obj.auto_cases.values_list('id', flat=True)
 
     # 按功能用例,动态模式收集用例
     elif suite_obj.plant_type == Suite.PlanType.FUNCTION and suite_obj.plant_model == Suite.PlanModel.Dynamic:
