@@ -356,6 +356,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
     report_id: 单个用例执行不会生成report_id=0
     """
     case = Case.objects.all().get(id=case_id)
+    results = []
     if case.data and 'value' in case.data and case.data['value']:
         case_data = case.data['value']
     else:
@@ -444,7 +445,8 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
                     self.retry(countdown=3, max_retries=rerun_times)
                 except MaxRetriesExceededError:
                     continue
-        return case_logs_obj.result
+        results.append(case_logs_obj.result)
+    return results
 
 
 def get_run_step_data(case):
@@ -679,7 +681,7 @@ def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_execu
                                                 'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
                                                 'report_id': report_id, 'rerun_times': rerun_times,
                                                 'func_case_id': func_case_id})
-            results.append(result.result)
+            results = results + result.result
 
         # 统计模块信息
         case_plant_name = func_case_obj.module.plant.name
