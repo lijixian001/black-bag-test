@@ -90,7 +90,7 @@ BlackBagTest 是一款现代化的开源 Web 应用测试平台，专为测试�
 ##### 数据驱动测试
 ![输入图片说明](images/case_data_test.png)
 
-#### [快速开始] (https://gitee.com/zengqicheng/black-bag-test/wikis/1.%20%E5%88%9B%E5%BB%BA%E9%A1%B9%E7%9B%AE)
+#### [快速开始] (https://gitee.com/zengqicheng/black-bag-test/wikis/pages?sort_id=17217230&doc_id=6511433)
 
 
 #### 后期规划 release_3.0.0
