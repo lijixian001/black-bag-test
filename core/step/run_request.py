@@ -56,6 +56,7 @@ class ApiModel:
 
         # 处理域名和请求地址
         self.url = replace_request_data(url)
+        self.url = replace_all_func_value(faker_function_map, self.url)
         self.host = host
         case_params.stepResponse[f'{step_id}']['apiHost'] = self.host
         # 处理请求地址
