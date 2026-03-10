@@ -483,7 +483,7 @@ def download_windows(request: Request):
         file_generator(),
         content_type='application/octet-stream'
     )
-    response['Content-Disposition'] = 'attachment; filename="locust.exe"'
+    response['Content-Disposition'] = 'attachment; filename="BlackBagTest.exe"'
     response['Content-Length'] = str(os.path.getsize(file_path))
 
     return response
@@ -506,7 +506,7 @@ def download_macos(request: Request):
         file_generator(),
         content_type='application/octet-stream'
     )
-    response['Content-Disposition'] = 'attachment; filename="locust.exe"'
+    response['Content-Disposition'] = 'attachment; filename="BlackBagTest.exe"'
     response['Content-Length'] = str(os.path.getsize(file_path))
 
     return response
@@ -529,7 +529,7 @@ def download_linux(request: Request):
         file_generator(),
         content_type='application/octet-stream'
     )
-    response['Content-Disposition'] = 'attachment; filename="locust.exe"'
+    response['Content-Disposition'] = 'attachment; filename="BlackBagTest.exe"'
     response['Content-Length'] = str(os.path.getsize(file_path))
 
     return response
