@@ -12,6 +12,7 @@ from utils.base import BasePageNumberPagination
 from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter, TagFilter, FuncCaseFilter
 from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps, FuncCase
 from apps.scripts.models import PythonScript
+from apps.projects.models import Project
 from apps.reports.models import LocustReport
 from apps.interfaces.models import Api
 from black_bag.settings import BASE_DIR
@@ -866,3 +867,18 @@ def build_tree(data, id_key='case_step_id', parent_key='parent_id', children_key
                 parent[children_key].append(node)
 
     return roots
+
+
+@api_view(['GET'])
+def get_locust_run_data(request: Request):
+    """
+    压测工具通过接口动态获取项目， 用户， 脚本， 环境
+    """
+    data = {}
+    project_query_set = Project.objects.all().filter(is_delete=False)
+    for project_obj in project_query_set:
+        data[project_obj.name] = {"users": [], "envs": [], "scripts": []}
+        data[project_obj.name]["users"] = project_obj.user.all().values('id', 'username')
+        data[project_obj.name]["envs"] = project_obj.env_set.all().values('id', 'name')
+        data[project_obj.name]["scripts"] = project_obj.case_set.all().filter(type=5).values('id', 'name')
+    return Response(data=data, status=200)
