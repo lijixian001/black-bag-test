@@ -18,7 +18,7 @@ from black_bag.settings import BASE_DIR
 from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
     CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer, RunCaseSerializer, FuncCaseSerializer
 from utils.base_view import BaseModelViewSet
-from apps.envs.models import Plant, Module, Headers, EnvService, EnvGlobalParams
+from apps.envs.models import Plant, Module, Headers, EnvService, EnvGlobalParams, EnvPlant, Service
 from core.run_case import run_one_case, StepType
 from core.com.check import CHECK_FUNC_MAP
 from core.com.enum_obj import StepType
@@ -28,7 +28,7 @@ from core.system_function.faker import faker_function_list, faker_function_doc, 
 from core.common import get_function_params
 from core.step_model import SeleniumStepType, AppiumStepType
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
-from utils.user_exception import EnvServiceNotExistException
+from utils.user_exception import EnvServiceNotExistException, EnvPlantNotExistException
 from celery import shared_task
 
 
@@ -812,21 +812,22 @@ def get_api_host(uri, env_id, service, plant, step_index, local_host='127.0.0.1'
     根据接口请求路径匹配对应的规则
     """
     if service:
-        env_service_obj = EnvService.objects.all().filter(env=env_id, service=service, plant=plant, is_delete=False)
-        if not env_service_obj.exists():
-            raise EnvServiceNotExistException(step_index + 1)
-        host_rules = env_service_obj[0].host_rules
-        for rules_index in range(len(host_rules) - 1, -1, -1):
-            method = host_rules[rules_index]['method']
-            rule = host_rules[rules_index]['rule']
-            host = host_rules[rules_index]['host']
-            if method == '任意匹配':
-                return host, host + uri
-            elif method == '前缀匹配' and uri.startswith(rule):
-                return host, host + uri
-            elif method == '精准匹配' and uri == rule:
-                return host, host + uri
-        return local_host, local_host + uri
+        server_obj = Service.objects.all().get(id=service)
+
+        # 接口请求域名跟随服务域名走
+        if server_obj.is_server_host:
+            env_service_query = EnvService.objects.all().filter(env=env_id, service=service, is_delete=False)
+            if not env_service_query.exists():
+                raise EnvServiceNotExistException()
+            host = env_service_query[0].host
+            return host, host + uri
+        # 接口请求域名跟随产品域名配置
+        else:
+            env_plant_query = EnvPlant.objects.all().filter(env=env_id, plant=plant, is_delete=False)
+            if not env_plant_query.exists():
+                raise EnvPlantNotExistException()
+            host = env_plant_query[0].host
+            return host, host + uri
     else:
         return None, None
 
