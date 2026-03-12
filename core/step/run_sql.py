@@ -1,15 +1,28 @@
-import json
+import simplejson as json
 import redis
 from functools import partial
-
 import pymysql
 import psycopg2
+
+from datetime import datetime, date
+from decimal import Decimal
 from psycopg2.extras import RealDictCursor
 from pymysql.cursors import DictCursor
 from apps.envs.models import EnvDb
 from core.common import replace_params_class_data, replace_all_func_value, formatter_log
 from core.system_function.faker import faker_function_map
 
+
+
+def json_default(obj):
+    if isinstance(obj, (datetime, date)):
+        return obj.isoformat()
+    if isinstance(obj, Decimal):
+        return float(obj)  # 或 str(obj)
+    if isinstance(obj, bytes):
+        return obj.decode('utf-8', errors='replace')
+    # 可以继续添加其他类型的处理
+    raise TypeError(f'Object of type {obj.__class__.__name__} is not JSON serializable')
 
 class SQLClient:
     def __init__(self, host: str, port: int, database: str, user: str, password: str):
@@ -81,21 +94,25 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     sql_script = replace_request_data(sql_script)
     sql_script = replace_all_func_value(faker_function_map, sql_script)
+    sql_result = {}
     if step_keyword == 'SelectFetchone':
         sql_client.run_sql_script(sql_script)
-        case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.fetchone(sql_script)
+        sql_result = sql_client.fetchone(sql_script)
     elif step_keyword == 'SelectFetchall':
         sql_client.run_sql_script(sql_script)
-        case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.fetchall(sql_script)
+        sql_result = sql_client.fetchall(sql_script)
     elif step_keyword == 'Update' or step_keyword == 'Delete' or step_keyword == 'Insert':
         sql_client.run_sql_script(sql_script)
     elif step_keyword == 'RedisGet':
-        case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.get(sql_script)
+        sql_result = sql_client.get(sql_script)
     elif step_keyword == 'RedisDelete':
-        case_params.stepResponse[f'{step_id}']['funcReturn'] = sql_client.delete(sql_script)
+        sql_result = sql_client.delete(sql_script)
     else:
         pass
-    result = json.dumps(case_params.stepResponse[f'{step_id}']['funcReturn'], indent=4, ensure_ascii=False)
+
+    result = json.dumps(sql_result, default=json_default, indent=4, ensure_ascii=False)
+    dict_result = json.loads(result)
+    case_params.stepResponse[f'{step_id}']['funcReturn'] = dict_result
     case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f'{step_keyword}执行成功'),
                                                 'value': result})
     sql_client.close()
