@@ -59,9 +59,10 @@ class RedisClient(SQLClient):
     def close(self):
        pass
 
-def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
+    case_params.stepResponse[f'{step_id}']['runElement'] = run_element
     database_id : int = step['database_name']
     env_db_obj : EnvDb = EnvDb.objects.all().get(env=env_id, db=database_id, is_delete=False)
     sql_client = None

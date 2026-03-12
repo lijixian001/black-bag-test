@@ -36,6 +36,8 @@ class StepResponse(BaseModel):
     apiResponseBody: Any
     funcReturn: Any
     runTimes: Any
+    runElement: Any
+
 
 
 class ParamsType:
@@ -91,10 +93,36 @@ def get_loop_number(step, case_params) -> int:
     loop_times = replace_all_func_value(faker_function_map, loop_times)
     try:
         loop_times = int(loop_times)
-    except Exception:
-        raise LoopTimesNotIntException()
+    except ValueError as e:
+        raise e
 
     return loop_times
+
+
+def get_loop_element(step, case_params):
+    """
+    获取循环执行的对象body_type=json 为自定义数据， 否则为动态变量引用，api_json_type判断是列表还是字典
+    返回值可以是字符串，列表和字典
+    """
+    # 这种为自定义数据类型
+    if step['body_type'] == 1:
+        loop_value = list_to_dict(step['loop'], {} if step['api_json_type'] == 'object' else [], case_params,
+                                  step['id'], 'tmp_loop')
+
+    else:
+        row_loop_var = step['loop'][0]['loop_times']
+        replace_request_data = partial(replace_params_class_data, case_params)
+        loop_var = replace_request_data(row_loop_var)
+        loop_value = replace_all_func_value(faker_function_map, loop_var)
+        try:
+            loop_value = ast.literal_eval(loop_value)
+            if type(loop_value) not in [list, dict, str]:
+                raise TypeError('变量引用值不可迭代')
+        except Exception as e:
+
+            raise e
+
+    return loop_value
 
 
 def get_module_functions(module_path):

@@ -128,9 +128,10 @@ def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
                     case_logs_obj=case_logs_obj, env_headers=env_headers_obj)
 
 
-def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
+    case_params.stepResponse[f'{step_id}']['runElement'] = run_element
     api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj, manager_obj)
 
     if manager_obj.common_headers and api_request.host in manager_obj.common_headers:

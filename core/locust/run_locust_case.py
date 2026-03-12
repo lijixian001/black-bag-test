@@ -8,7 +8,7 @@ from core.locust.locust_com import (
     StepType,
     StepResponse
 )
-from core.locust.locust_com import get_loop_number, is_run_step, set_user_params, set_step_params
+from core.locust.locust_com import get_loop_number, is_run_step, set_user_params, set_step_params, get_loop_element
 from core.locust.run_locust_request import run_step_request, run_python_script
 from core.system_function.faker import faker_function_map
 
@@ -33,7 +33,7 @@ def step_type_function(step_type, com_step_type):
         return step_type_map.get(step_type)
 
 
-def run_locust_one_step(self, locust_client_mng, case_params, step, run_times=0):
+def run_locust_one_step(self, locust_client_mng, case_params, step, run_times=0, run_element=None):
     """
     执行一个测试步骤
     """
@@ -57,13 +57,29 @@ def run_locust_one_step(self, locust_client_mng, case_params, step, run_times=0)
         # 执行IF控制器
         if step['keyword'] == ControlType.IF and is_run_step(step['run_params'], case_params, False):
             for children_step in step['children']:
-                run_locust_one_step(self, locust_client_mng, case_params, children_step, run_times)
+                run_locust_one_step(self, locust_client_mng, case_params, children_step, run_times, run_element)
         # 执行FOR控制器
         elif step['keyword'] == ControlType.FOR:
             for_run_times = get_loop_number(step, case_params)
             for run_index in range(for_run_times):
                 for children_step in step['children']:
                     run_locust_one_step(self, locust_client_mng, case_params, children_step, run_index)
+                # 执行FOREACH控制器
+        elif step['keyword'] == ControlType.FOREACH:
+            loop_value = get_loop_element(step, case_params)
+            if isinstance(loop_value, dict):
+                for run_key, run_value in loop_value.items():
+                    for children_step in step['children']:
+                        run_locust_one_step(self, locust_client_mng, case_params, children_step, run_key, run_value)
+
+            else:
+                for run_index, run_value in enumerate(loop_value):
+                    for children_step in step['children']:
+                        run_locust_one_step(self, locust_client_mng, case_params, children_step, run_index, run_value)
+
+            # 执行等待时间控制器
+        elif step['keyword'] == ControlType.SLEEP:
+            time.sleep(step['timeout'])
         # 执行WHILE控制器
         elif step['keyword'] == ControlType.WHILE:
             times = 0

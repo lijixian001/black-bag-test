@@ -498,7 +498,7 @@ def get_obj_params_value(element_id, env_id):
     return env_plant_obj.package, env_plant_obj.activity, data
 
 
-def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
     step_id = step['id']
     plant_id = step['plant']
     env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=plant_id, is_delete=False)
@@ -506,6 +506,7 @@ def run_step_appium(manager_obj, env_id, step, case_params, case_logs_obj, run_t
     activity_name = env_plant_obj.activity
 
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
+    case_params.stepResponse[f'{step_id}']['runElement'] = run_element
     keyword = step['keyword']
     func_params = func_list_to_dict(step['func_params'], {}, case_params, case_logs_obj)
     case_params.stepResponse[f'{step_id}']['funcParams'] = func_params

@@ -91,9 +91,11 @@ class ApiModel:
         self.check = step['check']
 
 
-def run_step_request(locust_client_mng, step, case_params, run_times, res_size=0):
+def run_step_request(locust_client_mng, step, case_params, run_times, run_element, res_size=0):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
+    case_params.stepResponse[f'{step_id}']['runElement'] = run_element
+
     api_request: ApiModel = ApiModel(url=step['api_uri'], method=step['api_method'], step=step, case_params=case_params)
 
     if step['common_headers']:

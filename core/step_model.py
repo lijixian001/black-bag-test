@@ -18,6 +18,7 @@ class StepResponse(BaseModel):
     funcParams: Any
     funcReturn: Any
     runTimes: Any
+    runElement: Any
 
 
 class CaseParams(BaseModel):

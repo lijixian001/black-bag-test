@@ -5,12 +5,13 @@ from core.step_model import StepModel
 from core.com.check import loop_assert_by_check_list
 
 
-def run_step_user_customize_function(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+def run_step_user_customize_function(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
     """
     解析并执行用户项目中自定义的用户函数
     """
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
+    case_params.stepResponse[f'{step_id}']['runElement'] = run_element
     params_list = []
     for params_obj in step['func_params']:
         # params_obj.value = single_replace_data(params_class, case_logs_obj, params_obj.value)

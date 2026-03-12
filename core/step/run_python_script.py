@@ -21,9 +21,10 @@ def exec_and_return(manager_obj, script_code, case, formatter_log, case_params, 
         exec(script_code, locals())
 
 
-def run_python_script(manager_obj, env_id, step, case_params, case_logs_obj, run_times):
+def run_python_script(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
     step_id = step['id']
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
+    case_params.stepResponse[f'{step_id}']['runElement'] = run_element
     step_script = step['script']
     setup_script = step['setup']
     teardown_script = step['teardown']

@@ -1,7 +1,8 @@
+import ast
 from functools import partial
 from core.system_function.faker import faker_function_map
 from core.common import formatter_log, single_replace_data, replace_params_class_data,\
-    replace_all_func_value
+    replace_all_func_value, list_to_dict
 from core.com.check import loop_assert_by_check_list
 
 
@@ -43,3 +44,37 @@ def get_loop_number(step, case_params, case_logs_obj) -> int:
         raise e
 
     return loop_times
+
+
+def get_loop_element(step, case_params, case_logs_obj):
+    """
+    获取循环执行的对象body_type=json 为自定义数据， 否则为动态变量引用，api_json_type判断是列表还是字典
+    返回值可以是字符串，列表和字典
+    """
+    # 这种为自定义数据类型
+    if step['body_type'] == 1:
+        loop_value = list_to_dict(step['loop'], {} if step['api_json_type'] == 'object' else [], case_params,
+                                  case_logs_obj, step['id'], 'tmp_loop')
+
+    else:
+        row_loop_var = step['loop'][0]['loop_times']
+        replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
+        loop_var = replace_request_data(row_loop_var)
+        loop_value = replace_all_func_value(faker_function_map, loop_var)
+        try:
+            loop_value = ast.literal_eval(loop_value)
+            if type(loop_value) not in [list, dict, str]:
+                case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', f"变量引用值不可迭代"),
+                                                           'value': f'{row_loop_var} -> {str(loop_value)}'})
+                raise TypeError('变量引用值不可迭代')
+        except Exception as e:
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('ERROR', f"变量引用值转换成Python对象报错"),
+                                                   'value': f'{row_loop_var} -> {e}'})
+            raise e
+
+    case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', f"循环执行次数为： {len(loop_value)}"),
+                                           'value': f'迭代对象 -> {str(loop_value)}'})
+
+    return loop_value
+
+
