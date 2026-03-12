@@ -40,7 +40,7 @@ def run_locust_one_step(self, locust_client_mng, case_params, step, run_times=0,
     step_response = StepResponse(apiUrl=None, apiHost=None, apiUri=None, apiMethod=None, stepParams={},
                                  apiRequestHeaders={}, apiRequestParams={}, apiRequestBody={},
                                  apiStatusCode=None, apiResponseHeaders={}, apiResponseCookies={},
-                                 apiResponseBody={}, funcReturn=None, runTimes=0)
+                                 apiResponseBody={}, funcReturn=None, runTimes=0, runElement=None)
     case_params.stepResponse[f'{step["id"]}'] = step_response.__dict__
     set_step_params(case_params, step, faker_function_map)
 
@@ -123,7 +123,7 @@ def run_locust_one_step(self, locust_client_mng, case_params, step, run_times=0,
 
         step_run_func: Callable = partial(step_type_function(step['type'], step['com_step_type']), locust_client_mng,
                                           step, case_params)
-        return step_run_func(run_times)
+        return step_run_func(run_times, run_element)
 
 
 def run_locust_case(self, steps, locust_client_mng, env_params_map):
