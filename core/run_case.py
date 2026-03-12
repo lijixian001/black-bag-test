@@ -316,6 +316,8 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
         elif step['keyword'] == ControlType.FOR:
             for_run_times = get_loop_number(step, case_params, case_logs_obj)
             for run_index in range(for_run_times):
+                case_params.stepResponse[f'{step["id"]}']['runTimes'] = run_times
+                case_params.stepResponse[f'{step["id"]}']['runElement'] = run_element
                 for children_step in step['children']:
                     run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, run_index, run_element)
 
@@ -324,11 +326,15 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
             loop_value = get_loop_element(step, case_params, case_logs_obj)
             if isinstance(loop_value, dict):
                 for run_key, run_value in loop_value.items():
+                    case_params.stepResponse[f'{step["id"]}']['runTimes'] = run_key
+                    case_params.stepResponse[f'{step["id"]}']['runElement'] = run_value
                     for children_step in step['children']:
                         run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, run_key, run_value)
 
             else:
                 for run_index, run_value in enumerate(loop_value):
+                    case_params.stepResponse[f'{step["id"]}']['runTimes'] = run_index
+                    case_params.stepResponse[f'{step["id"]}']['runElement'] = run_value
                     for children_step in step['children']:
                         run_one_step(manager_obj, env_id, case_params, case_logs_obj, children_step, run_index, run_value)
 
