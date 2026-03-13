@@ -10,4 +10,5 @@ route.register('', views.ElementViewSet)
 
 urlpatterns = [
     path('element/', include(route.urls), name='element'),
+    path('import_element/', views.import_element),
 ]
