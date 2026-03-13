@@ -33,6 +33,7 @@ from black_bag import settings
 from core.system_function.faker import faker_function_map
 from core.step.run_python_script import exec_and_return
 from core.step_model import SeleniumStepType
+from utils.user_exception import EnvPlantNotExistException
 
 
 def generate_loc_path_by_ai(desc, code, case_logs_obj):
@@ -884,7 +885,10 @@ def get_obj_params_value(element_id, env_id):
 def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
     step_id = step['id']
     plant_id = step['plant']
-    host = EnvPlant.objects.all().get(env=env_id, plant=plant_id, is_delete=False).host
+    env_plant_query = EnvPlant.objects.all().filter(env=env_id, plant=plant_id, is_delete=False)
+    if not env_plant_query.exists():
+        raise EnvPlantNotExistException()
+    host = env_plant_query[0].host
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     case_params.stepResponse[f'{step_id}']['runElement'] = run_element
     keyword = step['keyword']
