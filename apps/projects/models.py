@@ -3,6 +3,7 @@ from django.db import models
 from utils.base import BaseModel
 
 
+
 class Project(BaseModel):
 
     class MsgPushType(models.IntegerChoices):
@@ -33,31 +34,73 @@ class ProjectAppeal(BaseModel):
         db_table = 'tb_project_appeal'
         verbose_name = '项目成员申请表'
 
-    # def info(self):
-    #     """
-    #     返回项目信息
-    #     """
-    #     return [
-    #         {'name': '测试环境数量', 'value': self.test_envs.count()},
-    #         {'name': '测试场景数量', 'value': self.test_scenes.count()},
-    #         {'name': '测试计划数量', 'value': self.test_plans.count()},
-    #         {'name': '接口数量', 'value': self.interfaces.count()},
-    #         {'name': '定时任务数量', 'value': 0},
-    #         {'name': '执行记录数量', 'value': Record.objects.filter(plan__project=self).count()},
-    #     ]
-    #
-    # def bugs(self):
-    #     """
-    #     返回项目的bugs统计信息
-    #     """
-    #     return [
-    #         {'name': 'Bug总数量', 'value': self.bug_set.count()},
-    #         {'name': '未处理Bug数', 'value': self.bug_set.filter(status='未处理').count()},
-    #         {'name': '处理中Bug数', 'value': self.bug_set.filter(status='处理中').count()},
-    #         {'name': '处理完Bug数量', 'value': self.bug_set.filter(status='处理完').count()},
-    #         {'name': '无效Bug数', 'value': self.bug_set.filter(status='无效bug').count()},
-    #     ]
-    #
+
+class AiConfig(BaseModel):
+    """
+    AI 大模型接入配置表
+    用于存储项目下各个 AI 供应商的 API 配置信息
+    """
+    # 关联项目（必填）
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name='ai_configs',      # 便于反向查询：project.ai_configs.all()
+        verbose_name='所属项目',
+        help_text='配置所属的项目'
+    )
+
+    # 供应商显示名称（如 'DeepSeek', '腾讯混元'）
+    provider_name = models.CharField(
+        max_length=100,
+        verbose_name='供应商名称',
+        help_text='前端显示的供应商名称'
+    )
+
+    # API 密钥（敏感信息，建议加密存储，此处仅做基本设计）
+    api_key = models.CharField(
+        max_length=512,                   # 根据实际密钥长度调整
+        verbose_name='API Key',
+        help_text='调用 API 所需的密钥'
+    )
+
+    # API 地址
+    api_url = models.URLField(
+        max_length=500,
+        verbose_name='API URL',
+        help_text='API 的请求地址'
+    )
+
+    # 模型名称
+    model_name = models.CharField(
+        max_length=100,
+        db_index=True,
+        verbose_name='模型名称',
+        help_text='使用的具体模型，如 deepseek-chat'
+    )
+
+    # 启用状态（可用于控制配置是否生效）
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name='是否启用',
+        help_text='勾选表示该配置可用，否则不可用'
+    )
+
+    class Meta:
+        db_table = 'tb_project_ai_config'           # 保持与原有代码一致
+        verbose_name = 'AI大模型接入配置'
+        verbose_name_plural = verbose_name
+        # 联合唯一约束：同一个项目下，不允许相同的供应商+模型重复配置（可根据业务需求调整）
+        unique_together = [['project', 'provider_name', 'model_name']]
+        # 索引优化
+        indexes = [
+            models.Index(fields=['project', 'is_active']),
+        ]
+
+    def __str__(self):
+        return f"{self.project.name} - {self.provider_name} - {self.model_name}"
+
+
+
 
 
 

@@ -2,7 +2,9 @@ from datetime import timezone, timedelta
 from rest_framework import serializers
 from django.db.models import Count
 from django.db.models import Exists, OuterRef, Q
-from .models import Project, ProjectAppeal
+from rest_framework.validators import UniqueTogetherValidator
+
+from .models import Project, ProjectAppeal, AiConfig
 from utils.base import BaseSerializer
 from apps.users.models import User
 from apps.interfaces.models import Api
@@ -280,3 +282,17 @@ class ProjectAppealSerializer(BaseSerializer):
     class Meta:
         model = ProjectAppeal
         fields = '__all__'
+
+
+class AiConfigSerializer(BaseSerializer):
+    class Meta:
+        model = AiConfig
+        fields = '__all__'
+        # 显式定义唯一性验证器，并自定义错误消息
+        validators = [
+            UniqueTogetherValidator(
+                queryset=AiConfig.objects.filter(is_delete=False),
+                fields=['project', 'provider_name', 'model_name'],
+                message='该模型已存在，请勿重复添加'  # 您想要的提示
+            )
+        ]

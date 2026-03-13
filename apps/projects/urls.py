@@ -5,6 +5,7 @@ from apps.projects import views
 
 route = DefaultRouter()
 route.register('projects', views.ProjectViewSet)
+route.register('ai_model_setting', views.AiConfigViewSet)
 route.register('project_appeal', views.ProjectAppealViewSet)
 
 # urlpatterns = route.urls
