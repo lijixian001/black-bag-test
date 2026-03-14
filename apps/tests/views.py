@@ -148,37 +148,52 @@ class StepViewSet(BaseModelViewSet):
 
     def update(self, request, *args, **kwargs):
         step_type = request.data['type']
-        com_step_type = request.data['com_step_type']
         case_step_id = request.data.pop('case_step_id')
+        step_index = request.data.pop('step_index')
         step_params = request.data.pop('step_params')
         user = self.request.user
         case_step_ids = self.kwargs.get('pk')
         case_id = case_step_ids.split('_')[0]
         step_id = case_step_ids.split('_')[1]
+        case_step_id = int(case_step_ids.split('_')[2])
         self.kwargs['pk'] = step_id
+        # 走非公共步骤逻辑
         if step_type != StepType.ComStep:
-            case_step_obj = CaseSteps.objects.get(case_id=case_id, step_id=step_id, is_delete=False)
+            case_step_obj = CaseSteps.objects.get(id=case_step_id, case_id=case_id, step_id=step_id, is_delete=False)
             case_step_obj.step_params = step_params
             case_step_obj.update_by_id = user.id
             case_step_obj.save()
             response = super().update(request, *args, **kwargs)
-            return response
+
+        # 走公共步骤逻辑
         else:
             response = super().update(request, *args, **kwargs)
-            if not CaseSteps.objects.filter(case_id=case_id, step_id=step_id, id=case_step_id, is_delete=False):
-                step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
-                CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
+            # 如果有case_step_id有值就走更新逻辑
+            if case_step_id:
+                CaseSteps.objects.filter(id=case_step_id).update(case_id=case_id, step_id=step_id, step_index=step_index,
                                          step_params=step_params, create_by_id=user.id, update_by_id=user.id)
-
-            return response
+            else:
+                # if not CaseSteps.objects.filter(case_id=case_id, step_id=step_id, id=case_step_id, is_delete=False):
+                step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
+                obj = CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
+                                               step_params=step_params, create_by_id=user.id, update_by_id=user.id)
+                case_step_id = obj.id
+        response.data['case_step_id'] = case_step_id
+        return response
 
     def retrieve(self, request, *args, **kwargs):
         case_step_id = self.kwargs.get('pk')
         ids = case_step_id.split('_')
         case_id = ids[0]
         step_id = ids[1]
+        case_step_id = int(ids[2])
         self.kwargs['pk'] = step_id
-        case_step_obj = CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False)[0]
+        # 从用例里获取步骤详情
+        if case_step_id:
+            case_step_obj = CaseSteps.objects.get(id=case_step_id, case_id=case_id, step_id=step_id, is_delete=False)
+        # 从步骤列表获取
+        else:
+            case_step_obj = CaseSteps.objects.filter(case_id=case_id, step_id=step_id, is_delete=False)[0]
         response = super().retrieve(request, *args, **kwargs)
         response.data['step_params'] = case_step_obj.step_params
         response.data['case_step_id'] = case_step_obj.id
@@ -197,10 +212,10 @@ class StepViewSet(BaseModelViewSet):
         step_id = step_obj.id
 
         step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
-        CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index, step_params=step_params,
+        obj = CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index, step_params=step_params,
                                  create_by_id=user.id, update_by_id=user.id)
 
-        return Response(data={'step_id': step_id}, status=201)
+        return Response(data={'step_id': step_id, 'case_step_id': obj.id}, status=201)
 
     def destroy(self, request, *args, **kwargs):
         user = self.request.user

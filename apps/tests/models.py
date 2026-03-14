@@ -142,7 +142,7 @@ class Step(BaseModel):
     func_params = models.JSONField(verbose_name='函数入参')
 
     def case_num(self):
-        return CaseSteps.objects.filter(step_id=self.id, is_delete=False).count()
+        return CaseSteps.objects.filter(step_id=self.id, is_delete=False).values('case_id').distinct().count()
 
     class Meta:
         ordering = ['-create_time']
