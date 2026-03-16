@@ -34,6 +34,7 @@ urlpatterns = [
     path('test/check/', views.get_check_list),
     path('test/system_function_doc/', views.get_system_function_params_doc),
     path('test/run_system_function/', views.run_system_function),
-    path('test/run_user_function/', views.run_user_function)
+    path('test/run_user_function/', views.run_user_function),
+    path('test/add_many_step/', views.add_many_step_for_case)
 
 ]

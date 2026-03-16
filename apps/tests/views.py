@@ -897,3 +897,37 @@ def get_locust_run_data(request: Request):
         data[project_obj.name]["envs"] = project_obj.env_set.all().values('id', 'name')
         data[project_obj.name]["scripts"] = project_obj.case_set.all().filter(type=5).values('id', 'name')
     return Response(data=data, status=200)
+
+
+@api_view(['POST'])
+def add_many_step_for_case(request: Request):
+    """
+    为每个测试用例批量添加测试步骤
+    """
+    case_id = request.data.get('case_id')
+    is_com_step = request.data.get('is_com_step')
+    data_steps = request.data.get('data')
+    user_id = request.data.get('user_id')
+    # 引用公共步骤逻辑
+    if is_com_step:
+        for data in data_steps:
+            step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
+            CaseSteps.objects.create(case_id=case_id, step_id=data['id'], step_index=step_index,
+                                           step_params=[], create_by_id=user_id, update_by_id=user_id)
+    # 引用非公共步骤逻辑
+    else:
+        for data in data_steps:
+            step_id = data['id']
+            step_obj = Step.objects.get(id=step_id)
+            step_obj.pk = None
+            # 引用的步骤类型是公共步骤
+            if step_obj['type'] == 3:
+                step_obj['type'] = step_obj['com_step_type']
+            step_obj.create_by_id = user_id
+            step_obj.update_by_id = user_id
+            step_obj.save()
+            step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
+            CaseSteps.objects.create(case_id=case_id, step_id=step_obj.id, step_index=step_index,
+                                     step_params=[], create_by_id=user_id, update_by_id=user_id)
+
+    return Response(data='成功', status=200)
