@@ -911,8 +911,14 @@ def add_many_step_for_case(request: Request):
     # 引用公共步骤逻辑
     if is_com_step:
         for data in data_steps:
+            step_id = data['id']
+            if data['type'] != 3:
+                step_obj = Step.objects.get(id=step_id)
+                step_obj.type = 3
+                step_obj.com_step_type = data['type']
+                step_obj.save()
             step_index = len(CaseSteps.objects.filter(case_id=case_id, is_delete=False))
-            CaseSteps.objects.create(case_id=case_id, step_id=data['id'], step_index=step_index,
+            CaseSteps.objects.create(case_id=case_id, step_id=step_id, step_index=step_index,
                                            step_params=[], create_by_id=user_id, update_by_id=user_id)
     # 引用非公共步骤逻辑
     else:
