@@ -927,8 +927,8 @@ def add_many_step_for_case(request: Request):
             step_obj = Step.objects.get(id=step_id)
             step_obj.pk = None
             # 引用的步骤类型是公共步骤
-            if step_obj['type'] == 3:
-                step_obj['type'] = step_obj['com_step_type']
+            if step_obj.type == 3:
+                step_obj.type = step_obj.com_step_type
             step_obj.create_by_id = user_id
             step_obj.update_by_id = user_id
             step_obj.save()
