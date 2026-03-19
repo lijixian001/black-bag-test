@@ -28,6 +28,7 @@ BlackBagTest 是一款 开源、全栈式 的自动化测试平台，覆盖 接�
 🌐 开源免费，数据自主
 采用 MIT 协议，支持 私有化部署，所有数据完全由您掌控，无商业产品的功能限制和人头费困扰。
 
+您的星星是对我最大的支持💖
 
 #### [快速开始]
 ##### (https://gitee.com/zengqicheng/black-bag-test/wikis/pages?sort_id=17217230&doc_id=6511433)
