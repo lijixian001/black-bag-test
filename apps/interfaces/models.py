@@ -70,6 +70,7 @@ class ApiMock(BaseModel):
     data = models.JSONField(verbose_name='form-data')
     params = models.JSONField(verbose_name='查询参数')
     response = models.JSONField(verbose_name='数据返回体', default=list)
+    response_headers = models.JSONField(verbose_name='请求头', default=list)
     response_tree = models.JSONField(verbose_name='数据返回体', default=list)
 
     class Meta:

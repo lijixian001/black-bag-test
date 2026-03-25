@@ -27,11 +27,11 @@ from apps.interfaces.filters import ApiFilter, ApiMockFilter
 
 class UserRequest:
 
-    def __init__(self, headers, query_params, data, json):
+    def __init__(self, headers, query_params, body, params):
         self.headers = headers
         self.query_params = query_params
-        self.data = data
-        self.json = json
+        self.body = body
+        self.params = params
 
 
 class ApiViewSet(BaseModelViewSet):
@@ -338,19 +338,19 @@ def api_run(request: Request):
 
 @api_view(['POST'])
 def mock_api_run(request: Request):
-    user_request = UserRequest(headers={}, query_params={}, data={}, json={})
+    user_request = UserRequest(headers={}, query_params={}, body={}, params={})
     user_request.headers = api_list_to_dict(request.data.get('headers'), {})
-    user_request.query_params = api_list_to_dict(request.data.get('params'), {})
+    user_request.params = api_list_to_dict(request.data.get('params'), {})
     if request.data.get('body_type') == ApiMock.BodyType.Json:
         json_body = api_list_to_dict(request.data.get('json_tree'), {} if request.data.get('api_json_type') == 'object' else [])
-        user_request.json = json_body
+        user_request.body = json_body
     else:
         data_body = api_list_to_dict(request.data.get('data'), {})
-        user_request.data = data_body
+        user_request.body = data_body
 
     data, status_code = _api_mock_view(user_request, '/'.join(urlparse(request.data.get('url')).path.split('/')[2:]))
-    if isinstance(data, dict):
-        data = json.dumps(data, indent=4, ensure_ascii=False)
+    # if isinstance(data, dict):
+    #     data = json.dumps(data, indent=4, ensure_ascii=False)
     return Response(data=data, status=status_code)
 
 
@@ -410,15 +410,20 @@ def _api_mock_view(request, sub_path):
     # 设置响应延长时间
     time.sleep(match_mock_obj.timeout / 1000)
     data_type = {} if match_mock_obj.api_response_type == 'object' else []
+    response_header =  api_list_to_dict(match_mock_obj.response_headers, {})
+    mock_response = {'request_body': request.body, 'request_header': request.headers, 'response_body': {},
+                     'response_header': response_header,
+                     'response_status': str(match_mock_obj.status_code),
+                     'request_params': request.params}
     if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
-        data = api_list_to_dict(match_mock_obj.response_tree, data_type)
-        return data, match_mock_obj.status_code
+        mock_response['response_body'] = api_list_to_dict(match_mock_obj.response_tree, data_type)
+        return mock_response, match_mock_obj.status_code
     else:
         api_obj = Api.objects.get(is_delete=False, id=api_id)
         for obj in api_obj.response_tree:
             if int(obj['response_status']) == match_mock_obj.status_code:
-                data = api_list_to_dict(obj['response_data'], data_type)
-                return data, match_mock_obj.status_code
+                mock_response['response_body'] = api_list_to_dict(obj['response_data'], data_type)
+                return mock_response, match_mock_obj.status_code
 
         return '该接口文档响应体没有对应的响应状态码', match_mock_obj.status_code
 
@@ -449,7 +454,8 @@ def api_mock_view(request: Request, sub_path=None):
     data_type = {} if match_mock_obj.api_response_type == 'object' else []
     if match_mock_obj.response_type == ApiMock.ResBodyType.Json:
         data = api_list_to_dict(match_mock_obj.response_tree, data_type)
-        return Response(data=data, status=match_mock_obj.status_code)
+        headers = api_list_to_dict(match_mock_obj.response_headers, {})
+        return Response(data=data, status=match_mock_obj.status_code, headers=headers)
     else:
         api_obj = Api.objects.get(is_delete=False, id=api_id)
         for obj in api_obj.response_tree:
@@ -481,7 +487,7 @@ def check_body_condition(request, api_mock_obj, content_type='application/json')
     """
     if api_mock_obj.body_type == ApiMock.BodyType.Json:
         if isinstance(request, UserRequest):
-            data = request.json
+            data = request.body
         else:
             data = request.data if content_type in request.content_type else {}
         json_data = {} if api_mock_obj.api_json_type == 'object' else []
@@ -489,7 +495,7 @@ def check_body_condition(request, api_mock_obj, content_type='application/json')
         return check_json_condition(check_list, data)
     else:
         if isinstance(request, UserRequest):
-            data = request.data
+            data = request.body
         else:
             data = {} if content_type in request.content_type else request.data
         return check_data_condition(data, api_mock_obj.data)
