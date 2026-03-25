@@ -331,8 +331,8 @@ def api_run(request: Request):
         method = request.data.get('api_method')
         response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
                                    body_type)
-    if isinstance(response, dict):
-        response = json.dumps(response, indent=4, ensure_ascii=False)
+    # if isinstance(response, dict):
+    #     response = json.dumps(response, indent=4, ensure_ascii=False)
     return Response(data=response, status=200)
 
 
@@ -356,6 +356,8 @@ def mock_api_run(request: Request):
 
 def run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
 
+    _api_response = {'request_body': None, 'request_header': None, 'response_body': None, 'response_header': None,
+                    'response_status': None, 'request_url': None}
     # 处理请求头和查询参数
     headers = api_list_to_dict(headers, {})
     params = api_list_to_dict(params, {})
@@ -363,19 +365,26 @@ def run_api_request(host, headers, params, json_body, data_body, uri, method, ap
     if body_type == ApiMock.BodyType.Json:
         # 处理请求体
         json_body = api_list_to_dict(json_body, {} if api_json_type == 'object' else [])
+        body = json_body
         api_response = Session().request(method=method, url=host + uri, json=json_body, headers=headers,
                                          params=params, verify=False)
     else:
         data_body = api_list_to_dict(data_body, {})
+        body = data_body
         api_response = Session().request(method=method, url=host + uri, data=data_body, headers=headers,
                                          params=params, verify=False)
 
+    _api_response['response_status'] = str(api_response.status_code)
+    _api_response['request_body'] = body
+    _api_response['request_header'] = api_response.request.headers
+    _api_response['request_url'] = api_response.request.url
+    _api_response['response_header'] = api_response.headers
     try:
-        response_body = api_response.json()
+        _api_response['response_body'] = api_response.json()
     except requests.exceptions.JSONDecodeError:
-        response_body = api_response.text
+        _api_response['response_body'] = api_response.text
 
-    return response_body
+    return _api_response
 
 
 def _api_mock_view(request, sub_path):
