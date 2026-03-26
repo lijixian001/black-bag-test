@@ -112,6 +112,8 @@ class Step(BaseModel):
     fail_is_continue = models.BooleanField(verbose_name='步骤执行失败是否继续下一步并忽略失败', default=False)
     type = models.IntegerField(verbose_name='步骤类型')
     timeout = models.IntegerField(verbose_name='步骤超时时间', default=7)
+    allow_redirects = models.BooleanField(default=True, help_text='是否重定向', verbose_name='是否重定向')
+    verify = models.BooleanField(default=False, help_text='是否验证SSL证书', verbose_name='是否验证SSL证书')
     com_step_type = models.IntegerField(verbose_name='共用步骤类型', default=5)
     keyword = models.CharField(verbose_name='步骤关键字', max_length=25, null=True, blank=True)
     plant = models.ForeignKey('envs.Plant', verbose_name='步骤所属平台', on_delete=models.PROTECT)

@@ -157,17 +157,22 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
         api_response = manager_obj.session_manager[api_request.host].request(url=url, method=method, json=body,
                                                                              params=params,
                                                                              headers=headers,
-                                                                             verify=False,
+                                                                             allow_redirects=step['allow_redirects'],
+                                                                             verify=step['verify'],
                                                                              timeout=step['timeout'])
     elif api_request.file:
         api_response = manager_obj.session_manager[api_request.host].request(url=url, method=method, data=body,
                                                                              params=params, headers=headers,
                                                                              files=api_request.file,
-                                                                             verify=False, timeout=step['timeout'])
+                                                                             allow_redirects=step['allow_redirects'],
+                                                                             verify=step['verify'],
+                                                                             timeout=step['timeout'])
     else:
         api_response = manager_obj.session_manager[api_request.host].request(url=url, method=method, data=body,
                                                                              params=params, headers=headers,
-                                                                             verify=False, timeout=step['timeout'])
+                                                                             allow_redirects=step['allow_redirects'],
+                                                                             verify=step['verify'],
+                                                                             timeout=step['timeout'])
     try:
         response_body = api_response.json()
     except requests.exceptions.JSONDecodeError:

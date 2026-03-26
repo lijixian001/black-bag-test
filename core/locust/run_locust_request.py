@@ -137,18 +137,21 @@ def run_step_request(locust_client_mng, step, case_params, run_times, run_elemen
 
     if step['body_type'] == 1:
         with locust_client_mng.session_manager[api_request.host].\
-                request(url=url, method=method, json=body, params=params, headers=headers, verify=False,
+                request(url=url, method=method, json=body, params=params, headers=headers, verify=step['verify'],
+                        allow_redirects=step['allow_redirects'],
                         timeout=step['timeout'], catch_response=True) as api_response:
             res_size = _tear_down(api_response)
 
     elif api_request.file:
         with locust_client_mng.session_manager[api_request.host].\
                 request(url=url, method=method, data=body, params=params, headers=headers, files=api_request.file,
-                        verify=False, timeout=step['timeout'], catch_response=True) as api_response:
+                        verify=step['verify'],
+                        allow_redirects=step['allow_redirects'], timeout=step['timeout'], catch_response=True) as api_response:
             res_size = _tear_down(api_response)
     else:
         with locust_client_mng.session_manager[api_request.host].\
-                request(url=url, method=method, data=body, params=params, headers=headers, verify=False,
+                request(url=url, method=method, data=body, params=params, headers=headers, verify=step['verify'],
+                        allow_redirects=step['allow_redirects'],
                         timeout=step['timeout'], catch_response=True) as api_response:
             res_size = _tear_down(api_response)
     return res_size
