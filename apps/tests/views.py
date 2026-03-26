@@ -3,6 +3,7 @@ import os
 import time
 from threading import Thread
 from django.http import StreamingHttpResponse
+from django.db import models
 from core.locust.locust_model import start_system_standalone_locust_headless_programmatically
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view
@@ -145,6 +146,20 @@ class StepViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = StepFilter
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        
+        # 检查是否按用例过滤
+        case_filter = self.request.query_params.get('case')
+        
+        if case_filter:
+            # 如果按用例过滤，则按步骤索引排序
+            queryset = queryset.annotate(
+                step_index=models.Min('case_steps__step_index')
+            ).order_by('step_index')
+        
+        return queryset
 
     def update(self, request, *args, **kwargs):
         step_type = request.data['type']
