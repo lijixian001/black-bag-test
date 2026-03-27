@@ -17,16 +17,16 @@
 # python manage.py makemigrations reports
 # python manage.py migrate
 
-#python manage.py migrate
+# python manage.py migrate
 
-#if [ $? -ne 0 ];then
+# if [ $? -ne 0 ];then
 #  echo '数据库连接失败重启'
 #  exit 1
-#fi
+# fi
 
-#supervisorctl stop all > /dev/null 2>&1 || true
-#pkill -f "celery" > /dev/null 2>&1 || true
-#pkill -f "supervisord" > /dev/null 2>&1 || true
+# supervisorctl stop all > /dev/null 2>&1 || true
+# pkill -f "celery" > /dev/null 2>&1 || true
+# pkill -f "supervisord" > /dev/null 2>&1 || true
 
 # 创建管理员账号,角色
 #echo "from create_super_user import permissions, create_permissions, create_role, create_super_user; create_super_user();" | python manage.py shell > /dev/null
