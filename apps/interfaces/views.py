@@ -18,7 +18,7 @@ from utils.base_view import BaseModelViewSet
 from utils.base import BasePageNumberPagination
 
 from apps.interfaces.models import Api, ApiMock
-from apps.envs.models import ServiceModule, Service, EnvService
+from apps.envs.models import ServiceModule, Service, EnvService, Headers
 from apps.users.models import User
 from apps.interfaces.serializers import ApiSerializers, ApiMockSerializers
 from rest_framework.permissions import IsAuthenticated
@@ -317,7 +317,7 @@ def api_run(request: Request):
         uri = request.data.get('url')
         method = request.data.get('method')
         response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
-                                   body_type)
+                                   body_type, False)
     # 对应单个步骤中的接口调试
     else:
         host = request.data.get('api_host')
@@ -328,9 +328,14 @@ def api_run(request: Request):
         data_body = request.data.get('api_data')
         api_json_type = request.data.get('api_json_type')
         uri = request.data.get('api_uri')
+        plant_id = request.data.get('plant')
+        env_id = request.data.get('env_id')
         method = request.data.get('api_method')
+        env_headers_query = Headers.objects.filter(plant=plant_id, is_delete=False, is_all_run=False, env=env_id,
+                                                   create_by=request.user.id)
+        env_header  = env_headers_query[0].value if env_headers_query else False
         response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
-                                   body_type)
+                                   body_type, env_header)
     # if isinstance(response, dict):
     #     response = json.dumps(response, indent=4, ensure_ascii=False)
     return Response(data=response, status=200)
@@ -354,7 +359,7 @@ def mock_api_run(request: Request):
     return Response(data=data, status=status_code)
 
 
-def run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type, body_type):
+def run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type, body_type, env_header):
 
     _api_response = {'request_body': None, 'request_header': None, 'response_body': None, 'response_header': None,
                     'response_status': None, 'request_url': None}
@@ -362,16 +367,22 @@ def run_api_request(host, headers, params, json_body, data_body, uri, method, ap
     headers = api_list_to_dict(headers, {})
     params = api_list_to_dict(params, {})
 
+    if env_header:
+        env_header = api_list_to_dict(env_header, {})
+        env_header.update(headers)
+    else:
+        env_header = headers
+
     if body_type == ApiMock.BodyType.Json:
         # 处理请求体
         json_body = api_list_to_dict(json_body, {} if api_json_type == 'object' else [])
         body = json_body
-        api_response = Session().request(method=method, url=host + uri, json=json_body, headers=headers,
+        api_response = Session().request(method=method, url=host + uri, json=json_body, headers=env_header,
                                          params=params, verify=False)
     else:
         data_body = api_list_to_dict(data_body, {})
         body = data_body
-        api_response = Session().request(method=method, url=host + uri, data=data_body, headers=headers,
+        api_response = Session().request(method=method, url=host + uri, data=data_body, headers=env_header,
                                          params=params, verify=False)
 
     _api_response['response_status'] = str(api_response.status_code)

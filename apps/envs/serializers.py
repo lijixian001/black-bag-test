@@ -132,7 +132,7 @@ class EnvNameServiceSerializers(BaseSerializer):
 
     class Meta:
         model = EnvService
-        fields = ['env_name',  'host']
+        fields = ['env_name',  'host', 'env']
 
 
 class EnvNamePlantSerializers(BaseSerializer):
