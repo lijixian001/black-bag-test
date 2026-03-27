@@ -5,7 +5,7 @@ gevent.monkey.patch_all()
 import os
 import sys
 
-ENV = os.environ.get('RUN_ENV', 'dev')
+ENV = os.environ.get('RUN_ENV', 'pro')
 
 ENVIRONMENT = {
     'dev': 'black_bag.settings_dev',
