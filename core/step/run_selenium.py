@@ -223,8 +223,8 @@ class SeleniumBaseAction:
         """
         点击元素
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -240,8 +240,8 @@ class SeleniumBaseAction:
         输入文本
         obj: 元素对象, 必填
         value: 输入得内容， 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -256,8 +256,8 @@ class SeleniumBaseAction:
         """
         清空文本
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -272,8 +272,8 @@ class SeleniumBaseAction:
         """
         获取文本
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: list[str] or str 元素文本内容, list[str] 多个元素, str 单个元素 文本内容
         """
         if element_index == -1:
@@ -292,8 +292,8 @@ class SeleniumBaseAction:
         """
         获取标签名
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: list[str] or str 元素标签名, list[str] 多个元素, str 单个元素 标签内容
         """
         if element_index == -1:
@@ -313,8 +313,8 @@ class SeleniumBaseAction:
         获取属性
         obj: 元素对象, 必填
         name: 元素属性名称, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: list[str] or str 元素属性值, list[str] 多个元素, str 单个元素 属性内容
         """
         if element_index == -1:
@@ -334,8 +334,8 @@ class SeleniumBaseAction:
         获取CSS属性
         obj: 元素对象, 必填
         name: CSS属性名称, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: list[str] or str CSS属性值, list[str] 多个元素, str 单个元素 CSS属性值
         """
         if element_index == -1:
@@ -365,8 +365,8 @@ class SeleniumBaseAction:
         """
         元素是否显示
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: list[bool] or bool 元素是否显示, True 显示, False 不显示
         """
         result_list = []
@@ -385,8 +385,8 @@ class SeleniumBaseAction:
         """
         元素是否可用
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: list[bool] or bool 元素是否可用, True 可用, False 不可用
         """
         if element_index == -1:
@@ -405,8 +405,8 @@ class SeleniumBaseAction:
         """
         元素是否选中
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: list[bool] or bool 元素是否选中, True 选中, False 非选中
         """
         result_list = []
@@ -425,8 +425,8 @@ class SeleniumBaseAction:
         """
         提交表单
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -442,8 +442,8 @@ class SeleniumBaseAction:
         """
         鼠标单击
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -458,8 +458,8 @@ class SeleniumBaseAction:
         """
         鼠标双击
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -474,8 +474,8 @@ class SeleniumBaseAction:
         """
         鼠标悬停
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 非必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -490,8 +490,8 @@ class SeleniumBaseAction:
         """
         右键点击
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -506,8 +506,8 @@ class SeleniumBaseAction:
         """
         点击并按住
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -522,8 +522,8 @@ class SeleniumBaseAction:
         """
         释放
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
         if element_index == -1:
@@ -539,9 +539,9 @@ class SeleniumBaseAction:
         拖放
         obj1: 元素对象, 必填
         obj2: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 非必填，默认5s
         element1_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         element2_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         """
         ActionChains(self.driver).drag_and_drop(self.find_elements(obj1, timeout, element1_index), self.find_elements(obj2, timeout, element2_index))
         self._log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
@@ -726,8 +726,8 @@ class SeleniumBaseAction:
         """
         查找元素列表
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
         element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        timeout: 查找元素超时时间, int, 必填，默认5s
         return list 元素对象列表
         """
         web_loc_list = obj['web']
@@ -817,14 +817,15 @@ class SeleniumBaseAction:
         self._log.append({'title': formatter_log('INFO', '删除所有cookies'), 'value': f'删除所有cookies成功'})
 
     @action_group(SeleniumStepType.WindowSwitching)
-    def switch_frame(self, obj: ElementSerializers, timeout: int = 5):
+    def switch_frame(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         进入指定frame
         obj: 元素对象, 必填
-        timeout: 查找Frame元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
+        timeout: 查找Frame元素超时时间, int, 非必填，默认5s
         return: None
         """
-        frame = self.find_elements(obj, timeout)
+        frame = self.find_elements(obj, element_index, timeout)
         self.driver.switch_to.frame(frame)
         self._log.append({'title': formatter_log('INFO', '进入指定frame'), 'value': '进入指定frame成功'})
 
@@ -866,113 +867,122 @@ class SeleniumBaseAction:
         self._log.append({'title': formatter_log('INFO', '切换指定窗口'), 'value': f'{handler_name}'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def select_by_label(self, obj: ElementSerializers, label_text: str, timeout: int = 5):
+    def select_by_label(self, obj: ElementSerializers, label_text: str, element_index: int =0, timeout: int = 5):
         """
         按文本选择下拉列表选项
         obj: 元素对象, 必填
         label_text: str, 下拉列表的文本值
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        Select(self.find_elements(obj, timeout)).select_by_visible_text(label_text)
+        Select(self.find_elements(obj, element_index, timeout)).select_by_visible_text(label_text)
         self._log.append( {'title': formatter_log('INFO', '按文本选择下拉列表选项'), 'value': f'按文本选中成功:{label_text}'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def deselect_by_label(self, obj: ElementSerializers, label_text: str, timeout: int = 5):
+    def deselect_by_label(self, obj: ElementSerializers, label_text: str, element_index: int =0, timeout: int = 5):
         """
         按文本取消选择下拉列表选项
         obj: 元素对象, 必填
         label_text: str, 下拉列表的文本值
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        Select(self.find_elements(obj, timeout)).deselect_by_visible_text(label_text)
+        Select(self.find_elements(obj, element_index, timeout)).deselect_by_visible_text(label_text)
         self._log.append({'title': formatter_log('INFO', '按文本取消选择下拉列表选项'), 'value': f'按文本取消选中成功:{label_text}'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def select_by_value(self, obj: ElementSerializers, value: str, timeout: int = 5):
+    def select_by_value(self, obj: ElementSerializers, value: str, element_index: int =0, timeout: int = 5):
         """
         按值选择下拉列表选项
         obj: 元素对象, 必填
         value: str, 下拉列表的值
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
 
-        Select(self.find_elements(obj, timeout)).select_by_value(value)
+        Select(self.find_elements(obj, element_index, timeout)).select_by_value(value)
         self._log.append({'title': formatter_log('INFO', '按值选择下拉列表选项'), 'value': f'按值选中成功:{value}'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def deselect_by_value(self, obj: ElementSerializers, value: str, timeout: int = 5):
+    def deselect_by_value(self, obj: ElementSerializers, value: str, element_index: int =0, timeout: int = 5):
         """
         按值取消选择下拉列表选项
         obj: 元素对象, 必填
         value: str, 下拉列表的值
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
 
-        Select(self.find_elements(obj, timeout)).deselect_by_value(value)
+        Select(self.find_elements(obj, element_index, timeout)).deselect_by_value(value)
         self._log.append({'title': formatter_log('INFO', '按值取消选择下拉列表选项'), 'value': f'按值取消选中成功:{value}'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def select_by_index(self, obj: ElementSerializers, index: int, timeout: int = 5):
+    def select_by_index(self, obj: ElementSerializers, index: int, element_index: int =0, timeout: int = 5):
         """
         按索引选择下拉列表选项
         obj: 元素对象, 必填
         index: index, 下拉列表的索引
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
 
-        Select(self.find_elements(obj, timeout)).select_by_index(index)
+        Select(self.find_elements(obj, element_index, timeout)).select_by_index(index)
         self._log.append({'title': formatter_log('INFO', '按索引选择下拉列表选项'), 'value': f'按索引选中成功:{index}'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def deselect_by_index(self, obj: ElementSerializers, index: int, timeout: int = 5):
+    def deselect_by_index(self, obj: ElementSerializers, index: int, element_index: int =0, timeout: int = 5):
         """
         按索引取消选择下拉列表选项
         obj: 元素对象, 必填
         index: index, 下拉列表的索引
-        timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
 
-        Select(self.find_elements(obj, timeout)).deselect_by_index(index)
+        Select(self.find_elements(obj, element_index, timeout)).deselect_by_index(index)
         self._log.append({'title': formatter_log('INFO', '按索引取消选择下拉列表选项'), 'value': f'按索引取消选中成功:{index}'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def deselect_all(self, obj: ElementSerializers, timeout: int = 5):
+    def deselect_all(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         取消所有选中项
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        Select(self.find_elements(obj, timeout)).deselect_all()
+        Select(self.find_elements(obj, element_index, timeout)).deselect_all()
         self._log.append({'title': formatter_log('INFO', '取消所有选中项'), 'value': '取消所有选中项成功'})
 
     @action_group(SeleniumStepType.SelectClass)
-    def get_all_options(self, obj: ElementSerializers, timeout: int = 5):
+    def get_all_options(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         获取所有选项元素对象
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: List 所有选项的元素对象
         """
-        options = Select(self.find_elements(obj, timeout)).options
+        options = Select(self.find_elements(obj, element_index, timeout)).options
         self._log.append({'title': formatter_log('INFO', '获取所有选项'), 'value': '获取所有选项成功'})
         return options
 
     @action_group(SeleniumStepType.SelectClass)
-    def get_selected_options(self, obj: ElementSerializers, timeout: int = 5):
+    def get_selected_options(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         获取所有选中的选项元素对象
         obj: 元素对象, 必填
-        timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
+        timeout: 查找元素超时时间, int, 非必填，默认5s
         return: List 所有选中选项的元素对象
         """
-        options = Select(self.find_elements(obj, timeout)).all_selected_options
+        options = Select(self.find_elements(obj, element_index, timeout)).all_selected_options
         self._log.append({'title': formatter_log('INFO', '获取所有选中的选项元素对象'), 'value': '获取所有选中的选项元素对象成功'})
         return options
 
