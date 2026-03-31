@@ -219,88 +219,135 @@ class SeleniumBaseAction:
 
     # 元素操作
     @action_group(SeleniumStepType.ElementAction)
-    def click(self, obj: ElementSerializers, timeout: int = 5):
+    def click(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         点击元素
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        self.find_element(obj, timeout).click()
-        self._log.append({'title': formatter_log('INFO', '点击元素'), 'value': f'鼠标点击成功'})
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                element.click()
+        else:
+            self.find_elements(obj, timeout, element_index).click()
+        self._log.append({'title': formatter_log('INFO', '点击元素'), 'value': f'鼠 标点击成功'})
 
     @action_group(SeleniumStepType.ElementAction)
-    def send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
+    def send_keys(self, obj: ElementSerializers, value: str, element_index: int =0, timeout: int = 5):
         """
         输入文本
         obj: 元素对象, 必填
         value: 输入得内容， 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        self.find_element(obj, timeout).send_keys(value)
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                element.send_keys(value)
+        else:
+            self.find_elements(obj, timeout, element_index).send_keys(value)
         self._log.append({'title': formatter_log('INFO', '输入文本'), 'value': f'{value}'})
 
     @action_group(SeleniumStepType.ElementAction)
-    def clear(self, obj: ElementSerializers, timeout: int = 5):
+    def clear(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         清空文本
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        self.find_element(obj, timeout).clear()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                element.clear()
+        else:
+            self.find_elements(obj, timeout, element_index).clear()
         self._log.append({'title': formatter_log('INFO', '清空文本'), 'value': f'成功清空内容'})
 
     @action_group(SeleniumStepType.ElementAction)
-    def get_text(self, obj: ElementSerializers, timeout: int = 5):
+    def get_text(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         获取文本
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return: str 文本内容
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return: list[str] or str 元素文本内容, list[str] 多个元素, str 单个元素 文本内容
         """
-        text = self.find_element(obj, timeout).text
-        self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
-        return text
+        if element_index == -1:
+            text_list = []
+            for element in self.find_elements(obj, timeout, element_index):
+                text_list.append(element.text)
+            self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text_list.join("-")}'})
+            return text_list
+        else:
+            text = self.find_elements(obj, timeout, element_index).text
+            self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
+            return text
 
     @action_group(SeleniumStepType.ElementAction)
-    def get_tag_name(self, obj: ElementSerializers, timeout: int = 5):
+    def get_tag_name(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         获取标签名
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return: str 元素标签名
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return: list[str] or str 元素标签名, list[str] 多个元素, str 单个元素 标签内容
         """
-        tag_name = self.find_element(obj, timeout).tag_name
-        self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
-        return tag_name
+        if element_index == -1:
+            tag_name_list = []
+            for element in self.find_elements(obj, timeout, element_index):
+                tag_name_list.append(element.tag_name)
+            self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name_list.join("-")}'})
+            return tag_name_list
+        else:
+            tag_name = self.find_elements(obj, timeout, element_index).tag_name
+            self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
+            return tag_name
 
     @action_group(SeleniumStepType.ElementAction)
-    def get_attribute(self, obj: ElementSerializers, name: str, timeout: int = 5):
+    def get_attribute(self, obj: ElementSerializers, name: str, element_index: int =0, timeout: int = 5):
         """
         获取属性
         obj: 元素对象, 必填
         name: 元素属性名称, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return: str 元素属性值
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return: list[str] or str 元素属性值, list[str] 多个元素, str 单个元素 属性内容
         """
-        attr_value = self.find_element(obj, timeout).get_attribute(name)
-        self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
-        return attr_value
+        if element_index == -1:
+            attr_value_list = []
+            for element in self.find_elements(obj, timeout, element_index):
+                attr_value_list.append(element.get_attribute(name))
+            self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value_list.join("-")}'})
+            return attr_value_list
+        else:
+            attr_value = self.find_elements(obj, timeout, element_index).get_attribute(name)
+            self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
+            return attr_value
 
     @action_group(SeleniumStepType.ElementAction)
-    def get_css_property(self, obj: ElementSerializers, name: str, timeout: int = 5):
+    def get_css_property(self, obj: ElementSerializers, name: str, element_index: int =0, timeout: int = 5):
         """
         获取CSS属性
         obj: 元素对象, 必填
         name: CSS属性名称, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return: str CSS属性值
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return: list[str] or str CSS属性值, list[str] 多个元素, str 单个元素 CSS属性值
         """
-        attr_value = self.find_element(obj, timeout).value_of_css_property(name)
-        self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
-        return attr_value
+        if element_index == -1:
+            attr_value_list = []
+            for element in self.find_elements(obj, timeout, element_index):
+                attr_value_list.append(element.value_of_css_property(name))
+            self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value_list.join("-")}'})
+            return attr_value_list
+        else:
+            attr_value = self.find_elements(obj, timeout, element_index).value_of_css_property(name)
+            self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
+            return attr_value
 
     @action_group(SeleniumStepType.ElementAction)
     def scroll_into_view(self, obj: ElementSerializers, timeout: int = 5):
@@ -310,149 +357,214 @@ class SeleniumBaseAction:
         timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
-        self.driver.execute_script("arguments[0].scrollIntoView();", self.find_element(obj, timeout))
+        self.driver.execute_script("arguments[0].scrollIntoView();", self.find_elements(obj, timeout))
         self._log.append({'title': formatter_log('INFO', '将元素移动到屏幕可见区域'), 'value': '将元素移动到屏幕可见区域成功'})
 
     @action_group(SeleniumStepType.ElementAction)
-    def is_displayed(self, obj: ElementSerializers, timeout: int = 5):
+    def is_displayed(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         元素是否显示
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return: bool True 显示, False 不显示
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return: list[bool] or bool 元素是否显示, True 显示, False 不显示
         """
-        result = self.find_element(obj, timeout).is_displayed()
-        self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
-        return result
+        result_list = []
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                result_list.append(element.is_displayed())
+            self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result_list.join("-")}'})
+            return result_list
+        else:
+            result = self.find_elements(obj, timeout, element_index).is_displayed()
+            self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
+            return result
 
     @action_group(SeleniumStepType.ElementAction)
-    def is_enabled(self, obj: ElementSerializers, timeout: int = 5):
+    def is_enabled(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         元素是否可用
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return: bool True 可用, False 不可用
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return: list[bool] or bool 元素是否可用, True 可用, False 不可用
         """
-        result = self.find_element(obj, timeout).is_enabled()
-        self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{result}'})
-        return attr_value
+        if element_index == -1:
+            result_list = []
+            for element in self.find_elements(obj, timeout, element_index):
+                result_list.append(element.is_enabled())
+            self._log.append({'title': formatter_log('INFO', '元素是否可用'), 'value': f'{result_list.join("-")}'})
+            return result_list
+        else:
+            result = self.find_elements(obj, timeout, element_index).is_enabled()
+            self._log.append({'title': formatter_log('INFO', '元素是否可用'), 'value': f'{result}'})
+            return result
 
     @action_group(SeleniumStepType.ElementAction)
-    def is_selected(self, obj: ElementSerializers, timeout: int = 5):
+    def is_selected(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         元素是否选中
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return: bool True 选中, False 非选中
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return: list[bool] or bool 元素是否选中, True 选中, False 非选中
         """
-        result = self.find_element(obj, timeout).is_selected()
-        self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
-        return attr_value
+        result_list = []
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                result_list.append(element.is_selected())
+            self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result_list.join("-")}'})
+            return result_list
+        else:
+            result = self.find_elements(obj, timeout, element_index).is_selected()
+            self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
+            return result
 
     @action_group(SeleniumStepType.ElementAction)
-    def submit(self, obj: ElementSerializers, timeout: int = 5):
+    def submit(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         提交表单
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        self.find_element(obj, timeout).submit()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                element.submit()
+        else:
+            self.find_elements(obj, timeout, element_index).submit()
         self._log.append({'title': formatter_log('INFO', '提交表单'), 'value': '提交表单成功'})
 
     # 鼠标操作
     @action_group(SeleniumStepType.MouseAction)
-    def click_perform(self, obj: ElementSerializers, timeout: int = 5):
+    def click_perform(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         鼠标单击
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        ActionChains(self.driver).click(self.find_element(obj, timeout)).perform()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                ActionChains(self.driver).click(element).perform()
+        else:
+            ActionChains(self.driver).click(self.find_elements(obj, timeout, element_index)).perform()
         self._log.append({'title': formatter_log('INFO', '鼠标单击'), 'value': '鼠标单击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
-    def double_click(self, obj: ElementSerializers, timeout: int = 5):
+    def double_click(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         鼠标双击
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        ActionChains(self.driver).double_click(self.find_element(obj, timeout)).perform()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                ActionChains(self.driver).double_click(element).perform()
+        else:
+            ActionChains(self.driver).double_click(self.find_elements(obj, timeout, element_index)).perform()
         self._log.append({'title': formatter_log('INFO', '鼠标双击'), 'value': f'鼠标双击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
-    def move_to_element(self, obj: ElementSerializers, timeout: int = 5):
+    def move_to_element(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         鼠标悬停
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 非必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        ActionChains(self.driver).move_to_element(self.find_element(obj, timeout)).perform()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                ActionChains(self.driver).move_to_element(element).perform()
+        else:
+            ActionChains(self.driver).move_to_element(self.find_elements(obj, timeout, element_index)).perform()
         self._log.append({'title': formatter_log('INFO', '鼠标悬停'), 'value': f'鼠标悬停成功'})
 
     @action_group(SeleniumStepType.MouseAction)
-    def context_click(self, obj: ElementSerializers, timeout: int = 5):
+    def context_click(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         右键点击
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        ActionChains(self.driver).context_click(self.find_element(obj, timeout)).perform()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                ActionChains(self.driver).context_click(element).perform()
+        else:
+            ActionChains(self.driver).context_click(self.find_elements(obj, timeout, element_index)).perform()
         self._log.append({'title': formatter_log('INFO', '右键点击'), 'value': '鼠标右键点击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
-    def click_and_hold(self, obj: ElementSerializers, timeout: int = 5):
+    def click_and_hold(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         点击并按住
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        ActionChains(self.driver).click_and_hold(self.find_element(obj, timeout)).perform()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                ActionChains(self.driver).click_and_hold(element).perform()
+        else:
+            ActionChains(self.driver).click_and_hold(self.find_elements(obj, timeout, element_index)).perform()
         self._log.append({'title': formatter_log('INFO', '点击并按住'), 'value': '点击并按住成功'})
 
     @action_group(SeleniumStepType.MouseAction)
-    def release(self, obj: ElementSerializers, timeout: int = 5):
+    def release(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         释放
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         return: None
         """
-        ActionChains(self.driver).release(self.find_element(obj, timeout)).perform()
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                ActionChains(self.driver).release(element).perform()
+        else:
+            ActionChains(self.driver).release(self.find_elements(obj, timeout, element_index)).perform()
         self._log.append({'title': formatter_log('INFO', '释放'), 'value': '释放成功'})
 
     @action_group(SeleniumStepType.MouseAction)
-    def drag_and_drop(self, obj1: ElementSerializers, obj2: ElementSerializers, timeout: int = 5):
+    def drag_and_drop(self, obj1: ElementSerializers, obj2: ElementSerializers, element1_index: int =0, element2_index: int =0, timeout: int = 5):
         """
         拖放
         obj1: 元素对象, 必填
         obj2: 元素对象, 必填
         timeout: 查找元素超时时间, int, 非必填，默认5s
-        return: None
+        element1_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
+        element2_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         """
-        ele1, ele2 = self.find_element(obj1, timeout), self.find_element(obj2, timeout)
-        ActionChains(self.driver).drag_and_drop(ele1, ele2).perform()
+        ActionChains(self.driver).drag_and_drop(self.find_elements(obj1, timeout, element1_index), self.find_elements(obj2, timeout, element2_index))
         self._log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
 
     @action_group(SeleniumStepType.MouseAction)
-    def drag_and_drop_by_offset(self, obj: ElementSerializers, x_offset: int, y_offset: int, timeout: int = 5):
+    def drag_and_drop_by_offset(self, obj: ElementSerializers, element_index: int =0, x_offset: int =0, y_offset: int =0, timeout: int = 5):
         """
         拖放偏移
         obj: 元素对象, 必填
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
         x_offset: x轴偏移量
         y_offset: y轴偏移量
         timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
-        source = self.find_element(obj, timeout)
+        source = None
+        if element_index == -1:
+            for element in self.find_elements(obj, timeout, element_index):
+                ActionChains(self.driver).drag_and_drop_by_offset(element, x_offset, y_offset).perform()
+        else:
+            source = self.find_elements(obj, timeout, element_index)
         ActionChains(self.driver).drag_and_drop_by_offset(source, x_offset, y_offset).perform()
-        self._log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
+        self._log.append({'title': formatter_log('INFO', '拖放偏移'), 'value': f'拖放偏移成功'})
 
     # 键盘操作
     @action_group(SeleniumStepType.KeyboardAction)
@@ -604,26 +716,33 @@ class SeleniumBaseAction:
         try:
             ai_loc_obj = generate_loc_path_by_ai(obj['name'], self.code, self.case_logs_obj)
             ai_loc_by, ai_loc_value = ai_loc_obj['by'],  ai_loc_obj['value']
-            driver_obj = self.driver.find_element(ai_loc_by, ai_loc_value)
+            driver_obj = self.driver.find_elements(ai_loc_by, ai_loc_value)
             self._update_loc(obj, web_loc_list, ai_loc_by, ai_loc_value)
             return driver_obj
         except Exception:
             raise NoSuchElementException
 
-    def find_element(self, obj: ElementSerializers, timeout: int = 5):
+    def find_elements(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
-        查找元素
+        查找元素列表
         obj: 元素对象, 必填
         timeout: 查找元素超时时间, int, 必填，默认5s
-        return obj 元素对象
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素, -1 返回所有元素
+        return list 元素对象列表
         """
         web_loc_list = obj['web']
         self._update_page_content()
         for web_obj in web_loc_list:
             try:
                 self.wait_element_located(web_obj, timeout)
-                return self.driver.find_element(web_obj['by'], web_obj['value'])
-            except TimeoutException:
+                element_list = self.driver.find_elements(web_obj['by'], web_obj['value'])
+                if element_index == -1:
+                    return element_list
+                elif len(element_list) == 0 or element_index >= len(element_list):
+                    raise NoSuchElementException
+                else:
+                    return element_list[element_index]
+            except NoSuchElementException:
                 base64_str = 'data:image/png;base64,' + self.driver.get_screenshot_as_base64()
                 self._log.append({'title': formatter_log('ERROR', f'查找元素失败'), 'value': f'', 'uri': base64_str})
                 continue
@@ -705,7 +824,7 @@ class SeleniumBaseAction:
         timeout: 查找Frame元素超时时间, int, 必填，默认5s
         return: None
         """
-        frame = self.find_element(obj, timeout)
+        frame = self.find_elements(obj, timeout)
         self.driver.switch_to.frame(frame)
         self._log.append({'title': formatter_log('INFO', '进入指定frame'), 'value': '进入指定frame成功'})
 
@@ -755,7 +874,7 @@ class SeleniumBaseAction:
         timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        Select(self.find_element(obj, timeout)).select_by_visible_text(label_text)
+        Select(self.find_elements(obj, timeout)).select_by_visible_text(label_text)
         self._log.append( {'title': formatter_log('INFO', '按文本选择下拉列表选项'), 'value': f'按文本选中成功:{label_text}'})
 
     @action_group(SeleniumStepType.SelectClass)
@@ -767,7 +886,7 @@ class SeleniumBaseAction:
         timeout: 查找元素超时时间, int, 非必填，默认5s
         return: None
         """
-        Select(self.find_element(obj, timeout)).deselect_by_visible_text(label_text)
+        Select(self.find_elements(obj, timeout)).deselect_by_visible_text(label_text)
         self._log.append({'title': formatter_log('INFO', '按文本取消选择下拉列表选项'), 'value': f'按文本取消选中成功:{label_text}'})
 
     @action_group(SeleniumStepType.SelectClass)
@@ -780,7 +899,7 @@ class SeleniumBaseAction:
         return: None
         """
 
-        Select(self.find_element(obj, timeout)).select_by_value(value)
+        Select(self.find_elements(obj, timeout)).select_by_value(value)
         self._log.append({'title': formatter_log('INFO', '按值选择下拉列表选项'), 'value': f'按值选中成功:{value}'})
 
     @action_group(SeleniumStepType.SelectClass)
@@ -793,7 +912,7 @@ class SeleniumBaseAction:
         return: None
         """
 
-        Select(self.find_element(obj, timeout)).deselect_by_value(value)
+        Select(self.find_elements(obj, timeout)).deselect_by_value(value)
         self._log.append({'title': formatter_log('INFO', '按值取消选择下拉列表选项'), 'value': f'按值取消选中成功:{value}'})
 
     @action_group(SeleniumStepType.SelectClass)
@@ -806,7 +925,7 @@ class SeleniumBaseAction:
         return: None
         """
 
-        Select(self.find_element(obj, timeout)).select_by_index(index)
+        Select(self.find_elements(obj, timeout)).select_by_index(index)
         self._log.append({'title': formatter_log('INFO', '按索引选择下拉列表选项'), 'value': f'按索引选中成功:{index}'})
 
     @action_group(SeleniumStepType.SelectClass)
@@ -819,7 +938,7 @@ class SeleniumBaseAction:
         return: None
         """
 
-        Select(self.find_element(obj, timeout)).deselect_by_index(index)
+        Select(self.find_elements(obj, timeout)).deselect_by_index(index)
         self._log.append({'title': formatter_log('INFO', '按索引取消选择下拉列表选项'), 'value': f'按索引取消选中成功:{index}'})
 
     @action_group(SeleniumStepType.SelectClass)
@@ -830,7 +949,7 @@ class SeleniumBaseAction:
         timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
-        Select(self.find_element(obj, timeout)).deselect_all()
+        Select(self.find_elements(obj, timeout)).deselect_all()
         self._log.append({'title': formatter_log('INFO', '取消所有选中项'), 'value': '取消所有选中项成功'})
 
     @action_group(SeleniumStepType.SelectClass)
@@ -841,7 +960,7 @@ class SeleniumBaseAction:
         timeout: 查找元素超时时间, int, 必填，默认5s
         return: List 所有选项的元素对象
         """
-        options = Select(self.find_element(obj, timeout)).options
+        options = Select(self.find_elements(obj, timeout)).options
         self._log.append({'title': formatter_log('INFO', '获取所有选项'), 'value': '获取所有选项成功'})
         return options
 
@@ -853,12 +972,13 @@ class SeleniumBaseAction:
         timeout: 查找元素超时时间, int, 必填，默认5s
         return: List 所有选中选项的元素对象
         """
-        options = Select(self.find_element(obj, timeout)).all_selected_options
+        options = Select(self.find_elements(obj, timeout)).all_selected_options
         self._log.append({'title': formatter_log('INFO', '获取所有选中的选项元素对象'), 'value': '获取所有选中的选项元素对象成功'})
         return options
 
 
 selenium_actions = [{
+
                     'id': key,
                     'name': key,
                     'script': inspect.getsource(value),
@@ -874,12 +994,6 @@ selenium_func_map = {key: value for key, value in SeleniumBaseAction.__dict__.it
 selenium_func_doc = {key: [new_str.strip() for new_str in value.__doc__.strip().split('\n')]
                      for key, value in SeleniumBaseAction.__dict__.items()
                      if not key.startswith('_')}
-
-
-def get_obj_params_value(element_id, env_id):
-    data = ElementSerializers(Element.objects.all().get(id=element_id, is_delete=False)).data
-    env_plant_obj = EnvPlant.objects.all().get(env=env_id, plant=plant_id, is_delete=False)
-    return env_plant_obj.host, data
 
 
 def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
