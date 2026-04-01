@@ -228,10 +228,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 element.click()
         else:
-            self.find_elements(obj, timeout, element_index).click()
+            self.find_elements(obj, element_index, timeout).click()
         self._log.append({'title': formatter_log('INFO', '点击元素'), 'value': f'鼠 标点击成功'})
 
     @action_group(SeleniumStepType.ElementAction)
@@ -245,10 +245,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 element.send_keys(value)
         else:
-            self.find_elements(obj, timeout, element_index).send_keys(value)
+            self.find_elements(obj, element_index, timeout).send_keys(value)
         self._log.append({'title': formatter_log('INFO', '输入文本'), 'value': f'{value}'})
 
     @action_group(SeleniumStepType.ElementAction)
@@ -261,10 +261,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 element.clear()
         else:
-            self.find_elements(obj, timeout, element_index).clear()
+            self.find_elements(obj, element_index, timeout).clear()
         self._log.append({'title': formatter_log('INFO', '清空文本'), 'value': f'成功清空内容'})
 
     @action_group(SeleniumStepType.ElementAction)
@@ -278,12 +278,12 @@ class SeleniumBaseAction:
         """
         if element_index == -1:
             text_list = []
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 text_list.append(element.text)
             self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text_list.join("-")}'})
             return text_list
         else:
-            text = self.find_elements(obj, timeout, element_index).text
+            text = self.find_elements(obj, element_index, timeout).text
             self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
             return text
 
@@ -298,12 +298,12 @@ class SeleniumBaseAction:
         """
         if element_index == -1:
             tag_name_list = []
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 tag_name_list.append(element.tag_name)
             self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name_list.join("-")}'})
             return tag_name_list
         else:
-            tag_name = self.find_elements(obj, timeout, element_index).tag_name
+            tag_name = self.find_elements(obj, element_index, timeout).tag_name
             self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
             return tag_name
 
@@ -319,12 +319,12 @@ class SeleniumBaseAction:
         """
         if element_index == -1:
             attr_value_list = []
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 attr_value_list.append(element.get_attribute(name))
             self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value_list.join("-")}'})
             return attr_value_list
         else:
-            attr_value = self.find_elements(obj, timeout, element_index).get_attribute(name)
+            attr_value = self.find_elements(obj, element_index, timeout).get_attribute(name)
             self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
             return attr_value
 
@@ -340,24 +340,25 @@ class SeleniumBaseAction:
         """
         if element_index == -1:
             attr_value_list = []
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 attr_value_list.append(element.value_of_css_property(name))
             self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value_list.join("-")}'})
             return attr_value_list
         else:
-            attr_value = self.find_elements(obj, timeout, element_index).value_of_css_property(name)
+            attr_value = self.find_elements(obj, element_index, timeout).value_of_css_property(name)
             self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
             return attr_value
 
     @action_group(SeleniumStepType.ElementAction)
-    def scroll_into_view(self, obj: ElementSerializers, timeout: int = 5):
+    def scroll_into_view(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
         """
         将元素移动到屏幕可见区域
         obj: 元素对象, 必填
+        element_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         timeout: 查找元素超时时间, int, 必填，默认5s
         return: None
         """
-        self.driver.execute_script("arguments[0].scrollIntoView();", self.find_elements(obj, timeout))
+        self.driver.execute_script("arguments[0].scrollIntoView();", self.find_elements(obj, element_index, timeout))
         self._log.append({'title': formatter_log('INFO', '将元素移动到屏幕可见区域'), 'value': '将元素移动到屏幕可见区域成功'})
 
     @action_group(SeleniumStepType.ElementAction)
@@ -371,12 +372,12 @@ class SeleniumBaseAction:
         """
         result_list = []
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 result_list.append(element.is_displayed())
             self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result_list.join("-")}'})
             return result_list
         else:
-            result = self.find_elements(obj, timeout, element_index).is_displayed()
+            result = self.find_elements(obj, element_index, timeout).is_displayed()
             self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
             return result
 
@@ -391,12 +392,12 @@ class SeleniumBaseAction:
         """
         if element_index == -1:
             result_list = []
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 result_list.append(element.is_enabled())
             self._log.append({'title': formatter_log('INFO', '元素是否可用'), 'value': f'{result_list.join("-")}'})
             return result_list
         else:
-            result = self.find_elements(obj, timeout, element_index).is_enabled()
+            result = self.find_elements(obj, element_index, timeout).is_enabled()
             self._log.append({'title': formatter_log('INFO', '元素是否可用'), 'value': f'{result}'})
             return result
 
@@ -411,12 +412,12 @@ class SeleniumBaseAction:
         """
         result_list = []
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 result_list.append(element.is_selected())
             self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result_list.join("-")}'})
             return result_list
         else:
-            result = self.find_elements(obj, timeout, element_index).is_selected()
+            result = self.find_elements(obj, element_index, timeout).is_selected()
             self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
             return result
 
@@ -430,10 +431,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 element.submit()
         else:
-            self.find_elements(obj, timeout, element_index).submit()
+            self.find_elements(obj, element_index, timeout).submit()
         self._log.append({'title': formatter_log('INFO', '提交表单'), 'value': '提交表单成功'})
 
     # 鼠标操作
@@ -447,10 +448,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 ActionChains(self.driver).click(element).perform()
         else:
-            ActionChains(self.driver).click(self.find_elements(obj, timeout, element_index)).perform()
+            ActionChains(self.driver).click(self.find_elements(obj, element_index, timeout)).perform()
         self._log.append({'title': formatter_log('INFO', '鼠标单击'), 'value': '鼠标单击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
@@ -463,10 +464,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 ActionChains(self.driver).double_click(element).perform()
         else:
-            ActionChains(self.driver).double_click(self.find_elements(obj, timeout, element_index)).perform()
+            ActionChains(self.driver).double_click(self.find_elements(obj, element_index, timeout)).perform()
         self._log.append({'title': formatter_log('INFO', '鼠标双击'), 'value': f'鼠标双击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
@@ -479,10 +480,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 ActionChains(self.driver).move_to_element(element).perform()
         else:
-            ActionChains(self.driver).move_to_element(self.find_elements(obj, timeout, element_index)).perform()
+            ActionChains(self.driver).move_to_element(self.find_elements(obj, element_index, timeout)).perform()
         self._log.append({'title': formatter_log('INFO', '鼠标悬停'), 'value': f'鼠标悬停成功'})
 
     @action_group(SeleniumStepType.MouseAction)
@@ -495,10 +496,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 ActionChains(self.driver).context_click(element).perform()
         else:
-            ActionChains(self.driver).context_click(self.find_elements(obj, timeout, element_index)).perform()
+            ActionChains(self.driver).context_click(self.find_elements(obj, element_index, timeout)).perform()
         self._log.append({'title': formatter_log('INFO', '右键点击'), 'value': '鼠标右键点击成功'})
 
     @action_group(SeleniumStepType.MouseAction)
@@ -511,10 +512,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 ActionChains(self.driver).click_and_hold(element).perform()
         else:
-            ActionChains(self.driver).click_and_hold(self.find_elements(obj, timeout, element_index)).perform()
+            ActionChains(self.driver).click_and_hold(self.find_elements(obj, element_index, timeout)).perform()
         self._log.append({'title': formatter_log('INFO', '点击并按住'), 'value': '点击并按住成功'})
 
     @action_group(SeleniumStepType.MouseAction)
@@ -527,10 +528,10 @@ class SeleniumBaseAction:
         return: None
         """
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 ActionChains(self.driver).release(element).perform()
         else:
-            ActionChains(self.driver).release(self.find_elements(obj, timeout, element_index)).perform()
+            ActionChains(self.driver).release(self.find_elements(obj, element_index, timeout)).perform()
         self._log.append({'title': formatter_log('INFO', '释放'), 'value': '释放成功'})
 
     @action_group(SeleniumStepType.MouseAction)
@@ -543,7 +544,7 @@ class SeleniumBaseAction:
         element2_index: 元素索引, int, 非必填，默认0，用于获取指定索引的元素
         timeout: 查找元素超时时间, int, 非必填，默认5s
         """
-        ActionChains(self.driver).drag_and_drop(self.find_elements(obj1, timeout, element1_index), self.find_elements(obj2, timeout, element2_index))
+        ActionChains(self.driver).drag_and_drop(self.find_elements(obj1, element1_index, timeout), self.find_elements(obj2, element2_index, timeout)).perform()
         self._log.append({'title': formatter_log('INFO', '拖放'), 'value': f'拖放成功'})
 
     @action_group(SeleniumStepType.MouseAction)
@@ -559,10 +560,10 @@ class SeleniumBaseAction:
         """
         source = None
         if element_index == -1:
-            for element in self.find_elements(obj, timeout, element_index):
+            for element in self.find_elements(obj, element_index, timeout):
                 ActionChains(self.driver).drag_and_drop_by_offset(element, x_offset, y_offset).perform()
         else:
-            source = self.find_elements(obj, timeout, element_index)
+            source = self.find_elements(obj, element_index, timeout)
         ActionChains(self.driver).drag_and_drop_by_offset(source, x_offset, y_offset).perform()
         self._log.append({'title': formatter_log('INFO', '拖放偏移'), 'value': f'拖放偏移成功'})
 
@@ -716,7 +717,7 @@ class SeleniumBaseAction:
         try:
             ai_loc_obj = generate_loc_path_by_ai(obj['name'], self.code, self.case_logs_obj)
             ai_loc_by, ai_loc_value = ai_loc_obj['by'],  ai_loc_obj['value']
-            driver_obj = self.driver.find_elements(ai_loc_by, ai_loc_value)
+            driver_obj = self.driver.find_element(ai_loc_by, ai_loc_value)
             self._update_loc(obj, web_loc_list, ai_loc_by, ai_loc_value)
             return driver_obj
         except Exception:
@@ -742,7 +743,7 @@ class SeleniumBaseAction:
                     raise NoSuchElementException
                 else:
                     return element_list[element_index]
-            except NoSuchElementException:
+            except (NoSuchElementException, TimeoutException):
                 base64_str = 'data:image/png;base64,' + self.driver.get_screenshot_as_base64()
                 self._log.append({'title': formatter_log('ERROR', f'查找元素失败'), 'value': f'', 'uri': base64_str})
                 continue
