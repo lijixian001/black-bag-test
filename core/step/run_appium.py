@@ -24,8 +24,7 @@ from core.common import single_replace_data, set_func_extract, get_function_para
 from core.com.check import loop_assert_by_check_list
 from black_bag import settings
 from core.step.run_python_script import exec_and_return
-from core.step_model import StepModel, StepResponse, action_group, AppiumStepType
-
+from core.step_model import StepModel, StepResponse, action_group, AppiumStepType, AppiumStepTypeName
 
 class AppiumBaseAction:
 
@@ -106,7 +105,7 @@ class AppiumBaseAction:
                 self._log.append({'title': formatter_log('ERROR', f'查找元素失败'), 'value': f'', 'uri': base64_str})
                 continue
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def click(self, obj: ElementSerializers, timeout: int = 5):
         """
         点击元素
@@ -117,7 +116,7 @@ class AppiumBaseAction:
         self.find_element(obj, timeout).click()
         self._log.append({'title': formatter_log('INFO', '点击元素'), 'value': f'鼠标点击成功'})
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def send_keys(self, obj: ElementSerializers, value: str, timeout: int = 5):
         """
         输入内容
@@ -129,7 +128,7 @@ class AppiumBaseAction:
         self.find_element(obj, timeout).send_keys(value)
         self._log.append({'title': formatter_log('INFO', '输入内容'), 'value': f'{value}'})
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def clear(self, obj: ElementSerializers, timeout: int = 5):
         """
         清空元素的文本内容
@@ -140,7 +139,7 @@ class AppiumBaseAction:
         self.find_element(obj, timeout).clear()
         self._log.append({'title': formatter_log('INFO', '清空内容'), 'value': f'清空内容成功'})
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def get_text(self, obj: ElementSerializers, timeout: int = 5):
         """
         获取文本
@@ -152,7 +151,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '获取文本'), 'value': f'{text}'})
         return text
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def get_page_source(self):
         """
         获取页面源码
@@ -161,7 +160,7 @@ class AppiumBaseAction:
         page_source = self.driver.page_source
         self._log.append({'title': formatter_log('INFO', '获取页面源码'), 'value': f'{page_source}'})
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def get_tag_name(self, obj: ElementSerializers, timeout: int = 5):
         """
         获取标签名
@@ -173,7 +172,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '获取标签名'), 'value': f'{tag_name}'})
         return tag_name
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def get_attribute(self, obj: ElementSerializers, name: str, timeout: int = 5):
         """
         获取属性
@@ -186,7 +185,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '获取属性'), 'value': f'{attr_value}'})
         return attr_value
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def get_css_property(self, obj: ElementSerializers, name: str, timeout: int = 5):
         """
         获取CSS属性
@@ -199,7 +198,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{attr_value}'})
         return attr_value
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def scroll_into_view(self, obj: ElementSerializers, timeout: int = 5):
         """
         将元素移动到屏幕可见区域
@@ -210,7 +209,7 @@ class AppiumBaseAction:
         self.driver.execute_script("arguments[0].scrollIntoView();", self.find_element(obj, timeout))
         self._log.append({'title': formatter_log('INFO', '将元素移动到屏幕可见区域'), 'value': '将元素移动到屏幕可见区域成功'})
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def is_displayed(self, obj: ElementSerializers, timeout: int = 5):
         """
         元素是否显示
@@ -222,7 +221,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '元素是否显示'), 'value': f'{result}'})
         return result
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def is_enabled(self, obj: ElementSerializers, timeout: int = 5):
         """
         元素是否可用
@@ -234,7 +233,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '获取CSS属性'), 'value': f'{result}'})
         return attr_value
 
-    @action_group(AppiumStepType.ElementAction)
+    @action_group(AppiumStepType.ElementAction, AppiumStepTypeName.ElementAction)
     def is_selected(self, obj: ElementSerializers, timeout: int = 5):
         """
         元素是否选中
@@ -246,7 +245,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '元素是否选中'), 'value': f'{result}'})
         return attr_value
 
-    @action_group(AppiumStepType.Screenshots)
+    @action_group(AppiumStepType.Screenshots, AppiumStepTypeName.Screenshots)
     def screenshot(self):
         """
         屏幕截图
@@ -265,7 +264,7 @@ class AppiumBaseAction:
         self.driver.terminate_app(self.package_name)
 
     # 手机操作
-    @action_group(AppiumStepType.PhoneAction)
+    @action_group(AppiumStepType.PhoneAction, AppiumStepTypeName.PhoneAction)
     def back(self):
         """
         返回上一页
@@ -274,7 +273,7 @@ class AppiumBaseAction:
         self.driver.back()
         self._log.append({'title': formatter_log('INFO', '返回上一页'), 'value': '成功返回上一页'})
 
-    @action_group(AppiumStepType.PhoneAction)
+    @action_group(AppiumStepType.PhoneAction, AppiumStepTypeName.PhoneAction)
     def forward(self):
         """
         返回下一页
@@ -283,7 +282,7 @@ class AppiumBaseAction:
         self.driver.forward()
         self._log.append({'title': formatter_log('INFO', '返回下一页'), 'value': '成功返回下一页'})
 
-    @action_group(AppiumStepType.PhoneAction)
+    @action_group(AppiumStepType.PhoneAction, AppiumStepTypeName.PhoneAction)
     def swipe_down(self, start_x: float = 0.5, start_y: float = 0.7, end_x: float = 0.5, end_y: float = 0.3,
                    duration_ms: int = 1000):
         """
@@ -311,7 +310,7 @@ class AppiumBaseAction:
         self.driver.swipe(start_x, start_y, end_x, end_y, duration_ms)
         self._log.append({'title': formatter_log('INFO', '向下滑动'), 'value': '成功向下滑动'})
 
-    @action_group(AppiumStepType.PhoneAction)
+    @action_group(AppiumStepType.PhoneAction, AppiumStepTypeName.PhoneAction)
     def swipe_up(self, start_x: float = 0.5, start_y: float = 0.3, end_x: float = 0.5, end_y: float = 0.7,
                  duration_ms: int = 1000):
         """
@@ -339,7 +338,7 @@ class AppiumBaseAction:
         self.driver.swipe(start_x, start_y, end_x, end_y, duration_ms)
         self._log.append({'title': formatter_log('INFO', '向上滑动'), 'value': '成功向上滑动'})
 
-    @action_group(AppiumStepType.PhoneAction)
+    @action_group(AppiumStepType.PhoneAction, AppiumStepTypeName.PhoneAction)
     def swipe_left(self, start_x: float = 0.8, start_y: float = 0.5, end_x: float = 0.2, end_y: float = 0.5,
                    duration_ms: int = 800):
         """
@@ -364,7 +363,7 @@ class AppiumBaseAction:
         self.driver.swipe(start_x, start_y, end_x, end_y, duration_ms)
         self._log.append({'title': formatter_log('INFO', '向左滑动'), 'value': '成功向左滑动'})
 
-    @action_group(AppiumStepType.PhoneAction)
+    @action_group(AppiumStepType.PhoneAction, AppiumStepTypeName.PhoneAction)
     def swipe_right(self, start_x: float = 0.2, start_y: float = 0.5, end_x: float = 0.8, end_y: float = 0.5,
                     duration_ms: int = 800):
         """
@@ -393,7 +392,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '向右滑动'), 'value': '成功向右滑动'})
 
     # 上下文操作
-    @action_group(AppiumStepType.Content)
+    @action_group(AppiumStepType.Content, AppiumStepTypeName.Content)
     def get_contexts(self):
         """
         获取所有上下文
@@ -403,7 +402,7 @@ class AppiumBaseAction:
         _contexts = json.dumps(contexts)
         self._log.append({'title': formatter_log('INFO', '获取上下文'), 'value': f'{_contexts}'})
 
-    @action_group(AppiumStepType.Content)
+    @action_group(AppiumStepType.Content, AppiumStepTypeName.Content)
     def get_current_context(self):
         """
         获取当前上下文
@@ -412,7 +411,7 @@ class AppiumBaseAction:
         context = self.driver.current_context
         self._log.append({'title': formatter_log('INFO', '获取当前上下文'), 'value': f'{context}'})
 
-    @action_group(AppiumStepType.Content)
+    @action_group(AppiumStepType.Content, AppiumStepTypeName.Content)
     def switch_to_context(self, content_name: str):
         """
         切换上下文
@@ -423,7 +422,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '切换上下文'), 'value': f'{content_name}'})
 
     # 弹窗操作
-    @action_group(AppiumStepType.AlertHandling)
+    @action_group(AppiumStepType.AlertHandling, AppiumStepTypeName.AlertHandling)
     def get_alert_text(self, timeout: int = 5):
         """
         获取弹窗文本内容
@@ -436,7 +435,7 @@ class AppiumBaseAction:
         self._log.append({'title': formatter_log('INFO', '获取弹窗文本内容'), 'value': f'{text}'})
         return text
 
-    @action_group(AppiumStepType.AlertHandling)
+    @action_group(AppiumStepType.AlertHandling, AppiumStepTypeName.AlertHandling)
     def alert_accept(self, timeout: int = 5):
         """
         点击弹窗中的接受/确定按钮
@@ -448,7 +447,7 @@ class AppiumBaseAction:
         alter.accept()
         self._log.append({'title': formatter_log('INFO', '点击弹窗中的接受/确定按钮'), 'value': '点击弹窗中的接受/确定按钮成功'})
 
-    @action_group(AppiumStepType.AlertHandling)
+    @action_group(AppiumStepType.AlertHandling, AppiumStepTypeName.AlertHandling)
     def alert_dismiss(self, timeout: int = 5):
         """
         点击弹框的取消/拒绝按钮
@@ -460,7 +459,7 @@ class AppiumBaseAction:
         alter.dismiss()
         self._log.append({'title': formatter_log('INFO', '点击弹框的取消/拒绝按钮'), 'value': '点击弹框的取消/拒绝按钮成功'})
 
-    @action_group(AppiumStepType.AlertHandling)
+    @action_group(AppiumStepType.AlertHandling, AppiumStepTypeName.AlertHandling)
     def alert_send_keys(self, value: str, timeout: int = 5):
         """
         在弹框中输入内容
@@ -476,11 +475,12 @@ class AppiumBaseAction:
 
 appium_actions = [{
     'id': key,
-    'name': key,
     'script': inspect.getsource(value),
     'params': get_function_params(value),
-    'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')],
-    'group': value.__dict__.get('group')}
+    'name': [new_str.strip() for new_str in value.__doc__.strip().split('\n')][0],
+    'group': value.__dict__.get('group_id'),
+    'group_name': value.__dict__.get('group_name'),
+    }
     for key, value in AppiumBaseAction.__dict__.items()
     if not key.startswith('_')]
 

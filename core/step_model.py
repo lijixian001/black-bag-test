@@ -107,6 +107,20 @@ class SeleniumStepType:
     Screenshots = 10  # 屏幕截图
     SelectClass = 11  # 下拉框处理
 
+class SeleniumStepTypeName:
+    All = '全部操作'
+    DriverAction = '浏览器操作'
+    ElementAction = '元素操作'
+    MouseAction = '鼠标操作'
+    KeyboardAction = '键盘操作'
+    WaitAction = '等待机制'
+    AlertHandling = '弹窗处理'
+    WindowSwitching = '窗口切换'
+    CookiesManagement = 'Cookies 管理'
+    JavaScriptExecution = '执行js脚本'
+    Screenshots = '屏幕截图'
+    SelectClass = '下拉框处理'
+
 
 class AppiumStepType:
     All = 0  # 全部操作
@@ -117,6 +131,17 @@ class AppiumStepType:
     WaitAction = 5  # 等待机制
     Content = 6  # 上下文切换
     Screenshots = 10  # 屏幕截图
+
+
+class AppiumStepTypeName:
+    All = '全部操作'
+    ElementAction = '元素操作'
+    PhoneAction = '手机操作'
+    AlertHandling = '弹窗操作'
+    KeyboardAction = '键盘操作'
+    WaitAction = '等待机制'
+    Content = '上下文切换'
+    Screenshots = '屏幕截图'
 
 
 class SystemFuncType:
@@ -137,12 +162,13 @@ class SystemFuncType:
     InternetInfo = '网络信息'
 
 
-def action_group(name):
+def action_group(group_id , group_name=None):
     """
     为函数添加分组
     """
     def decorator(func):
-        func.group = name
+        func.group_id = group_id
+        func.group_name = group_name
         return func
     return decorator
 

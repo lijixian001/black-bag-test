@@ -40,6 +40,19 @@ class StepFilter(rest_framework.FilterSet):
     desc = rest_framework.CharFilter(lookup_expr='contains')
     module = rest_framework.BaseInFilter(field_name='case_steps__case__module', lookup_expr='in')
     case = rest_framework.BaseInFilter(field_name='case_steps__case', lookup_expr='in')
+    
+    # 自定义过滤器：com_step_type等于某个值或者type等于某个值
+    type = rest_framework.NumberFilter(method='filter_type')
+    
+    def filter_type(self, queryset, name, value):
+        """
+        过滤条件：com_step_type等于value或者type等于value
+        """
+        if value is not None:
+            # 使用Q对象实现OR条件
+            from django.db.models import Q
+            queryset = queryset.filter(Q(com_step_type=value) | Q(type=value))
+        return queryset
 
     class Meta:
         model = Step
