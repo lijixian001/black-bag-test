@@ -162,7 +162,7 @@ class SystemFuncType:
     InternetInfo = '网络信息'
 
 
-def action_group(group_id , group_name=None):
+def action_group(group_id, group_name=None):
     """
     为函数添加分组
     """

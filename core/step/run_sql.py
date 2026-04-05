@@ -24,6 +24,7 @@ def json_default(obj):
     # 可以继续添加其他类型的处理
     raise TypeError(f'Object of type {obj.__class__.__name__} is not JSON serializable')
 
+
 class SQLClient:
     def __init__(self, host: str, port: int, database: str, user: str, password: str):
         self.sql_connect = pymysql.connect(host=host, port=port, database=database, user=user, password=password,
@@ -62,15 +63,15 @@ class RedisClient(SQLClient):
     def __init__(self, host: str, port: int, database: str, user: str, password: str):
         self.sql_connect = redis.Redis(host=host, port=port, password=password, db=int(database), decode_responses=True)
 
-
     def get(self, key):
-        return  json.loads(self.sql_connect.get(key))
+        return json.loads(self.sql_connect.get(key))
 
     def delete(self, key):
         return self.sql_connect.delete(key)
 
     def close(self):
-       pass
+        pass
+
 
 def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
     step_id = step['id']
@@ -88,9 +89,9 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
     elif env_db_obj.type == EnvDb.SQLType.REDIS:
         sql_client = RedisClient(host=env_db_obj.host, port=env_db_obj.port, database=env_db_obj.name,
                                  user=env_db_obj.username, password=env_db_obj.password)
-    step_keyword : str =  step['keyword']
-    step_id : int = step['id']
-    sql_script : str = step['script']
+    step_keyword: str = step['keyword']
+    step_id: int = step['id']
+    sql_script: str = step['script']
     replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
     sql_script = replace_request_data(sql_script)
     sql_script = replace_all_func_value(faker_function_map, sql_script)

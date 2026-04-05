@@ -26,6 +26,7 @@ from black_bag import settings
 from core.step.run_python_script import exec_and_return
 from core.step_model import StepModel, StepResponse, action_group, AppiumStepType, AppiumStepTypeName
 
+
 class AppiumBaseAction:
 
     def __init__(self, case_params: object, case_logs_obj: object, package_name, activity_name, executor_id):

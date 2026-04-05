@@ -994,7 +994,7 @@ selenium_actions = [{
                     'params': get_function_params(value),
                     'name': [new_str.strip() for new_str in value.__doc__.strip().split('\n')][0],
                     'group': value.__dict__.get('group_id'),
-                    'group_name': value.__dict__.get('group_name'),}
+                    'group_name': value.__dict__.get('group_name')}
                     for key, value in SeleniumBaseAction.__dict__.items()
                     if not key.startswith('_')]
 
