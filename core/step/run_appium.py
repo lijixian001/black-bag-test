@@ -88,7 +88,6 @@ class AppiumBaseAction:
         WebDriverWait(self.driver, timeout, 0.5).until(
             expected_conditions.visibility_of_element_located((obj['by'], obj['value'])))
 
-    @action_group(AppiumStepType.ElementAction)
     def find_element(self, obj: ElementSerializers, timeout: int = 5):
         """
         查找元素
@@ -484,6 +483,7 @@ appium_actions = [{
     }
     for key, value in AppiumBaseAction.__dict__.items()
     if not key.startswith('_')]
+
 
 appium_func_map = {key: value for key, value in AppiumBaseAction.__dict__.items()
                    if not key.startswith('_')}

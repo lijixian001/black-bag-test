@@ -107,6 +107,7 @@ class SeleniumStepType:
     Screenshots = 10  # 屏幕截图
     SelectClass = 11  # 下拉框处理
 
+
 class SeleniumStepTypeName:
     All = '全部操作'
     DriverAction = '浏览器操作'
