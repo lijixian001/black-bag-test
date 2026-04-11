@@ -368,7 +368,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
 
 @shared_task(bind=True)
 def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id,
-                 report_id=0, rerun_times=0, func_case_id=None):
+                 report_id=0, rerun_times=0, func_case_id=None, fail_is_continue=True):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -446,7 +446,8 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             finally:
                 # 判断步骤是否继续执行还是停止
                 if case_logs_obj.result != CaseRunLog.CaseResult.SUCCESS:
-                    if step['fail_is_continue']:
+                    _fail_is_continue = step['fail_is_continue'] if report_id else fail_is_continue
+                    if _fail_is_continue:
                         case_logs_obj.result = CaseRunLog.CaseResult.SUCCESS
                         case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '重置测试结果'),
                                                                'value': '步骤执行失败继续执行'})
@@ -687,7 +688,8 @@ def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_i
     for case_id in cases:
         run_one_case.apply(kwargs={'env_id': env_id, 'case_id': case_id, 'user_id': user_id,
                                    'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
-                                   'report_id': report_id, 'rerun_times': rerun_times, 'func_case_id': None})
+                                   'report_id': report_id, 'rerun_times': rerun_times, 'func_case_id': None,
+                                   'fail_is_continue': False})
 
 
 @shared_task
@@ -701,7 +703,7 @@ def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_execu
             result = run_one_case.apply(kwargs={'env_id': env_id, 'case_id': auto_case_id, 'user_id': user_id,
                                                 'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
                                                 'report_id': report_id, 'rerun_times': rerun_times,
-                                                'func_case_id': func_case_id})
+                                                'func_case_id': func_case_id, 'fail_is_continue': False})
             results = results + result.result
 
         # 统计模块信息

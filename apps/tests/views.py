@@ -438,12 +438,15 @@ def case_run(request: Request):
     case_id = request.data.get('case_id')
     run_times = request.data.get('run_times')
     is_async = request.data.get('is_async')
+    fail_is_continue = request.data.get('fail_is_continue')
     web_executor_id = request.data.get('web_executor_id')
     app_executor_id = request.data.get('app_executor_id')
     if is_async:
-        [run_one_case.delay(env_id, case_id, request.user.id, web_executor_id, app_executor_id) for _ in range(run_times)]
+        [run_one_case.delay(env_id, case_id, request.user.id, web_executor_id, app_executor_id, 0, 0, None,
+                            fail_is_continue) for _ in range(run_times)]
     else:
-        [run_one_case(env_id, case_id, request.user.id, web_executor_id, app_executor_id) for _ in range(run_times)]
+        [run_one_case(env_id, case_id, request.user.id, web_executor_id, app_executor_id, 0, 0, None,
+                      fail_is_continue) for _ in range(run_times)]
     return Response(data='成功', status=200)
 
 
@@ -767,7 +770,6 @@ def get_appium_keys(request: Request):
     if is_group:
         # 按group_id分组，返回所有数据
         groups_dict = {}
-
         for obj in appium_actions:
             group_id = obj.get('group')
             group_name = obj.get('group_name', f'分组{group_id}')
