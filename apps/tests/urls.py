@@ -18,6 +18,7 @@ urlpatterns = [
     path('test/', include(route.urls), name='test'),
     path('test/actions/', views.action_keys),
     path('test/selenium/', views.get_selenium_keys),
+    path('test/playwright/', views.get_playwright_keys),
     path('test/func_cases/', views.get_logs_by_report),
     path('test/get_locust_run_data', views.get_locust_run_data),
     path('test/appium/', views.get_appium_keys),

@@ -53,10 +53,9 @@ class Case(BaseModel):
         ERROR = 3, '错误'
         NoRUN = 4, '未执行'
 
-    class CaseType(models.IntegerChoices):
-        AutoTest = 1, '自动化用例'
-        PerformerTest = 2, '性能用例'
-        FactoryTest = 3, '造数用例'
+    class WebEngineType(models.IntegerChoices):
+        SELENIUM = 1, 'Selenium'
+        PLAYWRIGHT = 2, 'Playwright'
 
     class FunctionCaseType(models.IntegerChoices):
         API = 1, 'API Case'
@@ -66,6 +65,8 @@ class Case(BaseModel):
         Performer = 5, 'Performance Case'
 
     name = models.CharField(verbose_name='用例名称', max_length=50, unique=True, error_messages={'unique': '用例名称不能重复'})
+    web_engine_type = models.IntegerField(verbose_name='web引擎类型', default=WebEngineType.PLAYWRIGHT,
+                                          choices=WebEngineType.choices)
     type = models.IntegerField(verbose_name='用例类型', default=FunctionCaseType.API, choices=FunctionCaseType.choices)
     tag = models.ManyToManyField('Tag', help_text='标签')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)

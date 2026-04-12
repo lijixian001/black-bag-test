@@ -26,9 +26,10 @@ from core.com.check import CHECK_FUNC_MAP
 from core.com.enum_obj import StepType
 from core.step.run_appium import appium_actions
 from core.step.run_selenium import selenium_actions
+from core.step.run_playwright import playwright_actions
 from core.system_function.faker import faker_function_list, faker_function_doc, faker_function_map, faker_function_doc_two
 from core.common import get_function_params
-from core.step_model import SeleniumStepType, AppiumStepType
+from core.step_model import SeleniumStepType, AppiumStepType, PlaywrightStepType
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 from utils.user_exception import EnvServiceNotExistException, EnvPlantNotExistException
 from celery import shared_task
@@ -741,6 +742,76 @@ def get_selenium_keys(request: Request):
 
         if step_type != SeleniumStepType.All:
             old_data = [obj for obj in selenium_actions if step_type == obj['group']]
+
+        if start + size < len(old_data):
+            keys = old_data[start: start + size]
+        else:
+            keys = old_data[start:]
+
+        data = {
+            'count': len(old_data),
+            'results': keys
+        }
+        return Response(data=data, status=200)
+
+
+@api_view(['GET'])
+def get_playwright_keys(request: Request):
+    is_group = request.query_params.get('group')
+    is_group = True if is_group else False
+    page = request.query_params.get('page')
+    size = request.query_params.get('size')
+    page = int(page) if page else None
+    size = int(size) if size else None
+    find_equal = request.query_params.get('find_equal')
+    name = request.query_params.get('name')
+    step_type = request.query_params.get('type')
+    step_type = int(step_type) if step_type else 0
+
+    if is_group:
+        # 按group_id分组，返回所有数据
+        groups_dict = {}
+
+        for obj in playwright_actions:
+            group_id = obj.get('group')
+            group_name = obj.get('group_name', f'分组{group_id}')
+
+            # 如果group_id不存在，跳过
+            if group_id is None:
+                continue
+
+            # 创建分组结构
+            if group_id not in groups_dict:
+                groups_dict[group_id] = {
+                    'id': group_id,
+                    'name': group_name,
+                    'isParent': True,
+                    'children': []
+                }
+
+            # 将操作添加到对应分组的children中
+            groups_dict[group_id]['children'].append(obj)
+
+        # 转换为列表格式并返回所有数据
+        data = list(groups_dict.values())
+
+        return Response(data={
+            'count': len(data),
+            'results': data
+        }, status=200)
+
+    else:
+        start = (page - 1) * size
+        if name:
+            if find_equal == 'true':
+                old_data = [obj for obj in playwright_actions if name == obj['id']]
+            else:
+                old_data = [obj for obj in playwright_actions if name in obj['id']]
+        else:
+            old_data = playwright_actions
+
+        if step_type != SeleniumStepType.All:
+            old_data = [obj for obj in playwright_actions if step_type == obj['group']]
 
         if start + size < len(old_data):
             keys = old_data[start: start + size]

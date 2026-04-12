@@ -723,7 +723,7 @@ class SeleniumBaseAction:
         except Exception:
             raise NoSuchElementException
 
-    def find_elements(self, obj: ElementSerializers, element_index: int =0, timeout: int = 5):
+    def find_elements(self, obj: ElementSerializers, element_index: int = 0, timeout: int = 5):
         """
         查找元素列表
         obj: 元素对象, 必填

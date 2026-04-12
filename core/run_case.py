@@ -30,6 +30,7 @@ from core.step.run_request import run_step_request
 from core.step.run_user_customize_function import run_step_user_customize_function
 from core.step.run_system_function import run_step_system_function
 from core.step.run_selenium import run_step_selenium
+from core.step.run_playwright import run_step_playwright
 from core.step.run_appium import run_step_appium
 from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
@@ -83,6 +84,7 @@ class StepType:
     UserCustomizeFunction = 1  # 用户自定义函数
     Request = 5  # request 类型的Api请求
     Selenium = 2  # selenium 类型的步骤
+    Playwright = 10  # Playwright 类型的步骤
     Appium = 7  # Appium 类型的步骤
     ComStep = 3  # 用户定义的公共步骤
     UserCustomizeScript = 4  # 用户定义一次性脚本
@@ -275,6 +277,7 @@ step_type_map = {
     StepType.Request: run_step_request,
     StepType.UserCustomizeFunction: run_step_user_customize_function,
     StepType.Selenium: run_step_selenium,
+    StepType.Playwright: run_step_playwright,
     StepType.Appium: run_step_appium,
     StepType.UserCustomizeScript: run_python_script,
     StepType.ComStep: False,
@@ -453,10 +456,10 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
                                                                'value': '步骤执行失败继续执行'})
                     else:
                         break
-        case.recent_test_result = case_logs_obj.result
-        case.save()
-        save_test_log(run_start_time, case_logs_obj)
         manager_obj.close_all()
+        case.recent_test_result = case_logs_obj.result
+        save_test_log(run_start_time, case_logs_obj)
+        case.save()
         if report_id:
             # 判断是否按功能用例收集脚本, 功能用例收集脚本不执行这里的按脚本用例收集标签和模块的信息
             if not func_case_id:

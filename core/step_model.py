@@ -145,6 +145,32 @@ class AppiumStepTypeName:
     Screenshots = '屏幕截图'
 
 
+class PlaywrightStepType:
+    All = 0  # 全部操作
+    DriverAction = 1  # 浏览器操作
+    ElementAction = 2  # 元素操作
+    MouseAction = 3  # 鼠标操作
+    KeyboardAction = 4  # 键盘操作
+    AlertHandling = 5  # 弹窗处理
+    WindowSwitching = 6  # 窗口切换
+    CookiesManagement = 7  # Cookies Management
+    JavaScriptExecution = 8  # js脚本执行
+    Screenshots = 9  # 屏幕截图
+
+
+class PlaywrightStepTypeName:
+    All = '全部操作'
+    DriverAction = '浏览器操作'
+    ElementAction = '元素操作'
+    MouseAction = '鼠标操作'
+    KeyboardAction = '键盘操作'
+    AlertHandling = '弹窗处理'
+    WindowSwitching = '窗口切换'
+    CookiesManagement = 'Cookies 管理'
+    JavaScriptExecution = '执行js脚本'
+    Screenshots = '屏幕截图'
+
+
 class SystemFuncType:
     StringGenerate = '字符串生成器'
     BuildFunc = '内置函数'
