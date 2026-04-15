@@ -1,5 +1,6 @@
 import requests
 import json
+import urllib.parse
 from datetime import datetime, timezone, timedelta
 import pytz
 
@@ -25,6 +26,7 @@ def send_dingtalk_message(webhook_url: str, report_url: str, project_name: str, 
                           case_rate: float, case_all: int, case_pass: int, case_fail: int,
                           report_title: str, start_time: datetime, end_time: datetime):
     try:
+        # 时区转换
         beijing_tz = pytz.timezone('Asia/Shanghai')
         if start_time.tzinfo is None:
             start_utc = start_time.replace(tzinfo=timezone.utc)
@@ -41,12 +43,13 @@ def send_dingtalk_message(webhook_url: str, report_url: str, project_name: str, 
         start_str = start_local.strftime("%Y-%m-%d %H:%M:%S")
         end_str = end_local.strftime("%Y-%m-%d %H:%M:%S")
 
+        # 通过率显示
         if percent == 100.0:
             pass_rate_display = "100% 🎉"
         else:
             pass_rate_display = f"{percent:.1f}%"
 
-        # 关键修复：使用 &nbsp; 强制产生空行，确保手机端间距
+        # 构建 actionCard 文本内容
         card_text = f"""# 🚀 {report_title}
 
 ---
@@ -75,6 +78,12 @@ def send_dingtalk_message(webhook_url: str, report_url: str, project_name: str, 
 -  📈  **通过率**：{pass_rate_display}
 """
 
+        # 关键修复：使用钉钉统一跳转协议，强制在外部浏览器打开
+        # 对原始 URL 进行编码
+        encoded_url = urllib.parse.quote(report_url, safe='')
+        # 构建协议链接
+        browser_url = f"dingtalk://dingtalkclient/page/link?url={encoded_url}&pc_slide=false"
+
         data = {
             "msgtype": "actionCard",
             "actionCard": {
@@ -83,7 +92,8 @@ def send_dingtalk_message(webhook_url: str, report_url: str, project_name: str, 
                 "hideAvatar": "0",
                 "btnOrientation": "0",
                 "singleTitle": "📄 查看详细报告",
-                "singleURL": report_url
+                "singleURL": browser_url,   # 使用协议链接
+                "pc_slide": False           # 同时保留此参数作为兼容
             }
         }
 
