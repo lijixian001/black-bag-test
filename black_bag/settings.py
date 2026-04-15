@@ -3,7 +3,7 @@ import time
 import sys
 from datetime import timedelta
 from pathlib import Path
-
+os.environ['DJANGO_ALLOW_ASYNC_UNSAFE'] = 'true'
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, os.path.join(BASE_DIR, 'apps'))

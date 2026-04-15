@@ -662,7 +662,7 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
 
     run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
     if suite_obj.push_msg:
-        end_run_push_msg(env_obj, report_obj)
+        end_run_push_msg(env_obj, report_obj.id)
 
 
 def get_all_case_num(cases):
@@ -792,16 +792,19 @@ def run_many_func_case(env_id, user_id, report_obj, suite_obj, cases, is_async, 
         func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times)
 
 
-def end_run_push_msg(env_obj, report_obj):
+def end_run_push_msg(env_obj, report_id):
     project_obj = Project.objects.get(id=env_obj.project.id)
+    report_obj = Report.objects.get(id=report_id)
 
     if project_obj.msg_push_type == Project.MsgPushType.DingDing:
         send_dingtalk_message(webhook_url=project_obj.url,
                               report_url=f'http://192.168.2.35:18080/#/report/listView?id={report_obj.id}',
+                              project_name=project_obj.name, env_name=env_obj.name,
                               case_rate=report_obj.success_case_number / report_obj.all_case_number,
                               case_all=report_obj.all_case_number, case_pass=report_obj.success_case_number,
                               case_fail=report_obj.fail_case_number + report_obj.error_case_number,
-                              case_skip=0, report_title=report_obj.name)
+                              report_title=report_obj.name, start_time=report_obj.create_time,
+                              end_time=report_obj.update_time)
     elif project_obj.msg_push_type == Project.MsgPushType.FeiShu:
         pass
     else:
