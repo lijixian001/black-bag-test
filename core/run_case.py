@@ -15,7 +15,7 @@ from apps.projects.models import Project
 from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
 from apps.tests.serializers import RunCaseSerializer, StepSerializer
 from core.system_function.faker import faker_function_map
-from core.com.msg_push import send_dingtalk_message
+from core.com.msg_push import send_dingtalk_message, send_feishu_message
 from core.common import (
     formatter_log,
     set_user_params,
@@ -806,6 +806,13 @@ def end_run_push_msg(env_obj, report_id):
                               report_title=report_obj.name, start_time=report_obj.create_time,
                               end_time=report_obj.update_time)
     elif project_obj.msg_push_type == Project.MsgPushType.FeiShu:
-        pass
+        send_feishu_message(webhook_url=project_obj.url,
+                            report_url=f'http://192.168.2.35:18080/#/report/listView?id={report_obj.id}',
+                            project_name=project_obj.name, env_name=env_obj.name,
+                            case_rate=report_obj.success_case_number / report_obj.all_case_number,
+                            case_all=report_obj.all_case_number, case_pass=report_obj.success_case_number,
+                            case_fail=report_obj.fail_case_number + report_obj.error_case_number,
+                            report_title=report_obj.name, start_time=report_obj.create_time,
+                            end_time=report_obj.update_time)
     else:
         pass
