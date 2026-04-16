@@ -2,20 +2,17 @@ import time
 import json
 import re
 import traceback
-import math
-from typing import List, Callable
-from django.db.models import F, Value, CharField
-from django.db.models.functions import Concat
+from typing import Callable
 from requests import Session
 
 from core.step.run_sql import run_step_sql
 import core.system_function.faker as sys_function
-from core.step_model import StepModel, StepResponse
-from apps.projects.models import Project
-from apps.tests.models import Case, Step, CaseRunLog, CaseSteps
+from core.step_model import StepResponse
+from apps.projects.models import Project, ProjectMsgPush
+from apps.tests.models import Step, CaseSteps
 from apps.tests.serializers import RunCaseSerializer, StepSerializer
 from core.system_function.faker import faker_function_map
-from core.com.msg_push import send_dingtalk_message, send_feishu_message
+from core.com.msg_push import send_dingtalk_message, send_feishu_message, send_test_report_email
 from core.common import (
     formatter_log,
     set_user_params,
@@ -28,7 +25,6 @@ from core.common import (
 )
 from core.step.run_request import run_step_request
 from core.step.run_user_customize_function import run_step_user_customize_function
-from core.step.run_system_function import run_step_system_function
 from core.step.run_selenium import run_step_selenium
 from core.step.run_playwright import run_step_playwright
 from core.step.run_appium import run_step_appium
@@ -42,7 +38,6 @@ from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog, FuncCase
 from apps.envs.models import Env, EnvGlobalParams
 from apps.reports.models import Report
-from core.common import loop_for_iterator, get_env_params_by_env_id
 
 
 class SuiteFilterMethod:
@@ -793,26 +788,81 @@ def run_many_func_case(env_id, user_id, report_obj, suite_obj, cases, is_async, 
 
 
 def end_run_push_msg(env_obj, report_id):
+
     project_obj = Project.objects.get(id=env_obj.project.id)
     report_obj = Report.objects.get(id=report_id)
-
-    if project_obj.msg_push_type == Project.MsgPushType.DingDing:
-        send_dingtalk_message(webhook_url=project_obj.url,
-                              report_url=f'http://192.168.2.35:18080/#/report/listView?id={report_obj.id}',
-                              project_name=project_obj.name, env_name=env_obj.name,
-                              case_rate=report_obj.success_case_number / report_obj.all_case_number,
-                              case_all=report_obj.all_case_number, case_pass=report_obj.success_case_number,
-                              case_fail=report_obj.fail_case_number + report_obj.error_case_number,
-                              report_title=report_obj.name, start_time=report_obj.create_time,
-                              end_time=report_obj.update_time)
-    elif project_obj.msg_push_type == Project.MsgPushType.FeiShu:
-        send_feishu_message(webhook_url=project_obj.url,
-                            report_url=f'http://192.168.2.35:18080/#/report/listView?id={report_obj.id}',
-                            project_name=project_obj.name, env_name=env_obj.name,
-                            case_rate=report_obj.success_case_number / report_obj.all_case_number,
-                            case_all=report_obj.all_case_number, case_pass=report_obj.success_case_number,
-                            case_fail=report_obj.fail_case_number + report_obj.error_case_number,
-                            report_title=report_obj.name, start_time=report_obj.create_time,
-                            end_time=report_obj.update_time)
-    else:
-        pass
+    
+    case_all = report_obj.all_case_number
+    case_pass = report_obj.success_case_number
+    case_fail = report_obj.fail_case_number
+    case_error = report_obj.error_case_number
+    
+    total = case_pass + case_fail + case_error
+    case_rate = case_pass / total if total > 0 else 0
+    
+    report_url = f"http://127.0.0.1:8080/#/report/listView?id={report_id}"
+    
+    start_time = report_obj.create_time
+    end_time = report_obj.update_time
+    
+    report_title = f"{report_obj.name}"
+    
+    msg_push_configs = ProjectMsgPush.objects.filter(project=project_obj, is_active=True)
+    
+    for config in msg_push_configs:
+        try:
+            if config.push_type == ProjectMsgPush.PushType.FeiShu:
+                send_feishu_message(
+                    webhook_url=config.webhook_url,
+                    report_url=report_url,
+                    project_name=project_obj.name,
+                    env_name=env_obj.name,
+                    case_rate=case_rate,
+                    case_all=case_all,
+                    case_pass=case_pass,
+                    case_fail=case_fail,
+                    report_title=report_title,
+                    start_time=start_time,
+                    end_time=end_time,
+                    secret=config.email_password if config.email_password else None
+                )
+            
+            elif config.push_type == ProjectMsgPush.PushType.DingDing:
+                send_dingtalk_message(
+                    webhook_url=config.webhook_url,
+                    report_url=report_url,
+                    project_name=project_obj.name,
+                    env_name=env_obj.name,
+                    case_rate=case_rate,
+                    case_all=case_all,
+                    case_pass=case_pass,
+                    case_fail=case_fail,
+                    report_title=report_title,
+                    start_time=start_time,
+                    end_time=end_time,
+                    secret=config.email_password if config.email_password else None
+                )
+            
+            elif config.push_type == ProjectMsgPush.PushType.Email:
+                send_test_report_email(
+                    smtp_host=config.email_host,
+                    smtp_port=config.email_port,
+                    smtp_user=config.email_user,
+                    smtp_password=config.email_password,
+                    from_addr=config.email_user,
+                    to_addrs=[email.strip() for email in config.email_to.split(',') if email.strip()],
+                    report_url=report_url,
+                    project_name=project_obj.name,
+                    env_name=env_obj.name,
+                    case_rate=case_rate,
+                    case_all=case_all,
+                    case_pass=case_pass,
+                    case_fail=case_fail,
+                    report_title=report_title,
+                    start_time=start_time,
+                    end_time=end_time,
+                    subject_prefix='测试报告'
+                )
+        except Exception as e:
+            print(f"推送消息失败: {str(e)}")
+            continue

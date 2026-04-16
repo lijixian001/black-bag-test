@@ -6,14 +6,8 @@ from utils.base import BaseModel
 
 class Project(BaseModel):
 
-    class MsgPushType(models.IntegerChoices):
-        FeiShu = 1, '飞书'
-        DingDing = 2, '钉钉'
-        Email = 3, '邮箱'
     name = models.CharField(max_length=50, help_text='项目名称')
     desc = models.CharField(max_length=200, help_text='项目描述', verbose_name='项目描述')
-    msg_push_type = models.IntegerField(verbose_name='消息推送类型', default=MsgPushType.DingDing, choices=MsgPushType.choices)
-    url = models.CharField(max_length=200, help_text='机器人消息发送地址', blank=True, default='')
     user = models.ManyToManyField('users.User')
 
     class Meta:
@@ -100,8 +94,88 @@ class AiConfig(BaseModel):
         return f"{self.project.name} - {self.provider_name} - {self.model_name}"
 
 
+class ProjectMsgPush(BaseModel):
+    """
+    项目消息推送配置表
+    用于存储项目的消息推送配置（飞书、钉钉、邮箱）
+    """
+    class PushType(models.IntegerChoices):
+        FeiShu = 1, '飞书'
+        DingDing = 2, '钉钉'
+        Email = 3, '邮箱'
 
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name='msg_push_configs',
+        verbose_name='所属项目',
+        help_text='配置所属的项目'
+    )
 
+    push_type = models.IntegerField(
+        verbose_name='推送类型',
+        choices=PushType.choices,
+        help_text='推送渠道类型'
+    )
 
+    webhook_url = models.CharField(
+        max_length=500,
+        verbose_name='Webhook地址',
+        help_text='飞书或钉钉的Webhook地址',
+        blank=True,
+        default=''
+    )
 
+    email_host = models.CharField(
+        max_length=100,
+        verbose_name='邮箱SMTP主机',
+        help_text='SMTP服务器地址',
+        blank=True,
+        default=''
+    )
 
+    email_port = models.IntegerField(
+        verbose_name='邮箱SMTP端口',
+        help_text='SMTP服务器端口',
+        default=25
+    )
+
+    email_user = models.CharField(
+        max_length=100,
+        verbose_name='邮箱账号',
+        help_text='发送邮件的邮箱账号',
+        blank=True,
+        default=''
+    )
+
+    email_password = models.CharField(
+        max_length=200,
+        verbose_name='邮箱密码或授权码',
+        help_text='邮箱密码或授权码（钉钉/飞书用作签名密钥，邮箱用作SMTP认证）',
+        blank=True,
+        default=''
+    )
+
+    email_to = models.CharField(
+        max_length=500,
+        verbose_name='收件人邮箱',
+        help_text='接收消息的邮箱地址，多个邮箱用逗号分隔',
+        blank=True,
+        default=''
+    )
+
+    is_active = models.BooleanField(
+        verbose_name='是否启用',
+        help_text='勾选表示该配置可用，否则不可用',
+        default=True
+    )
+
+    class Meta:
+        db_table = 'tb_project_msg_push'
+        verbose_name = '项目消息推送配置'
+        verbose_name_plural = verbose_name
+        unique_together = [['project', 'push_type']]
+
+    def __str__(self):
+        push_type_name = self.get_push_type_display()
+        return f"{self.project.name} - {push_type_name}"

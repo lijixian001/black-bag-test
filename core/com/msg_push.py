@@ -1,6 +1,10 @@
+import email.utils
 import requests
 import json
 import urllib.parse
+import hmac
+import hashlib
+import base64
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -243,9 +247,22 @@ def send_test_report_email(
         return False
 
 
+def sign_dingtalk_webhook(webhook_url: str, secret: str) -> str:
+    """对钉钉 webhook 进行签名"""
+    timestamp = str(round(datetime.now().timestamp() * 1000))
+    string_to_sign = f"{timestamp}\n{secret}"
+    hmac_code = hmac.new(
+        secret.encode('utf-8'),
+        string_to_sign.encode('utf-8'),
+        hashlib.sha256
+    ).digest()
+    sign = base64.b64encode(hmac_code).decode('utf-8')
+    return f"{webhook_url}&timestamp={timestamp}&sign={sign}"
+
+
 def send_dingtalk_message(webhook_url: str, report_url: str, project_name: str, env_name: str,
                           case_rate: float, case_all: int, case_pass: int, case_fail: int,
-                          report_title: str, start_time: datetime, end_time: datetime):
+                          report_title: str, start_time: datetime, end_time: datetime, secret: str = None):
     try:
         # 时区转换
         beijing_tz = pytz.timezone('Asia/Shanghai')
@@ -323,8 +340,12 @@ def send_dingtalk_message(webhook_url: str, report_url: str, project_name: str, 
             'User-Agent': 'BlackBagTest-AutoBot/1.0'
         }
 
+        final_url = webhook_url
+        if secret is not None:
+            final_url = sign_dingtalk_webhook(webhook_url, secret)
+
         response = requests.post(
-            webhook_url,
+            final_url,
             headers=headers,
             data=json.dumps(data),
             verify=False,
@@ -347,9 +368,22 @@ def send_dingtalk_message(webhook_url: str, report_url: str, project_name: str, 
         return False
 
 
+def sign_feishu_webhook(webhook_url: str, secret: str) -> str:
+    """对飞书 webhook 进行签名"""
+    timestamp = str(int(datetime.now().timestamp()))
+    string_to_sign = f"{timestamp}\n{secret}"
+    hmac_code = hmac.new(
+        secret.encode('utf-8'),
+        string_to_sign.encode('utf-8'),
+        hashlib.sha256
+    ).digest()
+    sign = base64.b64encode(hmac_code).decode('utf-8')
+    return f"{webhook_url}&timestamp={timestamp}&sign={sign}"
+
+
 def send_feishu_message(webhook_url: str, report_url: str, project_name: str, env_name: str,
                         case_rate: float, case_all: int, case_pass: int, case_fail: int,
-                        report_title: str, start_time: datetime, end_time: datetime):
+                        report_title: str, start_time: datetime, end_time: datetime, secret: str = None):
     """
     推送飞书测试报告（卡片消息，支持外部浏览器打开）
     """
@@ -462,8 +496,12 @@ def send_feishu_message(webhook_url: str, report_url: str, project_name: str, en
             'Content-Type': 'application/json'
         }
 
+        final_url = webhook_url
+        if secret is not None:
+            final_url = sign_feishu_webhook(webhook_url, secret)
+
         response = requests.post(
-            webhook_url,
+            final_url,
             headers=headers,
             data=json.dumps(data),
             timeout=10,
@@ -482,25 +520,3 @@ def send_feishu_message(webhook_url: str, report_url: str, project_name: str, en
         print(f"❌ 发送异常: {str(e)}")
         return False
 
-
-if __name__ == '__main__':
-    # 示例：使用 QQ 邮箱 SMTP（需要开启授权码）
-    send_test_report_email(
-        smtp_host='smtp.qq.com',
-        smtp_port=465,
-        smtp_user='',
-        smtp_password='your_authorization_code',  # 注意：不是邮箱登录密码
-        from_addr='your_email@qq.com',
-        to_addrs=[''],
-        report_url='http://192.168.2.35:18080/#/report/listView?id=4',
-        project_name='BlackBagTest',
-        env_name='测试环境',
-        case_rate=1,
-        case_all=1,
-        case_pass=1,
-        case_fail=0,
-        report_title='自动化测试报告',
-        start_time=datetime(2026, 4, 15, 14, 30, 0, tzinfo=pytz.timezone('Asia/Shanghai')),
-        end_time=datetime(2026, 4, 15, 15, 35, 0, tzinfo=pytz.timezone('Asia/Shanghai')),
-        subject_prefix='测试报告'
-    )

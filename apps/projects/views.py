@@ -1,11 +1,7 @@
-from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.pagination import PageNumberPagination
-from rest_framework import filters
-
-from apps.projects.models import Project, ProjectAppeal, AiConfig
-from apps.projects.serializers import ProjectSerializer, ProjectAppealSerializer, AiConfigSerializer
-from apps.projects.filters import ProjectFilter, ProjectAppealFilter
+from apps.projects.models import Project, ProjectAppeal, AiConfig, ProjectMsgPush
+from apps.projects.serializers import ProjectSerializer, ProjectAppealSerializer, AiConfigSerializer, ProjectMsgPushSerializer
+from apps.projects.filters import ProjectFilter, ProjectAppealFilter, ProjectMsgPushFilter
 from utils.base import BasePageNumberPagination
 from utils.base_view import BaseModelViewSet
 
@@ -43,4 +39,9 @@ class ProjectAppealViewSet(BaseModelViewSet):
         return response
 
 
-
+class ProjectMsgPushViewSet(BaseModelViewSet):
+    queryset = ProjectMsgPush.objects.all()
+    serializer_class = ProjectMsgPushSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = ProjectMsgPushFilter

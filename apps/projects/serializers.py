@@ -4,7 +4,7 @@ from django.db.models import Count
 from django.db.models import Exists, OuterRef, Q
 from rest_framework.validators import UniqueTogetherValidator
 
-from .models import Project, ProjectAppeal, AiConfig
+from .models import Project, ProjectAppeal, AiConfig, ProjectMsgPush
 from utils.base import BaseSerializer
 from apps.users.models import User
 from apps.interfaces.models import Api
@@ -16,7 +16,6 @@ type_list = [Case.FunctionCaseType.API, Case.FunctionCaseType.WEB_UI, Case.Funct
 
 
 class ProjectSerializer(BaseSerializer):
-    url = serializers.CharField(required=False, allow_blank=True)
     user_names = serializers.SerializerMethodField()
     has_appeal = serializers.SerializerMethodField()
     env_number = serializers.SerializerMethodField()
@@ -32,7 +31,6 @@ class ProjectSerializer(BaseSerializer):
     script_number = serializers.SerializerMethodField()
     report_number = serializers.SerializerMethodField()
     p_report_number = serializers.SerializerMethodField()
-    msg_push_type_name = serializers.CharField(source='get_msg_push_type_display', read_only=True)
     # module_detail = serializers.SerializerMethodField()
     tag_info = serializers.SerializerMethodField()
     recent_test_result = serializers.SerializerMethodField()
@@ -296,3 +294,46 @@ class AiConfigSerializer(BaseSerializer):
                 message='该模型已存在，请勿重复添加'  # 您想要的提示
             )
         ]
+
+
+class ProjectMsgPushSerializer(BaseSerializer):
+    push_type_name = serializers.CharField(source='get_push_type_display', read_only=True)
+    project_name = serializers.CharField(source='project.name', read_only=True)
+
+    class Meta:
+        model = ProjectMsgPush
+        fields = '__all__'
+
+    def validate(self, attrs):
+        project = attrs.get('project')
+        push_type = attrs.get('push_type')
+        
+        if project and push_type:
+            existing = ProjectMsgPush.objects.filter(
+                project=project, 
+                push_type=push_type,
+                is_delete=False
+            ).first()
+            
+            if existing and self.instance is None:
+                self.existing_instance = existing
+                attrs['id'] = existing.id
+                attrs['is_delete'] = False
+        
+        return attrs
+
+    def create(self, validated_data):
+        if hasattr(self, 'existing_instance'):
+            return self.update(self.existing_instance, validated_data)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        instance.webhook_url = validated_data.get('webhook_url', instance.webhook_url)
+        instance.email_host = validated_data.get('email_host', instance.email_host)
+        instance.email_port = validated_data.get('email_port', instance.email_port)
+        instance.email_user = validated_data.get('email_user', instance.email_user)
+        instance.email_password = validated_data.get('email_password', instance.email_password)
+        instance.email_to = validated_data.get('email_to', instance.email_to)
+        instance.is_active = validated_data.get('is_active', instance.is_active)
+        instance.save()
+        return instance

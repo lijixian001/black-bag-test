@@ -1,5 +1,5 @@
 from django_filters import rest_framework
-from .models import Project, ProjectAppeal
+from .models import Project, ProjectAppeal, ProjectMsgPush
 
 
 class ProjectFilter(rest_framework.FilterSet):
@@ -20,3 +20,10 @@ class ProjectAppealFilter(rest_framework.FilterSet):
     class Meta:
         model = ProjectAppeal
         fields = ['project_name', 'user', 'project_create_by_id', 'user', 'project_create_by']
+
+
+class ProjectMsgPushFilter(rest_framework.FilterSet):
+
+    class Meta:
+        model = ProjectMsgPush
+        fields = ['is_active', 'project']
