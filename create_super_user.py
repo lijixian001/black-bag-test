@@ -133,20 +133,20 @@ permissions = [
                 'icon': 'Connection',
                 'parent': 1,
             },
-            {
-                'name': 'Selenium',
-                'level': 2,
-                'path': '/common/selenium',
-                'icon': 'Key',
-                'parent': 1,
-            },
-            {
-                'name': 'Appium',
-                'level': 2,
-                'path': '/common/appium',
-                'icon': 'Cellphone',
-                'parent': 1,
-            },
+            # {
+            #     'name': 'Selenium',
+            #     'level': 2,
+            #     'path': '/common/selenium',
+            #     'icon': 'Key',
+            #     'parent': 1,
+            # },
+            # {
+            #     'name': 'Appium',
+            #     'level': 2,
+            #     'path': '/common/appium',
+            #     'icon': 'Cellphone',
+            #     'parent': 1,
+            # },
         ]
     },
     {
