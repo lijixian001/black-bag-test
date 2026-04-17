@@ -265,8 +265,7 @@ class StepViewSet(BaseModelViewSet):
 class CaseRunLogsViewSet(BaseModelViewSet):
     serializer_class = CaseRunLogsSerializers
     queryset = CaseRunLog.objects.all()
-    # permission_classes = [IsAuthenticated]
-    authentication_classes = []
+    permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = CaseRunLogsFilter
 
