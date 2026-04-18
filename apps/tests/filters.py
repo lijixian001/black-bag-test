@@ -64,7 +64,8 @@ class CaseRunLogsFilter(rest_framework.FilterSet):
     module = rest_framework.BaseInFilter(field_name='case__module', lookup_expr='in')
     plant = rest_framework.BaseInFilter(field_name='case__module__plant', lookup_expr='in')
     tag = rest_framework.BaseInFilter(field_name='case__tag', lookup_expr='in')
+    project = rest_framework.BaseInFilter(field_name='case__project')
 
     class Meta:
         model = CaseRunLog
-        fields = ['id', 'case', 'report', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name', 'func_case']
+        fields = ['id', 'case', 'report', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name', 'func_case', 'project']
