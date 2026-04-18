@@ -3,12 +3,10 @@ from django.db import models
 from utils.base import BaseModel
 
 
-
 class Project(BaseModel):
 
     name = models.CharField(max_length=50, help_text='项目名称')
     desc = models.CharField(max_length=200, help_text='项目描述', verbose_name='项目描述')
-    user = models.ManyToManyField('users.User')
 
     class Meta:
         db_table = 'tb_project'
@@ -19,6 +17,32 @@ class Project(BaseModel):
         return self.name
 
 
+class ProjectMember(BaseModel):
+    """
+    项目成员表
+    管理项目成员及其在项目中的角色
+    """
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='project_memberships')
+    role = models.ForeignKey('users.Role', on_delete=models.DO_NOTHING, help_text='项目内角色')
+
+    class Meta:
+        db_table = 'tb_project_member'
+        verbose_name = '项目成员表'
+        verbose_name_plural = verbose_name
+        # 确保一个用户在一个项目中只有一个未删除的成员记录
+        constraints = [
+            models.UniqueConstraint(
+                fields=['project', 'user'],
+                condition=models.Q(is_delete=False),
+                name='unique_active_project_member'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.project.name} - {self.user.username} - {self.role.name}"
+
+
 class ProjectAppeal(BaseModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE)
     user = models.ForeignKey('users.User', on_delete=models.CASCADE)
@@ -27,6 +51,7 @@ class ProjectAppeal(BaseModel):
     class Meta:
         db_table = 'tb_project_appeal'
         verbose_name = '项目成员申请表'
+        unique_together = [['project', 'user']]  # 确保一个用户在一个项目中只有一个申请
 
 
 class AiConfig(BaseModel):

@@ -4,7 +4,7 @@ from django.db.models import Count
 from django.db.models import Exists, OuterRef, Q
 from rest_framework.validators import UniqueTogetherValidator
 
-from .models import Project, ProjectAppeal, AiConfig, ProjectMsgPush
+from .models import Project, ProjectAppeal, AiConfig, ProjectMsgPush, ProjectMember
 from utils.base import BaseSerializer
 from apps.users.models import User
 from apps.interfaces.models import Api
@@ -18,6 +18,8 @@ type_list = [Case.FunctionCaseType.API, Case.FunctionCaseType.WEB_UI, Case.Funct
 class ProjectSerializer(BaseSerializer):
     user_names = serializers.SerializerMethodField()
     has_appeal = serializers.SerializerMethodField()
+    user = serializers.SerializerMethodField()
+    role_id = serializers.SerializerMethodField()
     env_number = serializers.SerializerMethodField()
     service_number = serializers.SerializerMethodField()
     plant_number = serializers.SerializerMethodField()
@@ -257,7 +259,20 @@ class ProjectSerializer(BaseSerializer):
         return obj.env_set.filter(is_delete=False).count()
 
     def get_user_names(self, obj):
-        return User.objects.all().filter(project=obj, is_delete=False).values('id', 'username')
+        return User.objects.filter(project_memberships__project=obj, project_memberships__is_delete=False, is_delete=False).values('id', 'username')
+
+    def get_user(self, obj):
+        return User.objects.filter(project_memberships__project=obj, project_memberships__is_delete=False, is_delete=False).values_list('id', flat=True)
+
+    def get_role_id(self, obj):
+        user = self.context.get('request').user
+        if user.is_authenticated:
+            try:
+                member = ProjectMember.objects.get(project=obj, user=user, is_delete=False)
+                return member.role_id
+            except ProjectMember.DoesNotExist:
+                return None
+        return None
 
     def get_has_appeal(self, obj):
         appeals = ProjectAppeal.objects.all().filter(project=obj, is_delete=False,
@@ -291,9 +306,24 @@ class AiConfigSerializer(BaseSerializer):
             UniqueTogetherValidator(
                 queryset=AiConfig.objects.filter(is_delete=False),
                 fields=['project', 'provider_name', 'model_name'],
-                message='该模型已存在，请勿重复添加'  # 您想要的提示
-            )
-        ]
+                message='该模型已存在，请勿重复添加')]  # 您想要的提示
+
+
+class ProjectMemberSerializer(BaseSerializer):
+    """项目成员序列化器"""
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    project_name = serializers.CharField(source='project.name', read_only=True)
+    role_name = serializers.CharField(source='role.name', read_only=True)
+
+    class Meta:
+        model = ProjectMember
+        fields = '__all__'
+        # 确保一个用户在一个项目中只有一个成员记录
+        validators = [
+            UniqueTogetherValidator(
+                queryset=ProjectMember.objects.filter(is_delete=False),
+                fields=['project', 'user'],
+                message='该用户已经是项目成员，请勿重复添加')]
 
 
 class ProjectMsgPushSerializer(BaseSerializer):

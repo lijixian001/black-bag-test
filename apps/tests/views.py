@@ -14,6 +14,7 @@ from apps.tests.filters import CaseFilter, StepFilter, CaseRunLogsFilter, TagFil
 from apps.tests.models import Case, Step, CaseRunLog, Tag, CaseSteps, FuncCase
 from apps.scripts.models import PythonScript
 from apps.projects.models import Project
+from apps.users.models import User
 from apps.reports.models import LocustReport
 from apps.interfaces.models import Api
 from black_bag.settings import BASE_DIR
@@ -1056,7 +1057,7 @@ def get_locust_run_data(request: Request):
     project_query_set = Project.objects.all().filter(is_delete=False)
     for project_obj in project_query_set:
         data[project_obj.name] = {"users": [], "envs": [], "scripts": []}
-        data[project_obj.name]["users"] = project_obj.user.all().values('id', 'username')
+        data[project_obj.name]["users"] = User.objects.filter(project_memberships__project=project_obj, project_memberships__is_delete=False, is_delete=False).values('id', 'username')
         data[project_obj.name]["envs"] = project_obj.env_set.all().values('id', 'name')
         data[project_obj.name]["scripts"] = project_obj.case_set.all().filter(type=5).values('id', 'name')
     return Response(data=data, status=200)

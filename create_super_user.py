@@ -3,36 +3,6 @@ from apps.users.models import User, Permission, RolePermission, Role
 
 permissions = [
     {
-        'name': '用户管理',
-        'level': 1,
-        'path': 'user',
-        'icon': 'Avatar',
-        'parent': 0,
-        'children': [
-            {
-                'name': '用户列表',
-                'level': 2,
-                'path': '/user/list',
-                'icon': 'User',
-                'parent': 1,
-            },
-            {
-                'name': '角色列表',
-                'level': 2,
-                'path': '/user/role',
-                'icon': 'SwitchFilled',
-                'parent': 1,
-            },
-            {
-                'name': '权限列表',
-                'level': 2,
-                'path': '/user/permission',
-                'icon': 'Burger',
-                'parent': 1,
-            }
-        ]
-    },
-    {
         'name': '环境管理',
         'level': 1,
         'path': 'env',
@@ -60,27 +30,6 @@ permissions = [
                 'icon': 'Box',
                 'parent': 1,
             },
-            # {
-            #     'name': '模块列表',
-            #     'level': 2,
-            #     'path': '/env/module',
-            #     'icon': 'Memo',
-            #     'parent': 1,
-            # },
-            # {
-            #     'name': '页面列表',
-            #     'level': 2,
-            #     'path': '/env/page',
-            #     'icon': 'Document',
-            #     'parent': 1,
-            # },
-            # {
-            #     'name': '请求头列表',
-            #     'level': 2,
-            #     'path': '/env/header',
-            #     'icon': 'Coordinate',
-            #     'parent': 1,
-            # },
             {
                 'name': '数据库配置',
                 'level': 2,
@@ -133,20 +82,6 @@ permissions = [
                 'icon': 'Connection',
                 'parent': 1,
             },
-            # {
-            #     'name': 'Selenium',
-            #     'level': 2,
-            #     'path': '/common/selenium',
-            #     'icon': 'Key',
-            #     'parent': 1,
-            # },
-            # {
-            #     'name': 'Appium',
-            #     'level': 2,
-            #     'path': '/common/appium',
-            #     'icon': 'Cellphone',
-            #     'parent': 1,
-            # },
         ]
     },
     {
@@ -193,20 +128,6 @@ permissions = [
                 'icon': 'Coin',
                 'parent': 1,
             },
-            # {
-            #     'name': '造数平台',
-            #     'level': 2,
-            #     'path': '/test/factory',
-            #     'icon': 'Printer',
-            #     'parent': 1
-            # },
-            # {
-            #     'name': '性能用例',
-            #     'level': 2,
-            #     'path': '/test/performance',
-            #     'icon': 'MostlyCloudy',
-            #     'parent': 1
-            # },
         ]
     },
     {
@@ -281,20 +202,23 @@ def create_permissions():
 
 def create_role(permissions_ids):
     if not Role.objects.exists():
-        role_obj = Role.objects.create(name='超级管理员')
+        all_obj = Role.objects.create(name='全部权限')
+        read_obj = Role.objects.create(name='只读权限')
         for permission_id in permissions_ids:
-            RolePermission.objects.create(role_id=role_obj.id, permission_id=permission_id, has_permission=True,
+            RolePermission.objects.create(role_id=all_obj.id, permission_id=permission_id, has_permission=True,
                                           has_read_permission=True, has_delete_permission=True, has_add_permission=True,
                                           has_edit_permission=True)
-        return role_obj
+            RolePermission.objects.create(role_id=read_obj.id, permission_id=permission_id, has_permission=True,
+                                          has_read_permission=True, has_delete_permission=False,
+                                          has_add_permission=False,
+                                          has_edit_permission=False)
 
 
 def create_super_user():
     if not User.objects.exists():
         permissions_ids = create_permissions()
-        role_obj = create_role(permissions_ids)
-        user_obj = User.objects.create_superuser(role_id=role_obj.id, username='admin', password='admin',
-                                                 email='admin@qq.com')
+        create_role(permissions_ids)
+        user_obj = User.objects.create_superuser(username='admin', password='admin', email='admin@qq.com')
         Permission.objects.update(create_by=user_obj.id, update_by=user_obj.id)
         Role.objects.update(create_by=user_obj.id, update_by=user_obj.id)
         User.objects.update(create_by=user_obj.id, update_by=user_obj.id)

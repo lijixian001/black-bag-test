@@ -5,16 +5,8 @@ from utils.base import BaseModel
 
 
 class User(AbstractUser, BaseModel):
-    email = models.EmailField(help_text='邮箱', unique=True)
-    role = models.ForeignKey('Role', help_text='所属角色', on_delete=models.DO_NOTHING)
-    menu_background_color = models.CharField('左侧菜单背景颜色', max_length=25, default='rgba(255, 255, 255, 0.85)')
-    menu_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(4, 4, 4, 0.85)')
-    active_text_color = models.CharField('左侧菜单高亮颜色', max_length=25, default='rgba(0, 123, 255, 1)')
-    tag_background_color = models.CharField('顶部背景颜色', max_length=25, default='rgba(255, 255, 255, 0.85)')
-    el_tag_background_color = models.CharField('标签背景颜色', max_length=25, default='rgba(255, 255, 255, 0.85)')
-    tag_text_color = models.CharField('左侧菜单文字颜色', max_length=25, default='rgba(4, 4, 4, 0.85)')
-    height_tag_background_color = models.CharField('高亮标签背景颜色', max_length=25, default='rgba(0, 123, 255, 1)')
-    body_background_color = models.CharField('主部背景颜色', max_length=25, default='rgba(248, 245, 245, 0.85)')
+    email = models.EmailField(help_text='邮箱', blank=True, null=True)
+    is_online = models.BooleanField(help_text='是否在线', default=False)
 
     class Meta:
         db_table = 'tb_user'
@@ -24,7 +16,7 @@ class User(AbstractUser, BaseModel):
     def __str__(self):
         return self.username
 
-    REQUIRED_FIELDS = ['email']
+    REQUIRED_FIELDS = []
 
 
 class Group(BaseModel):
@@ -54,9 +46,6 @@ class Navigation(BaseModel):
 class Role(BaseModel):
     name = models.CharField('角色名称', help_text='角色名称', max_length=20, unique=True)
     permission = models.ManyToManyField('Permission', help_text='所属角色', through='RolePermission')
-
-    def users(self):
-        return self.user_set.count()
 
     def permissions(self):
         return RolePermission.objects.filter(role_id=self, has_permission=True).count()
