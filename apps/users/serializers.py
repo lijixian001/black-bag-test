@@ -3,7 +3,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.serializers import ValidationError
 from apps.users.models import User, Permission, RolePermission, Role, Group, Navigation
-from apps.projects.models import ProjectMember
+from apps.projects.models import ProjectMember, Project
 from utils.base import BaseSerializer
 
 
@@ -67,7 +67,6 @@ class RoleSerializer(BaseSerializer):
 
     def get_link_num(self, obj):
         # 返回角色关联的项目字典：项目名称 -> 对应的用户数
-        from apps.projects.models import Project
         
         # 获取角色关联的所有项目ID
         project_ids = ProjectMember.objects.filter(

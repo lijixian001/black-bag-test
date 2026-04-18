@@ -77,11 +77,6 @@ class NavigationViewSet(BaseModelViewSet):
     filterset_class = NavigationFilter
 
 
-class UserRegister(BaseCreateModelViewSet):
-    serializer_class = UserSerializers
-    queryset = User.objects.all()
-
-
 class RolePermissionViewSet(BaseModelViewSet):
     queryset = RolePermission.objects.all()
     serializer_class = RolePermissionSerializer
@@ -334,5 +329,93 @@ def logout_user(request: Request):
         'user_id': user.id,
         'username': user.username
     }, status=200)
+
+
+class UserRegister(BaseCreateModelViewSet):
+    serializer_class = UserSerializers
+    queryset = User.objects.all()
+    authentication_classes = []  # 无需认证
+    permission_classes = [AllowAny]  # 允许任何人访问
+    
+    def create(self, request, *args, **kwargs):
+        """
+        用户注册接口
+        
+        请求参数:
+        {
+            "username": "用户名",
+            "password": "密码",
+            "password_confirm": "确认密码",
+            "email": "邮箱（可选）"
+        }
+        """
+        # 获取请求数据
+        username = request.data.get('username')
+        password = request.data.get('password')
+        password_confirm = request.data.get('password_confirm')
+
+        # 验证必填字段
+        if not username or not password or not password_confirm:
+            return Response({
+                'success': False,
+                'message': '用户名、密码和确认密码为必填项'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 验证密码一致性
+        if password != password_confirm:
+            return Response({
+                'success': False,
+                'message': '密码和确认密码不一致'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 验证密码长度
+        if len(password) < 6:
+            return Response({
+                'success': False,
+                'message': '密码长度不能少于6位'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 检查用户名是否已存在
+        if User.objects.filter(username=username, is_delete=False).exists():
+            return Response({
+                'success': False,
+                'message': '用户名已存在'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            # 创建用户
+            user_data = {
+                'username': username,
+                'password': password,
+                'password_confirm': password_confirm,
+            }
+            
+            # 使用序列化器创建用户
+            serializer = self.get_serializer(data=user_data)
+            if serializer.is_valid():
+                user = serializer.save()
+                
+                # 返回注册成功信息
+                return Response({
+                    'success': True,
+                    'message': '注册成功',
+                    'user_id': user.id,
+                    'username': user.username,
+                    'email': user.email
+                }, status=status.HTTP_201_CREATED)
+            else:
+                # 序列化器验证失败
+                return Response({
+                    'success': False,
+                    'message': '注册失败',
+                    'errors': serializer.errors
+                }, status=status.HTTP_400_BAD_REQUEST)
+                
+        except Exception as e:
+            # 捕获其他异常
+            return Response({
+                'success': False,
+                'message': f'注册失败: {str(e)}'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
