@@ -1448,9 +1448,9 @@ system_func_actions = [{'id': key,
                         'script': inspect.getsource(value),
                         'params': _get_function_params(value),
                         'desc': [new_str.strip() for new_str in value.__doc__.strip().split('\n')],
-                        'group': value.__dict__.get('group')}
+                        'group': value.__dict__.get('group_id')}
                        for key, value in faker_function_map.items()
-                       if hasattr(value, 'group')]
+                       if hasattr(value, 'group_id')]
 
 faker_function_doc = {key: [new_str for new_str in value.__doc__.strip().split('\n')]
                       for key, value in faker_function_map.items()}
