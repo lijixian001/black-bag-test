@@ -14,6 +14,7 @@ from apps.envs.models import (
     Headers,
     Cookies,
     EnvGlobalParams,
+    GlobalParams,
     EnvWebExecutor,
     EnvAppExecutor
 )
@@ -43,6 +44,13 @@ class EnvAppExecutorFilter(rest_framework.FilterSet):
         model = EnvAppExecutor
         fields = '__all__'
 
+class GlobalParamsFilter(rest_framework.FilterSet):
+    name = rest_framework.CharFilter(lookup_expr='contains')
+    remark = rest_framework.CharFilter(lookup_expr='contains')
+
+    class Meta:
+        model = GlobalParams
+        fields = '__all__'
 
 class EnvGlobalParamsFilter(rest_framework.FilterSet):
     name = rest_framework.CharFilter(lookup_expr='contains')

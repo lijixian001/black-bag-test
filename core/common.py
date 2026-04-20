@@ -74,11 +74,11 @@ def exec_and_return(python_obj):
     return locals()
 
 
-def get_env_params_by_env_id(env_id):
+def get_env_params_by_env_id(env_id, project_id):
     """
     通过项目ID和环境ID获取环境下所有变量
     """
-    return EnvGlobalParams.objects.all().filter(env=env_id, is_delete=False)
+    return EnvGlobalParams.objects.all().filter(env=env_id, is_delete=False, project=project_id)
 
 
 def loop_for_iterator(item):
@@ -370,9 +370,9 @@ def set_user_params(case_params: CaseParams, case_logs_obj, params: list, inner_
                 params_value = params_value
             case_params.caseParams[params_key] = params_value
         case_params = json.dumps(case_params.caseParams, indent=4, ensure_ascii=False)
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局用例变量'), 'value': case_params})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '加载用例变量'), 'value': case_params})
     else:
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局用例变量'), 'value': None})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '加载用例变量'), 'value': None})
 
 
 def set_case_data_params(case_params: CaseParams, case_logs_obj, inner_funcs, f_pattern=r'f{.*}'):

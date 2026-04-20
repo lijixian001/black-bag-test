@@ -23,6 +23,8 @@ class StepResponse(BaseModel):
 
 class CaseParams(BaseModel):
     # 用例执行过程中用来存储环境变量
+    globalParams: dict
+    # 用例执行过程中用来存储环境变量
     envParams: dict
     # 用例执行过程中用来存储用例变量
     caseParams: dict

@@ -28,6 +28,18 @@ class Env(BaseModel):
         super().delete(*args, **kwargs)
 
 
+class GlobalParams(BaseModel):
+    project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
+    name = models.CharField(verbose_name='变量名称', max_length=50)
+    value = models.TextField(verbose_name='变量值')
+    remark = models.CharField(verbose_name='变量备注', max_length=200, null=True)
+
+    class Meta:
+        db_table = 'tb_global_params'
+        verbose_name = '全局变量表'
+        ordering = ['-create_time']
+        verbose_name_plural = verbose_name
+
 class EnvGlobalParams(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_global_params')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)

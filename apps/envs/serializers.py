@@ -2,6 +2,7 @@ from utils.base import BaseSerializer
 from apps.envs.models import (
     Env,
     EnvGlobalParams,
+    GlobalParams,
     Service,
     Plant,
     EnvPlant,
@@ -32,6 +33,13 @@ class EnvGlobalParamsSerializers(BaseSerializer):
 
     class Meta:
         model = EnvGlobalParams
+        fields = '__all__'
+
+
+class GlobalParamsSerializers(BaseSerializer):
+
+    class Meta:
+        model = GlobalParams
         fields = '__all__'
 
 

@@ -36,7 +36,7 @@ from celery.exceptions import MaxRetriesExceededError
 from functools import partial
 from apps.suites.models import Suite
 from apps.tests.models import Case, Tag, CaseRunLog, FuncCase
-from apps.envs.models import Env, EnvGlobalParams
+from apps.envs.models import Env, EnvGlobalParams, GlobalParams
 from apps.reports.models import Report
 
 
@@ -375,6 +375,7 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
     report_id: 单个用例执行不会生成report_id=0
     """
     case = Case.objects.all().get(id=case_id)
+    project_id = case.project
     results = []
     if case.data and 'value' in case.data and case.data['value']:
         case_data = case.data['value']
@@ -397,21 +398,28 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
         save_test_log(run_start_time, case_logs_obj)
 
         # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
-        case_params = CaseParams(envParams={}, caseParams={}, stepResponse={}, caseData=one_case_data)
+        case_params = CaseParams(globalParams={}, envParams={}, caseParams={}, stepResponse={}, caseData=one_case_data)
 
         # 为用例变量添加环境全局变量
-        case_logs_obj.logs.append({'step_desc': 'Setup -> 设置环境变量', 'logs': []})
-        env_query_set = get_env_params_by_env_id(env_id)
+        case_logs_obj.logs.append({'step_desc': 'Setup -> 加载全局变量', 'logs': []})
+        global_params_set = GlobalParams.objects.all().filter(project=project_id, is_delete=False)
+        if global_params_set:
+            for global_params_obj in global_params_set:
+                case_params.globalParams[global_params_obj.name] = global_params_obj.value
+            global_params = json.dumps(case_params.globalParams, indent=4, ensure_ascii=False)
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '加载全局变量'), 'value': global_params})
+        else:
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '加载全局变量'), 'value': None})
+        env_query_set = get_env_params_by_env_id(env_id, project_id)
         if env_query_set:
             for env_params_obj in env_query_set:
                 case_params.envParams[env_params_obj.name] = env_params_obj.value
             env_params = json.dumps(case_params.envParams, indent=4, ensure_ascii=False)
-            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': env_params})
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '加载环境变量'), 'value': env_params})
         else:
-            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置全局环境变量'), 'value': None})
+            case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '加载环境变量'), 'value': None})
 
         # 设置用例全局变量
-        case_logs_obj.logs.append({'step_desc': 'Setup -> 设置用例变量', 'logs': []})
         try:
             set_user_params(case_params, case_logs_obj, case.params, faker_function_map)
         except Exception as e:
@@ -422,10 +430,9 @@ def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id,
             manager_obj.close_all()
             return case, case_logs_obj
 
-        case_logs_obj.logs.append({'step_desc': 'Setup -> 设置测试数据集', 'logs': []})
         set_case_data_params(case_params, case_logs_obj, faker_function_map)
         case_data = json.dumps(case_params.caseData, indent=4, ensure_ascii=False)
-        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '设置测试数据集'), 'value': case_data})
+        case_logs_obj.logs[-1]['logs'].append({'title': formatter_log('INFO', '加载测试数据集'), 'value': case_data})
 
         # 根据用例ID获取用例步骤
         steps = get_run_step_data(case)
