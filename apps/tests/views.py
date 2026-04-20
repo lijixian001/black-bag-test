@@ -506,7 +506,7 @@ def get_init_data(request: Request):
 
 @api_view(['GET'])
 def download_windows(request: Request):
-    file_path = os.path.join(BASE_DIR, 'main.exe')
+    file_path = os.path.join(BASE_DIR, 'BlackBagTest.exe')
 
     if not os.path.exists(file_path):
         return Response({"error": "File not found"}, status=404)
@@ -529,7 +529,7 @@ def download_windows(request: Request):
 
 @api_view(['GET'])
 def download_macos(request: Request):
-    file_path = os.path.join(BASE_DIR, 'main.exe')
+    file_path = os.path.join(BASE_DIR, 'BlackBagTest.exe')
 
     if not os.path.exists(file_path):
         return Response({"error": "File not found"}, status=404)
@@ -552,7 +552,7 @@ def download_macos(request: Request):
 
 @api_view(['GET'])
 def download_linux(request: Request):
-    file_path = os.path.join(BASE_DIR, 'main.exe')
+    file_path = os.path.join(BASE_DIR, 'BlackBagTest.exe')
 
     if not os.path.exists(file_path):
         return Response({"error": "File not found"}, status=404)

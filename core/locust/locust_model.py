@@ -295,7 +295,7 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
 
     # wait for the greenlets
     runner.greenlet.join()
-    generate_html_report(env)
+    # generate_html_report(env)
 
 
 def start_system_standalone_locust_headless_programmatically(steps, global_params, env_params, host_list,  case_id,
@@ -416,7 +416,7 @@ def start_master_locust_headless_programmatically(mode, case_id, env_id, user_id
 
     # wait for the greenlets
     runner.greenlet.join()
-    generate_html_report(env)
+    # generate_html_report(env)
     runner.server.close(linger=0)
 
 
