@@ -132,10 +132,10 @@ def run_locust_one_step(self, locust_client_mng, case_params, step, run_times=0,
         return step_run_func(run_times, run_element)
 
 
-def run_locust_case(self, steps, locust_client_mng, env_params_map):
+def run_locust_case(self, steps, locust_client_mng, global_params_map, env_params_map):
 
     # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
-    case_params = CaseParams(envParams=env_params_map, caseParams={}, stepResponse={})
+    case_params = CaseParams(globalParams=global_params_map, envParams=env_params_map, caseParams={}, stepResponse={})
 
     set_user_params(case_params, [], faker_function_map)
 

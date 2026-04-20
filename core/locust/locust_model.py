@@ -61,6 +61,7 @@ def set_locust_env_params(env, case_id, env_id, user_id, server_host):
     init_data = requests.post(url=server_host + '/test/init_data/', json=request_data).json()['result']
     env.steps = init_data['steps']
     env.env_params = init_data['env_params']
+    env.global_params = init_data['global_params']
     env.host_list = init_data['host_list']
 
 # @events.test_start.add_listener
@@ -216,7 +217,8 @@ class UserModel(HttpUser):
 
     @task
     def run_locust(self):
-        run_locust_case(self, self.environment.steps, self.locust_client_mng, self.environment.env_params)
+        run_locust_case(self, self.environment.steps, self.locust_client_mng, self.environment.global_params,
+                        self.environment.env_params)
 
 
 def start_standalone_locust_web_ui_programmatically(mode, case_id, env_id, user_id, server_host, web_port, report_id):
@@ -296,8 +298,9 @@ def start_standalone_locust_headless_programmatically(mode, case_id, env_id, use
     generate_html_report(env)
 
 
-def start_system_standalone_locust_headless_programmatically(steps, env_params, host_list,  case_id, env_id, user_id,
-                                                             run_times, rate, user_num, test_host, report_id):
+def start_system_standalone_locust_headless_programmatically(steps, global_params, env_params, host_list,  case_id,
+                                                             env_id, user_id, run_times, rate, user_num, test_host,
+                                                             report_id):
     server_host = 'http://127.0.0.1:8000'
 
     # 1. 创建 Environment 和 Runner
@@ -311,6 +314,7 @@ def start_system_standalone_locust_headless_programmatically(steps, env_params, 
 
     env.steps = steps
     env.env_params = env_params
+    env.global_params = global_params
     env.host_list = host_list
     env.host = test_host
     env.mode = 'Standalone'

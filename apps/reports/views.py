@@ -20,7 +20,7 @@ class ReportViewSet(BaseModelViewSet):
 class LocustReportViewSet(BaseModelViewSet):
     serializer_class = LocustReportSerializer
     queryset = LocustReport.objects.all()
-    permission_classes = [IsAuthenticated]
+    permission_classes = []
     pagination_class = BasePageNumberPagination
     filterset_class = LocustReportFilter
 

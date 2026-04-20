@@ -21,7 +21,7 @@ from black_bag.settings import BASE_DIR
 from apps.tests.serializers import CaseSerializer, StepSerializer, CaseRunLogsSerializers, TagSerializer,\
     CaseStepsSerializer, CaseDetailSerializer, CaseStepSerializer, RunCaseSerializer, FuncCaseSerializer
 from utils.base_view import BaseModelViewSet
-from apps.envs.models import Plant, Module, Headers, EnvService, EnvGlobalParams, EnvPlant, Service
+from apps.envs.models import Plant, Module, Headers, EnvService, EnvGlobalParams, EnvPlant, Service, GlobalParams
 from core.run_case import run_one_case, StepType
 from core.com.check import CHECK_FUNC_MAP
 from core.com.enum_obj import StepType
@@ -483,8 +483,10 @@ def run_locust_standalone(case_id, env_id, user_id, run_times, rate, user_num, r
     host_list = list(host_set)
     test_host = host_list[0]
     env_params = get_env_params_by_env_id(env_id=env_id)
-    start_system_standalone_locust_headless_programmatically(steps, env_params, host_list,  case_id, env_id, user_id,
-                                                             run_times, rate, user_num, test_host, report_id)
+    global_params = get_global_params_by_project_id(project_id=case.project)
+    start_system_standalone_locust_headless_programmatically(steps, global_params, env_params, host_list,  case_id,
+                                                             env_id, user_id, run_times, rate, user_num, test_host,
+                                                             report_id)
 
 
 @api_view(['POST'])
@@ -498,6 +500,7 @@ def get_init_data(request: Request):
     response_data['steps'] = build_tree(step_data)
     response_data['host_list'] = list(host_set)
     response_data['env_params'] = get_env_params_by_env_id(env_id=env_id)
+    response_data['global_params'] = get_global_params_by_project_id(project_id=case.project)
     return Response(response_data, status=200)
 
 
@@ -956,6 +959,19 @@ def get_env_params_by_env_id(env_id):
             env_params_map[env_params_obj.name] = env_params_obj.value
 
     return env_params_map
+
+
+def get_global_params_by_project_id(project_id):
+    """
+    通过项目ID和环境ID获取环境下所有变量
+    """
+    global_params_map = {}
+    global_params_set = GlobalParams.objects.all().filter(project=project_id, is_delete=False)
+    if global_params_set:
+        for env_params_obj in global_params_set:
+            global_params_map[env_params_obj.name] = env_params_obj.value
+
+    return global_params_map
 
 
 def get_run_step_data(case, env_id, user_id):

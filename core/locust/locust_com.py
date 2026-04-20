@@ -62,6 +62,7 @@ ParamsTypeMap = {
 
 
 class CaseParams(BaseModel):
+    globalParams: dict
     # 用例执行过程中用来存储环境变量
     envParams: dict
     # 用例执行过程中用来存储用例变量
