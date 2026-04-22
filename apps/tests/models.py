@@ -104,13 +104,18 @@ class Step(BaseModel):
         Json = 1, 'JSON'
         Data = 2, 'Form-data'
 
+    class IsContinue(models.IntegerChoices):
+        Stop = 0, '停止测试'
+        Continue = 1, '继续执行'
+        Ignore = 2, '继续执行并忽略失败'
+
     desc = models.CharField(verbose_name='步骤描述', max_length=100)
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
     database_name = models.ForeignKey('envs.Db', on_delete=models.PROTECT, null=True, blank=True)
     step_active_tab = models.CharField(max_length=30, help_text='测试步骤默认的Tab页')
     is_run = models.BooleanField(default=True, help_text='是否执行该步骤', verbose_name='是否执行该步骤')
     is_check = models.BooleanField(default=False, help_text='是否校验JSON文档结构', verbose_name='是否校验JSON文档结构')
-    fail_is_continue = models.BooleanField(verbose_name='步骤执行失败是否继续下一步并忽略失败', default=False)
+    fail_is_continue = models.IntegerField(verbose_name='步骤执行失败是否继续下一步并忽略失败', default=IsContinue.Stop, choices=IsContinue.choices)
     type = models.IntegerField(verbose_name='步骤类型')
     timeout = models.IntegerField(verbose_name='步骤超时时间', default=7)
     allow_redirects = models.BooleanField(default=True, help_text='是否重定向', verbose_name='是否重定向')
