@@ -271,6 +271,8 @@ class ProjectSerializer(BaseSerializer):
                 member = ProjectMember.objects.get(project=obj, user=user, is_delete=False)
                 return member.role_id
             except ProjectMember.DoesNotExist:
+                if user.is_superuser or user.id == obj.create_by_id:
+                    return 0
                 return None
         return None
 
