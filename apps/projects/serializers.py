@@ -268,11 +268,11 @@ class ProjectSerializer(BaseSerializer):
         user = self.context.get('request').user
         if user.is_authenticated:
             try:
+                if user.is_superuser or user.id == obj.create_by_id:
+                    return 0
                 member = ProjectMember.objects.get(project=obj, user=user, is_delete=False)
                 return member.role_id
             except ProjectMember.DoesNotExist:
-                if user.is_superuser or user.id == obj.create_by_id:
-                    return 0
                 return None
         return None
 
