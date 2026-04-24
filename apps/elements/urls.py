@@ -5,7 +5,7 @@ from rest_framework.routers import DefaultRouter
 from apps.elements import views
 
 route = DefaultRouter()
-route.register('', views.ElementViewSet)
+route.register('', views.ElementViewSet, basename='element')
 
 
 urlpatterns = [

@@ -140,7 +140,7 @@ class Step(BaseModel):
     api_response_type = models.CharField(verbose_name='response请求的根模式', max_length=20, default='object')
     response_body_deal = models.CharField(verbose_name='response响应体处理', max_length=100, null=True, blank=True)
     api_params = models.JSONField(verbose_name='API的查询参数')
-    check = models.JSONField(verbose_name='断言参数')
+    checks = models.JSONField(verbose_name='断言参数', db_column='check')
     run_params = models.JSONField(verbose_name='执行条件参数')
     loop = models.JSONField(verbose_name='循环执行参数')
     until = models.JSONField(verbose_name='跳出循环参数')

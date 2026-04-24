@@ -5,13 +5,13 @@ from rest_framework.routers import DefaultRouter
 from apps.tests import views
 
 route = DefaultRouter()
-route.register('case', views.CaseViewSet)
-route.register('func_case', views.FuncCaseViewSet)
-route.register('caseDetail', views.CaseDetailViewSet)
-route.register('step', views.StepViewSet)
-route.register('logs', views.CaseRunLogsViewSet)
-route.register('tag', views.TagViewSet)
-route.register('casesteps', views.CaseStepsViewSet)
+route.register('case', views.CaseViewSet, basename='test_case')
+route.register('func_case', views.FuncCaseViewSet, basename='test_func_case')
+route.register('caseDetail', views.CaseDetailViewSet, basename='test_caseDetail')
+route.register('step', views.StepViewSet, basename='test_step')
+route.register('logs', views.CaseRunLogsViewSet, basename='test_logs')
+route.register('tag', views.TagViewSet, basename='test_tag')
+route.register('casesteps', views.CaseStepsViewSet, basename='test_casesteps')
 
 
 urlpatterns = [

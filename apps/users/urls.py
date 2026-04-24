@@ -18,13 +18,13 @@ from apps.users.views import (
 
 
 router = DefaultRouter()
-router.register('permission', PermissionView)
-router.register('role', RoleViewSet)
-router.register('role_permission', RolePermissionViewSet)
-router.register('users', UserViewSet)
-router.register('group', GroupViewSet)
-router.register('navigation', NavigationViewSet)
-router.register('register', UserRegister)
+router.register('permission', PermissionView, basename='permission')
+router.register('role', RoleViewSet, basename='role')
+router.register('role_permission', RolePermissionViewSet, basename='role_permission')
+router.register('users', UserViewSet, basename='users')
+router.register('group', GroupViewSet, basename='group')
+router.register('navigation', NavigationViewSet, basename='navigation')
+router.register('register', UserRegister, basename='register')
 
 urlpatterns = [
     path('user/login/', LoginView.as_view(), name='login'),

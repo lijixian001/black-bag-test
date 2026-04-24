@@ -11,7 +11,21 @@ from locust.exception import LocustError
 from locust.runners import STATE_STOPPED, STATE_STOPPING, MasterRunner, STATE_RUNNING, STATE_SPAWNING
 from locust.stats import sort_stats, update_stats_history
 from locust.user.inspectuser import get_ratio
-from locust.util.date import format_duration, format_utc_timestamp
+def format_utc_timestamp(timestamp):
+    from datetime import datetime, timezone
+    if timestamp is None:
+        return None
+    return datetime.fromtimestamp(timestamp, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+def format_duration(duration_seconds):
+    minutes, seconds = divmod(int(duration_seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"{hours}h {minutes}m {seconds}s"
+    elif minutes:
+        return f"{minutes}m {seconds}s"
+    else:
+        return f"{seconds}s"
 from datetime import datetime
 from locust import HttpUser, task, between, events
 from locust.runners import LocalRunner

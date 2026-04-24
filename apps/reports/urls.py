@@ -5,8 +5,8 @@ from rest_framework.routers import DefaultRouter
 from apps.reports import views
 
 route = DefaultRouter()
-route.register('func', views.ReportViewSet)
-route.register('locust', views.LocustReportViewSet)
+route.register('func', views.ReportViewSet, basename='report_func')
+route.register('locust', views.LocustReportViewSet, basename='report_locust')
 
 
 urlpatterns = [

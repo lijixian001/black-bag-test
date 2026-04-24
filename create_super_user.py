@@ -78,53 +78,44 @@ permissions = [
             {
                 'name': '步骤管理',
                 'level': 2,
-                'path': '/test/step',
+                'path': '/common/step',
                 'icon': 'Connection',
                 'parent': 1,
             },
         ]
     },
     {
-        'name': '接口管理',
-        'level': 1,
-        'path': 'interface',
-        'icon': 'Operation',
-        'parent': 0,
-        'children': [
-            {
-                'name': '接口列表',
-                'level': 2,
-                'path': '/interface/api',
-                'icon': 'Link',
-                'parent': 1,
-            },
-        ]
-    },
-    {
-        'name': '用例管理',
+        'name': '测试资产',
         'level': 1,
         'path': 'case',
         'icon': 'SetUp',
         'parent': 0,
         'children': [
             {
-                'name': '用例标签',
+                'name': '标签管理',
                 'level': 2,
-                'path': '/test/tag',
+                'path': '/resource/tag',
                 'icon': 'CollectionTag',
+                'parent': 1,
+            },
+            {
+                'name': '接口管理',
+                'level': 2,
+                'path': '/resource/api',
+                'icon': 'Link',
                 'parent': 1,
             },
             {
                 'name': '功能用例',
                 'level': 2,
-                'path': '/test/func_case',
+                'path': '/resource/funcCase',
                 'icon': 'Briefcase',
                 'parent': 1,
             },
             {
                 'name': '脚本用例',
                 'level': 2,
-                'path': '/test/case',
+                'path': '/resource/scriptCase',
                 'icon': 'Coin',
                 'parent': 1,
             },
@@ -137,24 +128,24 @@ permissions = [
         'icon': 'Film',
         'parent': 0,
         'children': [
-            {
+             {
                 'name': '测试计划',
                 'level': 2,
-                'path': '/suite/plan',
-                'icon': 'Filter',
+                'path': '/exec/plan',
+                'icon': 'Orange',
                 'parent': 1,
             },
             {
-                'name': '测试套件',
+                'name': '套件管理',
                 'level': 2,
-                'path': '/suite/list',
+                'path': '/exec/suite',
                 'icon': 'Orange',
                 'parent': 1,
             },
             {
                 'name': '定时任务',
                 'level': 2,
-                'path': '/suite/task',
+                'path': '/exec/task',
                 'icon': 'AlarmClock',
                 'parent': 1,
             },
@@ -207,25 +198,37 @@ def create_permissions():
         return permission_ids
 
 
-def create_role(permissions_ids):
-    if not Role.objects.exists():
-        all_obj = Role.objects.create(name='全部权限')
-        read_obj = Role.objects.create(name='只读权限')
-        for permission_id in permissions_ids:
-            RolePermission.objects.create(role_id=all_obj.id, permission_id=permission_id, has_permission=True,
-                                          has_read_permission=True, has_delete_permission=True, has_add_permission=True,
-                                          has_edit_permission=True)
-            RolePermission.objects.create(role_id=read_obj.id, permission_id=permission_id, has_permission=True,
-                                          has_read_permission=True, has_delete_permission=False,
-                                          has_add_permission=False,
-                                          has_edit_permission=False)
+def update_permissions():
+    Permission.objects.all().delete()
+    permission_ids = []
+    for permission_data in permissions:
+        children = permission_data.pop('children')
+        permission_obj = Permission.objects.create(**permission_data)
+        permission_ids.append(permission_obj.id)
+        for children_permission_data in children:
+            children_permission_data['parent'] = permission_obj.id
+            permission_children_obj = Permission.objects.create(**children_permission_data)
+            permission_ids.append(permission_children_obj.id)
+    return permission_ids
 
 
-def create_super_user():
-    if not User.objects.exists():
-        permissions_ids = create_permissions()
-        create_role(permissions_ids)
-        user_obj = User.objects.create_superuser(username='admin', password='admin', email='admin@qq.com')
-        Permission.objects.update(create_by=user_obj.id, update_by=user_obj.id)
-        Role.objects.update(create_by=user_obj.id, update_by=user_obj.id)
-        User.objects.update(create_by=user_obj.id, update_by=user_obj.id)
+if __name__ == '__main__':
+    import django
+    import os
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'black_bag.settings_dev')
+    django.setup()
+    
+    print('正在更新权限菜单...')
+    update_permissions()
+    print('权限菜单更新完成！')
+    
+    if not User.objects.filter(username='admin').exists():
+        user = User.objects.create_superuser('admin', 'admin@example.com', '123456')
+        role = Role.objects.create(name='admin', desc='管理员')
+        permission_ids = Permission.objects.values_list('id', flat=True)
+        role_permission_list = []
+        for permission_id in permission_ids:
+            role_permission_list.append(RolePermission(role_id=role.id, permission_id=permission_id))
+        RolePermission.objects.bulk_create(role_permission_list)
+        user.roles.add(role)
+        print('超级用户创建成功！用户名: admin, 密码: 123456')

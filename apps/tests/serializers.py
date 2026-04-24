@@ -45,6 +45,7 @@ class StepSerializer(BaseSerializer):
     step_index = serializers.JSONField(required=False)
     case_id = serializers.IntegerField(required=False)
     case_info = serializers.SerializerMethodField()
+    check = serializers.JSONField(source='checks', required=False)
 
     class Meta:
         model = Step
@@ -52,7 +53,7 @@ class StepSerializer(BaseSerializer):
                   'fail_is_continue', 'type', 'keyword', 'api_service', 'api_method', 'api_uri', 'api_headers',
                   'api_json', 'case_num', 'api_json_tree', 'body_type', 'api_response_tree', 'api_response_type',
                   'api_json_type', 'case_info', 'com_step_type', 'is_delete', 'setup', 'teardown', 'plant',
-                  'api_data', 'api_response', 'api_params', 'check', 'step_params', 'case_id', 'script', 'is_check',
+                  'api_data', 'api_response', 'api_params', 'check', 'checks', 'step_params', 'case_id', 'script', 'is_check',
                   'run_params', 'loop', 'until', 'func_params', 'service_name', 'step_index', 'response_body_deal',
                   'update_by_name', 'create_by_name', 'database_name', 'timeout', 'allow_redirects', 'verify',
                   'json_body_deal', 'data_body_deal']
