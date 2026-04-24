@@ -131,14 +131,21 @@ permissions = [
         ]
     },
     {
-        'name': '测试计划',
+        'name': '执行中心',
         'level': 1,
         'path': 'suite',
         'icon': 'Film',
         'parent': 0,
         'children': [
             {
-                'name': '计划列表',
+                'name': '测试计划',
+                'level': 2,
+                'path': '/suite/plan',
+                'icon': 'Filter',
+                'parent': 1,
+            },
+            {
+                'name': '测试套件',
                 'level': 2,
                 'path': '/suite/list',
                 'icon': 'Orange',

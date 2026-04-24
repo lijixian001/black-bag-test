@@ -5,11 +5,123 @@ from utils.base import BaseSerializer
 from django_celery_beat.models import PeriodicTask, CrontabSchedule
 from rest_framework.validators import ValidationError
 from rest_framework.serializers import ModelSerializer
-from apps.suites.models import Suite, CrontabTask
+from apps.suites.models import Suite, CrontabTask, TestPlanFuncCase, TestPlan, TestPlanFuncCaseComment
 from apps.tests.models import Case, FuncCase
 from apps.tests.serializers import CaseSerializer, FuncCaseSerializer
-
 from rest_framework import serializers
+
+
+class TestPlanFuncCaseCommentSerializer(BaseSerializer):
+    comment_by_name = serializers.CharField(source='comment_by.username', read_only=True)
+    comment_by_id = serializers.IntegerField(source='comment_by.id', read_only=True)
+
+    class Meta:
+        model = TestPlanFuncCaseComment
+        fields = '__all__'
+
+    def create(self, validated_data):
+        validated_data['comment_by'] = self.context['user']
+        return super().create(validated_data)
+
+
+class TestPlanFuncCaseSerializer(BaseSerializer):
+    func_case_name = serializers.CharField(source='func_case.name', read_only=True)
+    func_case_detail = FuncCaseSerializer(source='func_case', read_only=True)
+    func_case_tag_names = serializers.SerializerMethodField()
+    added_by_name = serializers.CharField(source='added_by.username', read_only=True)
+    added_by_id = serializers.IntegerField(source='added_by.id', read_only=True)
+    executed_by_name = serializers.CharField(source='executed_by.username', read_only=True)
+    executed_by_id = serializers.IntegerField(source='executed_by.id', read_only=True)
+    exec_status_name = serializers.CharField(source='get_exec_status_display', read_only=True)
+    comments = TestPlanFuncCaseCommentSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = TestPlanFuncCase
+        fields = '__all__'
+
+    def get_func_case_tag_names(self, obj):
+        return [tag.name for tag in obj.func_case.tag.all()]
+
+    def validate(self, attrs):
+        test_plan = attrs.get('test_plan')
+        func_case = attrs.get('func_case')
+        
+        if test_plan and func_case and self.instance is None:
+            existing = TestPlanFuncCase.objects.filter(
+                test_plan=test_plan,
+                func_case=func_case,
+                is_delete=False
+            ).first()
+            
+            if existing:
+                raise serializers.ValidationError('该测试计划中已存在此用例')
+        
+        return attrs
+
+    def create(self, validated_data):
+        validated_data['added_by'] = self.context['user']
+        return super().create(validated_data)
+
+
+class TestPlanSerializer(BaseSerializer):
+    project_name = serializers.CharField(source='project.name', read_only=True)
+    status = serializers.SerializerMethodField()
+    status_name = serializers.SerializerMethodField()
+    pass_rate = serializers.SerializerMethodField()
+    passed_count = serializers.SerializerMethodField()
+    failed_count = serializers.SerializerMethodField()
+    not_executed_count = serializers.SerializerMethodField()
+    postponed_count = serializers.SerializerMethodField()
+    total_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TestPlan
+        fields = '__all__'
+
+    def _get_case_stats(self, obj):
+        cases = obj.test_plan_func_cases.filter(is_delete=False)
+        return {
+            'total': cases.count(),
+            'not_executed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.NOT_EXECUTED).count(),
+            'postponed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.POSTPONED).count(),
+            'passed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.PASSED).count(),
+            'failed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.FAILED).count()
+        }
+
+    def get_status(self, obj):
+        stats = self._get_case_stats(obj)
+        if stats['total'] == 0 or stats['not_executed'] == stats['total']:
+            return 1
+        elif stats['not_executed'] == 0:
+            return 3
+        else:
+            return 2
+
+    def get_status_name(self, obj):
+        status = self.get_status(obj)
+        status_map = {1: '未开始', 2: '进行中', 3: '已完成'}
+        return status_map.get(status, '未知')
+
+    def get_pass_rate(self, obj):
+        stats = self._get_case_stats(obj)
+        if stats['total'] == 0:
+            return 0
+        return round(stats['passed'] / stats['total'] * 100, 2)
+
+    def get_passed_count(self, obj):
+        return self._get_case_stats(obj)['passed']
+
+    def get_failed_count(self, obj):
+        return self._get_case_stats(obj)['failed']
+
+    def get_not_executed_count(self, obj):
+        return self._get_case_stats(obj)['not_executed']
+
+    def get_postponed_count(self, obj):
+        return self._get_case_stats(obj)['postponed']
+
+    def get_total_count(self, obj):
+        return self._get_case_stats(obj)['total']
 
 
 class SuiteSerializer(BaseSerializer):

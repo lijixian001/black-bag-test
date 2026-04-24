@@ -2,11 +2,13 @@ from rest_framework.permissions import IsAuthenticated
 from django.db import transaction
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, action
+from django.utils import timezone
 from utils.base import BasePageNumberPagination
-from apps.suites.filters import SuiteFilter, CrontabTaskFilter
-from apps.suites.models import Suite, CrontabTask
-from apps.suites.serializers import SuiteSerializer, CrontabTaskSerializer
+from apps.users.models import User
+from apps.suites.filters import SuiteFilter, CrontabTaskFilter, TestPlanFilter, TestPlanFuncCaseFilter, TestPlanFuncCaseCommentFilter
+from apps.suites.models import Suite, CrontabTask, TestPlan, TestPlanFuncCase, TestPlanFuncCaseComment
+from apps.suites.serializers import SuiteSerializer, CrontabTaskSerializer, TestPlanSerializer, TestPlanFuncCaseSerializer, TestPlanFuncCaseCommentSerializer
 from utils.base_view import BaseModelViewSet
 from core.run_case import run_suite
 
@@ -17,6 +19,232 @@ class SuiteViewSet(BaseModelViewSet):
     permission_classes = [IsAuthenticated]
     pagination_class = BasePageNumberPagination
     filterset_class = SuiteFilter
+
+
+class TestPlanViewSet(BaseModelViewSet):
+    serializer_class = TestPlanSerializer
+    queryset = TestPlan.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = TestPlanFilter
+
+    def get_queryset(self):
+        return super().get_queryset().prefetch_related('test_plan_func_cases')
+
+    @action(detail=True, methods=['get'])
+    def overview(self, request, pk=None):
+        test_plan = self.get_object()
+        
+        from django.db.models import Count, Q
+        
+        cases = test_plan.test_plan_func_cases.filter(is_delete=False)
+        
+        # 基础统计
+        total = cases.count()
+        not_executed = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.NOT_EXECUTED).count()
+        postponed = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.POSTPONED).count()
+        passed = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.PASSED).count()
+        failed = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.FAILED).count()
+        
+        pass_rate = round(passed / total * 100, 2) if total > 0 else 0
+        
+        if total == 0 or not_executed == total:
+            status = 1
+            status_name = '未开始'
+        elif not_executed == 0:
+            status = 3
+            status_name = '已完成'
+        else:
+            status = 2
+            status_name = '进行中'
+        
+        # 按执行人统计
+        executor_stats = cases.values(
+            'executed_by__id',
+            'executed_by__username'
+        ).annotate(
+            total=Count('id'),
+            passed=Count('id', filter=Q(exec_status=3)),
+            failed=Count('id', filter=Q(exec_status=4)),
+            not_executed=Count('id', filter=Q(exec_status=1)),
+            postponed=Count('id', filter=Q(exec_status=2))
+        ).order_by('executed_by__id')
+        
+        executor_list = []
+        for stat in executor_stats:
+            if stat['executed_by__id']:
+                rate = round(stat['passed'] / stat['total'] * 100, 2) if stat['total'] > 0 else 0
+                executor_list.append({
+                    'executed_by_id': stat['executed_by__id'],
+                    'executed_by_name': stat['executed_by__username'],
+                    'assigned_count': stat['total'],
+                    'passed': stat['passed'],
+                    'failed': stat['failed'],
+                    'not_executed': stat['not_executed'],
+                    'postponed': stat['postponed'],
+                    'pass_rate': rate
+                })
+        
+        return Response({
+            'basic_info': {
+                'id': test_plan.id,
+                'name': test_plan.name,
+                'start_end_time': test_plan.start_end_time,
+                'conclusion': test_plan.conclusion,
+                'desc': test_plan.desc,
+                'project_id': test_plan.project_id,
+                'project_name': test_plan.project.name,
+                'create_time': test_plan.create_time.strftime('%Y-%m-%d %H:%M:%S'),
+                'create_by_name': test_plan.create_by.username if test_plan.create_by else ''
+            },
+            'status_info': {
+                'status': status,
+                'status_name': status_name,
+                'pass_rate': pass_rate,
+                'total_count': total,
+                'passed_count': passed,
+                'failed_count': failed,
+                'not_executed_count': not_executed,
+                'postponed_count': postponed
+            },
+            'executor_stats': executor_list
+        })
+
+    @action(detail=True, methods=['post'])
+    def add_func_case(self, request, pk=None):
+        test_plan = self.get_object()
+        func_case_ids = request.data.get('func_case_ids', [])
+        
+        with transaction.atomic():
+            for func_case_id in func_case_ids:
+                existing = TestPlanFuncCase.objects.filter(
+                    test_plan=test_plan,
+                    func_case_id=func_case_id
+                ).first()
+                
+                if existing:
+                    if existing.is_delete:
+                        existing.is_delete = False
+                        existing.added_by = request.user
+                        existing.exec_status = TestPlanFuncCase.ExecStatus.NOT_EXECUTED
+                        existing.executed_by = request.user
+                        existing.update_by = request.user
+                        existing.save()
+                else:
+                    TestPlanFuncCase.objects.create(
+                        test_plan=test_plan,
+                        func_case_id=func_case_id,
+                        added_by=request.user,
+                        create_by=request.user,
+                        update_by=request.user
+                    )
+        return Response({'message': '用例添加成功'})
+
+    @action(detail=True, methods=['post'])
+    def remove_func_case(self, request, pk=None):
+        test_plan = self.get_object()
+        func_case_ids = request.data.get('func_case_ids', [])
+        
+        TestPlanFuncCase.objects.filter(
+            test_plan=test_plan,
+            func_case_id__in=func_case_ids
+        ).update(is_delete=True)
+        
+        return Response({'message': '用例移除成功'})
+
+
+class TestPlanFuncCaseViewSet(BaseModelViewSet):
+    serializer_class = TestPlanFuncCaseSerializer
+    queryset = TestPlanFuncCase.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = TestPlanFuncCaseFilter
+
+    def perform_update(self, serializer):
+        instance = serializer.instance
+        old_status = instance.exec_status
+        new_status = serializer.validated_data.get('exec_status', old_status)
+        
+        if old_status != new_status and new_status in [
+            TestPlanFuncCase.ExecStatus.PASSED,
+            TestPlanFuncCase.ExecStatus.FAILED
+        ]:
+            serializer.save(
+                executed_by=self.request.user,
+                executed_time=timezone.now()
+            )
+        else:
+            serializer.save()
+
+    def get_queryset(self):
+        return super().get_queryset().select_related('func_case', 'added_by', 'executed_by').prefetch_related('func_case__tag', 'comments')
+
+    @action(detail=False, methods=['post'])
+    def modify_executed_by(self, request):
+        ids = request.data.get('ids', [])
+        executed_by_id = request.data.get('executed_by')
+        
+        if not ids:
+            return Response({'error': '请选择要修改的用例'}, status=400)
+        
+        try:
+            executed_by = User.objects.get(id=executed_by_id) if executed_by_id else None
+        except User.DoesNotExist:
+            return Response({'error': '执行人不存在'}, status=400)
+        
+        count = TestPlanFuncCase.objects.filter(
+            id__in=ids,
+            is_delete=False
+        ).update(
+            executed_by=executed_by,
+            update_by=request.user
+        )
+        
+        return Response({
+            'message': f'批量修改执行人成功，共修改 {count} 条记录',
+            'count': count
+        })
+
+    @action(detail=False, methods=['post'])
+    def modify_exec_status(self, request):
+        ids = request.data.get('ids', [])
+        exec_status = request.data.get('exec_status')
+        
+        if not ids:
+            return Response({'error': '请选择要修改的用例'}, status=400)
+        
+        if exec_status not in [1, 2, 3, 4]:
+            return Response({'error': '执行状态参数错误，可选值：1=未执行，2=暂缓，3=已通过，4=未通过'}, status=400)
+        
+        update_data = {
+            'exec_status': exec_status,
+            'update_by': request.user
+        }
+        
+        if exec_status in [3, 4]:
+            update_data['executed_by'] = request.user
+            update_data['executed_time'] = timezone.now()
+        
+        count = TestPlanFuncCase.objects.filter(
+            id__in=ids,
+            is_delete=False
+        ).update(**update_data)
+        
+        return Response({
+            'message': f'批量修改状态成功，共修改 {count} 条记录',
+            'count': count
+        })
+
+
+class TestPlanFuncCaseCommentViewSet(BaseModelViewSet):
+    serializer_class = TestPlanFuncCaseCommentSerializer
+    queryset = TestPlanFuncCaseComment.objects.all()
+    permission_classes = [IsAuthenticated]
+    pagination_class = BasePageNumberPagination
+    filterset_class = TestPlanFuncCaseCommentFilter
+
+    def get_queryset(self):
+        return super().get_queryset().select_related('comment_by', 'test_plan_func_case')
 
 
 class CrontabTaskView(BaseModelViewSet):
@@ -41,8 +269,5 @@ def run_suite_case(request: Request):
     is_async = request.data.get('is_async')
     count = request.data.get('count')
     report_name = request.data.get('title')
-    # if is_async:
     run_suite.delay(env_id, suite_id, request.user.id, report_name, is_async, count)
-    # else:
-    # run_suite(env_id, suite_id, request.user.id, report_name, is_async)
     return Response(data='执行完成', status=200)
