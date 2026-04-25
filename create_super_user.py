@@ -78,76 +78,74 @@ permissions = [
             {
                 'name': '步骤管理',
                 'level': 2,
-                'path': '/test/step',
+                'path': '/common/step',
                 'icon': 'Connection',
                 'parent': 1,
             },
         ]
     },
     {
-        'name': '接口管理',
-        'level': 1,
-        'path': 'interface',
-        'icon': 'Operation',
-        'parent': 0,
-        'children': [
-            {
-                'name': '接口列表',
-                'level': 2,
-                'path': '/interface/api',
-                'icon': 'Link',
-                'parent': 1,
-            },
-        ]
-    },
-    {
-        'name': '用例管理',
+        'name': '测试资产',
         'level': 1,
         'path': 'case',
         'icon': 'SetUp',
         'parent': 0,
         'children': [
             {
-                'name': '用例标签',
+                'name': '标签管理',
                 'level': 2,
-                'path': '/test/tag',
+                'path': '/resource/tag',
                 'icon': 'CollectionTag',
+                'parent': 1,
+            },
+            {
+                'name': '接口管理',
+                'level': 2,
+                'path': '/resource/api',
+                'icon': 'Link',
                 'parent': 1,
             },
             {
                 'name': '功能用例',
                 'level': 2,
-                'path': '/test/func_case',
+                'path': '/resource/funcCase',
                 'icon': 'Briefcase',
                 'parent': 1,
             },
             {
                 'name': '脚本用例',
                 'level': 2,
-                'path': '/test/case',
+                'path': '/resource/scriptCase',
                 'icon': 'Coin',
                 'parent': 1,
             },
         ]
     },
     {
-        'name': '测试计划',
+        'name': '执行中心',
         'level': 1,
         'path': 'suite',
         'icon': 'Film',
         'parent': 0,
         'children': [
-            {
-                'name': '计划列表',
+             {
+                'name': '测试计划',
                 'level': 2,
-                'path': '/suite/list',
+                'path': '/exec/plan',
+                'icon': 'Filter',
+                'parent': 1,
+            },
+            {
+                'name': '套件管理',
+                'level': 2,
+                'path': '/exec/suite',
                 'icon': 'Orange',
                 'parent': 1,
             },
             {
                 'name': '定时任务',
                 'level': 2,
-                'path': '/suite/task',
+                'path': '/exec/task',
                 'icon': 'AlarmClock',
                 'parent': 1,
             },

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# 执行数据库迁移 先注释LocustReport下的Case字段， Suite 中的auto_cases，func_cases
+# 执行数据库迁移 先注释LocustReport下的Case字段， Suite 中的auto_cases，func_cases, TestPlan中的func_cases, TestPlanFuncCase的func_case
 # python manage.py makemigrations users
 # python manage.py makemigrations projects
 # python manage.py makemigrations elements
@@ -13,9 +13,9 @@
 # python manage.py migrate
 
 # 在次执行数据库迁移 取消注释LocustReport下的Case字段，Suite 中的auto_cases，func_cases
-# python manage.py makemigrations suites
-# python manage.py makemigrations reports
-# python manage.py migrate
+#python manage.py makemigrations suites
+#python manage.py makemigrations reports
+#python manage.py migrate
 
 # python manage.py migrate
 

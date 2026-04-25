@@ -42,6 +42,159 @@ class Suite(BaseModel):
         verbose_name_plural = verbose_name
 
 
+class TestPlan(BaseModel):
+    """
+    测试计划表
+    用于管理功能用例测试计划，包含用例执行状态和执行人信息
+    """
+    name = models.CharField(
+        max_length=100,
+        verbose_name='计划名称',
+        help_text='测试计划的名称'
+    )
+
+    start_end_time = models.JSONField(verbose_name='计划起止时间', help_text='计划起止时间')
+
+    conclusion = models.TextField(
+        verbose_name='测试结论',
+        help_text='测试计划的总结结论',
+        blank=True,
+        default=''
+    )
+
+    project = models.ForeignKey(
+        'projects.Project',
+        on_delete=models.CASCADE,
+        related_name='test_plans',
+        verbose_name='所属项目',
+        help_text='测试计划所属的项目'
+    )
+
+    desc = models.TextField(
+        verbose_name='计划描述',
+        help_text='测试计划的详细描述',
+        blank=True,
+        default=''
+    )
+
+    func_cases = models.ManyToManyField(
+        'tests.FuncCase',
+        through='TestPlanFuncCase',
+        related_name='test_plans',
+        help_text='关联的功能用例'
+    )
+
+    class Meta:
+        db_table = 'tb_test_plan'
+        verbose_name = '测试计划'
+        verbose_name_plural = verbose_name
+        ordering = ['-create_time']
+
+    def __str__(self):
+        return self.name
+
+
+class TestPlanFuncCase(BaseModel):
+    """
+    测试计划与功能用例关联表
+    存储每个测试计划中功能用例的执行状态、执行人等信息
+    """
+    class ExecStatus(models.IntegerChoices):
+        NOT_EXECUTED = 1, '未执行'
+        POSTPONED = 2, '暂缓'
+        PASSED = 3, '已通过'
+        FAILED = 4, '未通过'
+
+    test_plan = models.ForeignKey(
+        TestPlan,
+        on_delete=models.CASCADE,
+        related_name='test_plan_func_cases',
+        verbose_name='所属测试计划'
+    )
+
+    func_case = models.ForeignKey(
+        'tests.FuncCase',
+        on_delete=models.CASCADE,
+        related_name='test_plan_func_cases',
+        verbose_name='功能用例'
+    )
+
+    added_by = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        related_name='added_test_plan_cases',
+        verbose_name='添加用例的人',
+        null=True,
+        blank=True
+    )
+
+    executed_by = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        related_name='executed_test_plan_cases',
+        verbose_name='执行用例的人',
+        null=True,
+        blank=True
+    )
+
+    exec_status = models.IntegerField(
+        verbose_name='执行状态',
+        choices=ExecStatus.choices,
+        default=ExecStatus.NOT_EXECUTED,
+        help_text='用例在该测试计划中的执行状态'
+    )
+
+    executed_time = models.DateTimeField(
+        verbose_name='执行时间',
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        db_table = 'tb_test_plan_func_case'
+        verbose_name = '测试计划功能用例'
+        verbose_name_plural = verbose_name
+
+    def __str__(self):
+        return f"{self.test_plan.name} - {self.func_case.name}"
+
+
+class TestPlanFuncCaseComment(BaseModel):
+    """
+    测试计划功能用例评论表
+    存储每条用例执行过程中的多条动态评论
+    """
+    test_plan_func_case = models.ForeignKey(
+        TestPlanFuncCase,
+        on_delete=models.CASCADE,
+        related_name='comments',
+        verbose_name='所属测试计划用例'
+    )
+
+    content = models.TextField(
+        verbose_name='评论内容',
+        help_text='评论或备注内容'
+    )
+
+    comment_by = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        related_name='test_plan_comments',
+        verbose_name='评论人',
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        db_table = 'tb_test_plan_func_case_comment'
+        verbose_name = '测试计划用例评论'
+        verbose_name_plural = verbose_name
+        ordering = ['-create_time']
+
+    def __str__(self):
+        return f"{self.test_plan_func_case} - {self.content[:20]}"
+
+
 class CrontabTask(BaseModel):
     """
     定时任务模型
@@ -61,6 +214,3 @@ class CrontabTask(BaseModel):
         verbose_name = '定时任务'
         verbose_name_plural = verbose_name
         ordering = ['-create_time']
-
-
-
