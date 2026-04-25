@@ -131,6 +131,7 @@ class TestPlanViewSet(BaseModelViewSet):
                         existing.exec_status = TestPlanFuncCase.ExecStatus.NOT_EXECUTED
                         existing.executed_by = request.user
                         existing.update_by = request.user
+                        existing.create_by = request.user
                         existing.save()
                 else:
                     TestPlanFuncCase.objects.create(
