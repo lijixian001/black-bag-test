@@ -311,8 +311,15 @@ def get_request_host(request):
     """
     根据服务ID和产品ID获取步骤的接口请求域名
     """
+    module = request.query_params.get('module')
     service = request.query_params.get('service')
     plant = request.query_params.get('plant')
+    if module:
+        module = int(module)
+        if module > 0:
+            service = ServiceModule.objects.get(id=module).service_id
+        else:
+            service = -module
     if Service.objects.get(id=service).is_server_host:
         env_service_hosts = EnvNameServiceSerializers(EnvService.objects.filter(is_delete=False, service=service),
                                                       many=True).data
