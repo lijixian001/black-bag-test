@@ -235,56 +235,57 @@ def deal_body_data(export_obj, api_model_map, body_params, parent_id=None, compo
         body_param_name = body_params.split('/')[-1]
         body_obj = export_obj[components][schemas][body_param_name] if many else export_obj[components][body_param_name]
         parent_type = body_obj.get('type')
-        for body_name, body_map in body_obj[properties].items():
-            unique_id = str(uuid.uuid4())
-            params_type = 'string' if body_type == 'data' else _deal_type(body_map.get('type'))
-            if body_type == 'json' or body_type == 'data':
-                value = body_map.get('example', '')
-                is_required = True if body_name in body_obj.get('required', '') else False
-                explain = body_map.get('description', '')
-                request_body_map = dict(id=unique_id, is_required=is_required, name=body_name, value=value,
-                                        parentId=parent_id, explain=explain, type=params_type)
-                api_model_map[body_type].append(request_body_map)
-                body = api_model_map[body_type]
-            elif body_type == 'response':
-                request_body_map = dict(id=unique_id, is_required=True, check_type=False, check_method='no_check',
-                                        name=body_name, value='', parentId=parent_id,
-                                        explain=body_map.get('description'),
-                                        type=params_type)
-                api_model_map[body_type][-1]['response_data'].append(request_body_map)
-                body = api_model_map[body_type][-1]['response_data']
+        if body_obj.get('properties'):
+            for body_name, body_map in body_obj[properties].items():
+                unique_id = str(uuid.uuid4())
+                params_type = 'string' if body_type == 'data' else _deal_type(body_map.get('type'))
+                if body_type == 'json' or body_type == 'data':
+                    value = body_map.get('example', '')
+                    is_required = True if body_name in body_obj.get('required', '') else False
+                    explain = body_map.get('description', '')
+                    request_body_map = dict(id=unique_id, is_required=is_required, name=body_name, value=value,
+                                            parentId=parent_id, explain=explain, type=params_type)
+                    api_model_map[body_type].append(request_body_map)
+                    body = api_model_map[body_type]
+                elif body_type == 'response':
+                    request_body_map = dict(id=unique_id, is_required=True, check_type=False, check_method='no_check',
+                                            name=body_name, value='', parentId=parent_id,
+                                            explain=body_map.get('description'),
+                                            type=params_type)
+                    api_model_map[body_type][-1]['response_data'].append(request_body_map)
+                    body = api_model_map[body_type][-1]['response_data']
 
-            if body_map.get('items'):
-                body_params = body_map.get('items').get('$ref')
-                children_body_param_name = body_params.split('/')[-1] if body_params else None
-                child_type = body_map.get('items').get('type', 'object')
-                if parent_type == 'array' or params_type == 'array':
-                    uuid_str = str(uuid.uuid4())
-                    body.append(dict(id=uuid_str, is_required=True, name='0', value='', parentId=unique_id, explain='',
-                                     type=_deal_type(child_type), check_method='no_check', check_type=False))
-                    if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many,
-                                       body_type=body_type)
-                else:
-                    if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many,
-                                       body_type=body_type)
+                if body_map.get('items'):
+                    body_params = body_map.get('items').get('$ref')
+                    children_body_param_name = body_params.split('/')[-1] if body_params else None
+                    child_type = body_map.get('items').get('type', 'object')
+                    if parent_type == 'array' or params_type == 'array':
+                        uuid_str = str(uuid.uuid4())
+                        body.append(dict(id=uuid_str, is_required=True, name='0', value='', parentId=unique_id, explain='',
+                                         type=_deal_type(child_type), check_method='no_check', check_type=False))
+                        if children_body_param_name != body_param_name:
+                            deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many,
+                                           body_type=body_type)
+                    else:
+                        if children_body_param_name != body_param_name:
+                            deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many,
+                                           body_type=body_type)
 
-            if body_map.get('$ref'):
-                body_params = body_map.get('$ref')
-                children_body_param_name = body_params.split('/')[-1] if body_params else None
-                if parent_type == 'array' or params_type == 'array':
-                    uuid_str = str(uuid.uuid4())
-                    request_body_map = dict(id=uuid_str, is_required=True, check_type=False, check_method='no_check',
-                                            name='0', value='', parentId=unique_id, explain='', type='object')
-                    body.append(request_body_map)
-                    if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many,
-                                       body_type=body_type)
-                else:
-                    if children_body_param_name != body_param_name:
-                        deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many,
-                                       body_type=body_type)
+                if body_map.get('$ref'):
+                    body_params = body_map.get('$ref')
+                    children_body_param_name = body_params.split('/')[-1] if body_params else None
+                    if parent_type == 'array' or params_type == 'array':
+                        uuid_str = str(uuid.uuid4())
+                        request_body_map = dict(id=uuid_str, is_required=True, check_type=False, check_method='no_check',
+                                                name='0', value='', parentId=unique_id, explain='', type='object')
+                        body.append(request_body_map)
+                        if children_body_param_name != body_param_name:
+                            deal_body_data(export_obj, api_model_map, body_params, parent_id=uuid_str, many=many,
+                                           body_type=body_type)
+                    else:
+                        if children_body_param_name != body_param_name:
+                            deal_body_data(export_obj, api_model_map, body_params, parent_id=unique_id, many=many,
+                                           body_type=body_type)
 
 
 @api_view(['POST'])

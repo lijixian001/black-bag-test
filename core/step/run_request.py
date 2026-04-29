@@ -50,7 +50,7 @@ class ApiModel:
                 return host
         return '127.0.0.1'
 
-    def __init__(self, host, url, method, step, case_params, case_logs_obj, env_headers):
+    def __init__(self, host, url, method, step, case_params, case_logs_obj, env_headers, manager_obj):
         step_id = step['id']
         replace_request_data = partial(replace_params_class_data, case_params, case_logs_obj)
 
@@ -90,11 +90,17 @@ class ApiModel:
         # 处理请求头
         self.headers = step['api_headers']
         self.headers, _ = lis2dict(self.headers, case_params, case_logs_obj, step_id, 'apiRequestHeaders')
+        self.final_headers = {}
         if env_headers is not None:
             self.com_headers = env_headers.value
             self.com_headers, _ = lis2dict(self.com_headers, case_params, case_logs_obj, step_id, 'apiRequestHeaders')
-            self.com_headers.update(self.headers)
-            self.headers = self.com_headers
+            self.final_headers.update(self.headers)
+
+        if manager_obj.common_headers and self.host in manager_obj.common_headers:
+            tmp_headers = copy.deepcopy(manager_obj.common_headers[self.host])
+            self.final_headers.update(tmp_headers)
+        self.final_headers.update(self.headers)
+        self.headers = copy.deepcopy(self.final_headers)
         case_params.stepResponse[f'{step_id}']['apiRequestHeaders'] = self.headers
 
         # 处理断言
@@ -125,7 +131,7 @@ def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):
     env_headers_obj = env_headers_query[0] if env_headers_query else None
 
     return ApiModel(host=host, url=step['api_uri'], method=step['api_method'], step=step, case_params=case_params,
-                    case_logs_obj=case_logs_obj, env_headers=env_headers_obj)
+                    case_logs_obj=case_logs_obj, env_headers=env_headers_obj, manager_obj=manager_obj)
 
 
 def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_times, run_element):
@@ -133,10 +139,6 @@ def run_step_request(manager_obj, env_id, step, case_params, case_logs_obj, run_
     case_params.stepResponse[f'{step_id}']['runTimes'] = run_times
     case_params.stepResponse[f'{step_id}']['runElement'] = run_element
     api_request: ApiModel = get_api_data(env_id, step, case_params, case_logs_obj, manager_obj)
-
-    if manager_obj.common_headers and api_request.host in manager_obj.common_headers:
-        tmp_headers = copy.deepcopy(manager_obj.common_headers[api_request.host])
-        api_request.headers = tmp_headers.update(api_request.headers)
 
     # 根据接口的域名判断需要几个Session
     manager_obj.add_session_manager(api_request.host)

@@ -15,7 +15,7 @@ from apps.envs.models import Env
 from apps.reports.models import Report
 from apps.tests.models import FuncCase
 from utils.base_view import BaseModelViewSet
-from core.run_case import run_suite
+from core.run_case import run_suite, run_test_plan
 
 
 class SuiteViewSet(BaseModelViewSet):
@@ -253,86 +253,18 @@ class TestPlanFuncCaseViewSet(BaseModelViewSet):
         - env_id: 环境ID
         """
         test_plan_id = request.data.get('test_plan_id')
+        is_async = request.data.get('is_async')
+        count = request.data.get('count')
         func_case_ids = request.data.get('func_case_ids', [])
         env_id = request.data.get('env_id')
-
-        if not test_plan_id:
-            return Response({'error': '请提供测试计划ID'}, status=400)
-
-        if not func_case_ids:
-            return Response({'error': '请选择要执行的用例'}, status=400)
-
-        if not env_id:
-            return Response({'error': '请选择执行环境'}, status=400)
 
         try:
             test_plan = TestPlan.objects.get(id=test_plan_id, is_delete=False)
         except TestPlan.DoesNotExist:
             return Response({'error': '测试计划不存在'}, status=404)
 
-        try:
-            env_obj = Env.objects.get(id=env_id)
-        except Env.DoesNotExist:
-            return Response({'error': '环境不存在'}, status=404)
-
-        test_plan_func_cases = TestPlanFuncCase.objects.filter(
-            id__in=func_case_ids,
-            test_plan_id=test_plan_id,
-            is_delete=False
-        ).select_related('func_case')
-
-        if not test_plan_func_cases.exists():
-            return Response({'error': '没有找到对应的用例'}, status=404)
-
-        func_case_ids_list = list(test_plan_func_cases.values_list('func_case_id', flat=True))
-        func_cases = FuncCase.objects.filter(id__in=func_case_ids_list)
-
-        all_auto_cases = []
-        for func_case in func_cases:
-            auto_case_ids = list(func_case.case.values_list('id', flat=True))
-            all_auto_cases.extend(auto_case_ids)
-
-        if not all_auto_cases:
-            return Response({'error': '所选用例没有关联自动化脚本用例'}, status=400)
-
-        auto_case_count = len(all_auto_cases)
-
-        report_name = f"{test_plan.name}_自动化执行"
-        report_obj = Report.objects.create(
-            name=report_name,
-            all_case_number=auto_case_count,
-            project=test_plan.project,
-            create_by=request.user,
-            update_by=request.user,
-            env=env_obj,
-            suite=None,
-            detail={
-                'test_plan_id': test_plan_id,
-                'plant_filter': [],
-                'tag_filter': [],
-                'module_filter': [],
-                'module': {},
-                'tag': {}
-            }
-        )
-
-        from core.run_case import func_group_run
-        func_group_run.delay(
-            env_id=env_id,
-            user_id=request.user.id,
-            report_id=report_obj.id,
-            cases=func_case_ids_list,
-            web_executor_id=None,
-            app_executor_id=None,
-            rerun_times=0
-        )
-
-        return Response({
-            'message': '自动化用例执行已开始，请到报告模块查看执行进度',
-            'report_id': report_obj.id,
-            'report_name': report_name,
-            'total_cases': auto_case_count
-        })
+        run_test_plan.delay(env_id, test_plan.plan_id, test_plan.name, request.user.id, func_case_ids, is_async, count)
+        return Response({'message': '自动化用例执行已开始，请到报告模块查看执行进度'})
 
 
 class TestPlanFuncCaseCommentViewSet(BaseModelViewSet):

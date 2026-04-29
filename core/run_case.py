@@ -4,6 +4,7 @@ import re
 import traceback
 from typing import Callable
 from requests import Session
+from django.utils import timezone
 
 from core.step.run_sql import run_step_sql
 import core.system_function.faker as sys_function
@@ -34,7 +35,7 @@ from core.com.condition_control import is_run_step, get_loop_number, get_loop_el
 from celery import shared_task, group
 from celery.exceptions import MaxRetriesExceededError
 from functools import partial
-from apps.suites.models import Suite
+from apps.suites.models import Suite, TestPlanFuncCase
 from apps.tests.models import Case, Tag, CaseRunLog, FuncCase
 from apps.envs.models import Env, EnvGlobalParams, GlobalParams
 from apps.reports.models import Report
@@ -66,8 +67,7 @@ class SessionDriverManage:
             self.session_manager[host] = Session()
 
     def add_common_headers(self, host, headers):
-        if host not in self.common_headers:
-            self.common_headers[host].update(headers)
+        self.common_headers.setdefault(host, {}).update(headers)
 
     def close_all(self):
         [session.close() for session in self.session_manager.values()]
@@ -670,6 +670,32 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
         end_run_push_msg(env_obj, report_obj.id)
 
 
+@shared_task
+def run_test_plan(env_id, plan_id, plan_name, user_id, func_cases, is_async, count):
+    if not func_cases:
+        func_cases = list(TestPlanFuncCase.objects.filter(test_plan_id=plan_id).values_list('func_case_id', flat=True))
+    env_obj = Env.objects.all().get(id=env_id)
+    run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
+    report_obj = Report.objects.create(name=plan_name, all_case_number=len(func_cases),
+                                       project=env_obj.project,
+                                       create_by_id=user_id, update_by_id=user_id, env=env_obj,
+                                       plan_id=plan_id,
+                                       detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
+                                               'module': {}, 'tag': {}})
+    report_id = report_obj.id
+    if is_async:
+        all_group_cases = split_list_by_groups_itertools(func_cases, count)
+        task_set = [func_group_run.s(env_id=env_id, user_id=user_id, web_executor_id=0,
+                                     app_executor_id=0, report_id=report_id, cases=group_cases,
+                                     rerun_times=0, set_result=False, plan_id=plan_id) for group_cases in all_group_cases]
+        group(task_set).apply_async()
+
+    else:
+        func_group_run(env_id, user_id, report_id, func_cases, 0, 0, 0)
+
+    run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
+
+
 def get_all_case_num(cases):
     all_case_num = 0
     for case_id in cases:
@@ -701,7 +727,8 @@ def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_i
 
 
 @shared_task
-def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times):
+def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, set_result=False,
+                   plan_id=0):
     report_obj = Report.objects.get(id=report_id)
     for func_case_id in cases:
         func_case_obj = FuncCase.objects.all().get(id=func_case_id)
@@ -753,6 +780,9 @@ def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_execu
 
         # 如果测试结果全为1,代表 该功能用例对应的脚本用例全部执行成功
         if set(results) == {1}:
+            if set_result and func_case_obj.can_autoed == FuncCase.IsAutoed.CAN and func_case_obj.auto_status == FuncCase.AutoStatus.Done:
+                TestPlanFuncCase.objects.filter(test_plan_id=plan_id, is_delete=False).update(
+                    exec_status=TestPlanFuncCase.ExecStatus.PASSED, executed_by_id=user_id, executed_time=timezone.now())
             report_obj.success_case_number += 1
             report_obj.detail['tag'][tag_obj.id]['success_number'] += 1
             report_obj.detail['module'][module_id]['success_number'] += 1
@@ -790,7 +820,7 @@ def run_many_func_case(env_id, user_id, report_obj, suite_obj, cases, is_async, 
         all_group_cases = split_list_by_groups_itertools(cases, count)
         task_set = [func_group_run.s(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
                                      app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
-                                     rerun_times=rerun_times) for group_cases in all_group_cases]
+                                     rerun_times=rerun_times, set_result=False, plan_id=0) for group_cases in all_group_cases]
         group(task_set).apply_async()
 
     else:
