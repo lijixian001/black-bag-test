@@ -161,7 +161,8 @@ class StepViewSet(BaseModelViewSet):
                 step_index=models.Min('case_steps__step_index')
             ).order_by('step_index')
         
-        return queryset
+        # 去重：因为StepFilter中使用了case_steps关联查询，会产生重复数据
+        return queryset.distinct()
 
     def update(self, request, *args, **kwargs):
         step_type = request.data['type']
