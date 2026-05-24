@@ -29,7 +29,6 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
     'django_filters',
-    'django_celery_beat',
     'django_q',
     'apps.users.apps.UsersConfig',
     'apps.projects.apps.ProjectsConfig',

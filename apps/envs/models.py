@@ -40,6 +40,7 @@ class GlobalParams(BaseModel):
         ordering = ['-create_time']
         verbose_name_plural = verbose_name
 
+
 class EnvGlobalParams(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_global_params')
     project = models.ForeignKey('projects.Project', on_delete=models.PROTECT)
@@ -106,9 +107,7 @@ class EnvAppExecutor(BaseModel):
 class EnvService(BaseModel):
     env = models.ForeignKey(Env, on_delete=models.PROTECT, verbose_name='所属环境', related_name='env_service')
     service = models.ForeignKey('Service', on_delete=models.PROTECT, verbose_name='所属后端服务', related_name='env_service')
-    # plant = models.ForeignKey('Plant', on_delete=models.PROTECT, verbose_name='所属平台')
     host = models.URLField(verbose_name='服务域名配置')
-    # host_rules = models.JSONField(verbose_name='规则匹配域名', default=list)
 
     class Meta:
         db_table = 'tb_env_service'

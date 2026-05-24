@@ -4,6 +4,7 @@ import time
 from threading import Thread
 from django.http import StreamingHttpResponse
 from django.db import models
+from django_q.tasks import async_task
 from core.locust.locust_model import start_system_standalone_locust_headless_programmatically
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view
@@ -443,8 +444,10 @@ def case_run(request: Request):
     web_executor_id = request.data.get('web_executor_id')
     app_executor_id = request.data.get('app_executor_id')
     if is_async:
-        [run_one_case.delay(env_id, case_id, request.user.id, web_executor_id, app_executor_id, 0, 0, None,
-                            fail_is_continue) for _ in range(run_times)]
+        for _ in range(run_times):
+            async_task('core.run_case.run_one_case', env_id, case_id, request.user.id, web_executor_id,
+                       app_executor_id, 0, 0, None, fail_is_continue)
+
     else:
         [run_one_case(env_id, case_id, request.user.id, web_executor_id, app_executor_id, 0, 0, None,
                       fail_is_continue) for _ in range(run_times)]

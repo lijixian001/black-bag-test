@@ -1,5 +1,5 @@
 from django.db import models
-# from django_celery_beat.models import PeriodicTask, CrontabSchedule
+from django_q.models import Schedule
 
 from utils.base import BaseModel
 
@@ -199,13 +199,22 @@ class CrontabTask(BaseModel):
     """
     定时任务模型
     """
+    class ScheduleType(models.IntegerChoices):
+        ONCE = 0, '只执行一次'
+        MINUTES = 1, '分钟'
+        HOURLY = 2, '小时'
+        DAILY = 3, '每天'
+        WEEKLY = 4, '每周'
+        MONTHLY = 5, '每月'
+        CRON = 6, '自定义Cron'
+
     project = models.ForeignKey('projects.Project', verbose_name='所属项目', on_delete=models.CASCADE)
     desc = models.TextField(verbose_name='定时任务描述', null=True, blank=True)
     suite = models.ForeignKey(Suite, verbose_name='套件名称', on_delete=models.CASCADE)
     env = models.ForeignKey('envs.Env', verbose_name='环境名称', on_delete=models.PROTECT)
     crontab = models.CharField('定时策略', max_length=256)
     enabled = models.BooleanField(default=True, verbose_name='启用', help_text='是否启用')
-    # periodic_task = models.OneToOneField(PeriodicTask, on_delete=models.PROTECT, null=True, blank=True)
+    schedule = models.OneToOneField(Schedule, on_delete=models.PROTECT, null=True, blank=True)
     is_async = models.BooleanField(default=False, help_text='是否并发执行', verbose_name='是否并发执行')
     count = models.IntegerField(verbose_name='并发数', default=1)
 

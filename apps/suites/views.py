@@ -287,10 +287,10 @@ class CrontabTaskView(BaseModelViewSet):
 
     def perform_destroy(self, instance):
         with transaction.atomic():
-            pt = instance.periodic_task
+            schedule = instance.schedule
             instance.delete()
-            if pt:
-                pt.delete()
+            if schedule:
+                schedule.delete()
 
 
 @api_view(['POST'])
