@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'django_filters',
     'django_celery_beat',
+    'django_q',
     'apps.users.apps.UsersConfig',
     'apps.projects.apps.ProjectsConfig',
     'apps.envs.apps.EnvsConfig',
@@ -216,15 +217,15 @@ LOGGING = {
             'formatter': 'myconsole',
             'encoding': 'utf-8',  # 设置默认编码
         },  # 输出警告日志
-        'celery': {
+        'django_q': {
             'level': 'DEBUG',
             'class': 'logging.handlers.RotatingFileHandler',
-            'filename': os.path.join(log_path, 'celery-{}.log'.format(time.strftime('%Y-%m-%d'))),
+            'filename': os.path.join(log_path, 'django-q-{}.log'.format(time.strftime('%Y-%m-%d'))),
             'maxBytes': 1024 * 1024 * 5,
             'backupCount': 5,
             'formatter': 'myconsole',
-            'encoding': 'utf-8',  # 设置默认编码
-        },  # 输出警告日志
+            'encoding': 'utf-8',
+        },
     },
     # 配置用哪几种 handlers 来处理日志
     'loggers': {
@@ -234,9 +235,9 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False
         },
-        'celery': {
-            'handlers': ['console', 'celery'],
-            'level': 'INFO',
+        'django_q': {
+            'handlers': ['console', 'django_q'],
+            'level': 'DEBUG',
             'propagate': False
         },
         # log 调用时需要当作参数传入
@@ -282,20 +283,21 @@ IMG_HOST = 'http://192.168.2.15:18000'
 
 MEDIA_URL = '/upload_files/'  # 图片的访问 URL 前缀
 
-CELERY_WORKER_HIJACK_ROOT_LOGGER = False
-
-# CELERY_RESULT_BACKEND = 'redis://:zqc_redis@39.101.141.162:6379/2'
-
-# 确保序列化配置一致
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_RESULT_SERIALIZER = 'json'
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_RESULT_ACCEPT_CONTENT = ['json']
-
-CELERY_TASK_RESULT_EXPIRES = 60 * 60 * 24
-
-CELERY_TIMEZONE = TIME_ZONE
-CELERY_ENABLE_UTC = True
-CELERY_WORKER_CONCURRENCY = 4  # 并发数
-
-CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+# Django Q2 配置
+Q_CLUSTER = {
+    'name': 'black_bag',
+    'workers': 4,
+    'recycle': 500,
+    'timeout': 3600,
+    'retry': 7200,  # 按需调整
+    'max_attempts': 4,  # 允许重试最多2次，第3次失败后则不再重试
+    'compress': True,
+    'save_limit': 1000,
+    'queue_limit': 500,
+    'label': 'Django Q',
+    'redis': {
+        'host': '127.0.0.1',
+        'port': 6379,
+        'db': 0,
+    }
+}

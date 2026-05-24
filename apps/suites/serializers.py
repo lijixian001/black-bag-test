@@ -2,7 +2,7 @@ import json
 import time
 
 from utils.base import BaseSerializer
-from django_celery_beat.models import PeriodicTask, CrontabSchedule
+# from django_celery_beat.models import PeriodicTask, CrontabSchedule
 from rest_framework.validators import ValidationError
 from rest_framework.serializers import ModelSerializer
 from apps.suites.models import Suite, CrontabTask, TestPlanFuncCase, TestPlan, TestPlanFuncCaseComment
@@ -156,26 +156,26 @@ class CrontabTaskSerializer(BaseSerializer):
         if self.periodic_task:
             return self.periodic_task
 
-    def get_crontab(self, crontab_value):
-        minute, hour, day_of_week, day_of_month, month_of_year = crontab_value.split(' ')
-        queryset = CrontabSchedule.objects.filter(
-            minute=minute,
-            hour=hour,
-            day_of_week=day_of_week,
-            day_of_month=day_of_month,
-            month_of_year=month_of_year,
-        )
-        if queryset:
-            crontab = queryset.first()
-        else:
-            crontab = CrontabSchedule.objects.create(
-                minute=minute,
-                hour=hour,
-                day_of_week=day_of_week,
-                day_of_month=day_of_month,
-                month_of_year=month_of_year,
-            )
-        return crontab
+    # def get_crontab(self, crontab_value):
+    #     minute, hour, day_of_week, day_of_month, month_of_year = crontab_value.split(' ')
+    #     queryset = CrontabSchedule.objects.filter(
+    #         minute=minute,
+    #         hour=hour,
+    #         day_of_week=day_of_week,
+    #         day_of_month=day_of_month,
+    #         month_of_year=month_of_year,
+    #     )
+    #     if queryset:
+    #         crontab = queryset.first()
+    #     else:
+    #         crontab = CrontabSchedule.objects.create(
+    #             minute=minute,
+    #             hour=hour,
+    #             day_of_week=day_of_week,
+    #             day_of_month=day_of_month,
+    #             month_of_year=month_of_year,
+    #         )
+    #     return crontab
 
     def get_kwargs(self, validated_data):
         return {
@@ -192,21 +192,21 @@ class CrontabTaskSerializer(BaseSerializer):
         instance = super().create(validated_data)
         name = str(time.time()) + '_' + str(self.context['user'].id)
 
-        instance.periodic_task = PeriodicTask.objects.create(name=name,
-                                                             crontab=self.get_crontab(validated_data['crontab']),
-                                                             enabled=validated_data['enabled'],
-                                                             task='core.run_case.run_suite',
-                                                             kwargs=json.dumps(self.get_kwargs(validated_data)))
+        # instance.periodic_task = PeriodicTask.objects.create(name=name,
+        #                                                      crontab=self.get_crontab(validated_data['crontab']),
+        #                                                      enabled=validated_data['enabled'],
+        #                                                      task='core.run_case.run_suite',
+        #                                                      kwargs=json.dumps(self.get_kwargs(validated_data)))
         instance.save()
         return instance
 
-    def update(self, instance, validated_data):
-        instance = super().update(instance, validated_data)
-        periodic_task_obj = PeriodicTask.objects.get(id=validated_data['periodic_task'].id)
-        periodic_task_obj.kwargs = json.dumps(self.get_kwargs(validated_data))
-        periodic_task_obj.enabled = validated_data['enabled']
-        periodic_task_obj.crontab = self.get_crontab(validated_data['crontab'])
-        periodic_task_obj.save()
-        return instance
+    # def update(self, instance, validated_data):
+    #     instance = super().update(instance, validated_data)
+    #     periodic_task_obj = PeriodicTask.objects.get(id=validated_data['periodic_task'].id)
+    #     periodic_task_obj.kwargs = json.dumps(self.get_kwargs(validated_data))
+    #     periodic_task_obj.enabled = validated_data['enabled']
+    #     periodic_task_obj.crontab = self.get_crontab(validated_data['crontab'])
+    #     periodic_task_obj.save()
+    #     return instance
 
 

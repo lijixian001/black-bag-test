@@ -33,7 +33,6 @@ from core.common import get_function_params
 from core.step_model import SeleniumStepType, AppiumStepType, PlaywrightStepType
 from core.step.run_system_function import run_debug_system_function, run_debug_user_function
 from utils.user_exception import EnvServiceNotExistException, EnvPlantNotExistException
-from celery import shared_task
 
 
 class FuncCaseViewSet(BaseModelViewSet):

@@ -5,6 +5,9 @@ import traceback
 from typing import Callable
 from requests import Session
 from django.utils import timezone
+from django.db.models import F
+from django.db.models.functions import Concat
+from django.db import transaction
 
 from core.step.run_sql import run_step_sql
 import core.system_function.faker as sys_function
@@ -32,8 +35,7 @@ from core.step.run_appium import run_step_appium
 from core.step_model import CaseParams
 from core.step.run_python_script import run_python_script
 from core.com.condition_control import is_run_step, get_loop_number, get_loop_element
-from celery import shared_task, group
-from celery.exceptions import MaxRetriesExceededError
+from django_q.tasks import async_task
 from functools import partial
 from apps.suites.models import Suite, TestPlanFuncCase
 from apps.tests.models import Case, Tag, CaseRunLog, FuncCase
@@ -364,8 +366,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
         step_run_func(run_times, run_element)
 
 
-@shared_task(bind=True)
-def run_one_case(self, env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id,
+def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id,
                  report_id=0, rerun_times=0, func_case_id=None, fail_is_continue=0):
     """
     执行一条测试用例
@@ -641,7 +642,6 @@ def run_env_script(script, update_env_params_info, sys_function):
         exec(script, locals())
 
 
-@shared_task
 def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
     env_obj = Env.objects.all().get(id=env_id)
     run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
@@ -667,10 +667,62 @@ def run_suite(env_id, suite_id, user_id, report_name, is_async, count):
 
     run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
     if suite_obj.push_msg:
+        # 等待所有异步任务完成后再推送消息
+        wait_for_all_tasks_complete(report_obj.id)
         end_run_push_msg(env_obj, report_obj.id)
 
 
-@shared_task
+def wait_for_all_tasks_complete(report_id, timeout=3600, check_interval=2):
+    """
+    等待所有关联到指定报告的异步任务完成
+    report_id: 报告ID
+    timeout: 最大等待时间（秒）
+    check_interval: 检查间隔（秒）
+    """
+    import time
+    from django_q.models import Task
+    
+    start_time = time.time()
+    
+    while time.time() - start_time < timeout:
+        # 查询这个报告关联的待处理任务
+        # 使用 values_list 获取 args，然后在 Python 中进行匹配
+        pending_tasks = Task.objects.filter(
+            func__in=['core.run_case.run_one_case', 'core.run_case.func_group_run'],
+            status__in=['pending', 'queued', 'started']
+        )
+        
+        has_pending = False
+        for task in pending_tasks:
+            # Django Q2 的 args 是一个列表，检查 report_id 是否在其中
+            if isinstance(task.args, list):
+                for arg in task.args:
+                    if isinstance(arg, str) and f'report_id={report_id}' in arg:
+                        has_pending = True
+                        break
+                    elif isinstance(arg, dict) and 'report_id' in arg and arg['report_id'] == report_id:
+                        has_pending = True
+                        break
+                if has_pending:
+                    break
+        
+        # 如果没有待处理的任务，退出等待
+        if not has_pending:
+            # 再等待一小段时间，确保最后的任务也完成了
+            time.sleep(1)
+            return True
+        
+        # 每 10 秒输出一次日志
+        elapsed = int(time.time() - start_time)
+        if elapsed % 10 == 0 and elapsed > 0:
+            print(f"等待任务完成，已等待 {elapsed} 秒...")
+        
+        time.sleep(check_interval)
+    
+    print(f"等待任务完成超时，已等待 {timeout} 秒")
+    return False
+
+
 def run_test_plan(env_id, plan_id, plan_name, user_id, func_cases, is_async, count):
     if not func_cases:
         func_cases = list(TestPlanFuncCase.objects.filter(test_plan_id=plan_id).values_list('func_case_id', flat=True))
@@ -685,10 +737,11 @@ def run_test_plan(env_id, plan_id, plan_name, user_id, func_cases, is_async, cou
     report_id = report_obj.id
     if is_async:
         all_group_cases = split_list_by_groups_itertools(func_cases, count)
-        task_set = [func_group_run.s(env_id=env_id, user_id=user_id, web_executor_id=0,
-                                     app_executor_id=0, report_id=report_id, cases=group_cases,
-                                     rerun_times=0, set_result=False, plan_id=plan_id) for group_cases in all_group_cases]
-        group(task_set).apply_async()
+        for group_cases in all_group_cases:
+            async_task('core.run_case.func_group_run',
+                       env_id=env_id, user_id=user_id, web_executor_id=0,
+                       app_executor_id=0, report_id=report_id, cases=group_cases,
+                       rerun_times=0, set_result=False, plan_id=plan_id)
 
     else:
         func_group_run(env_id, user_id, report_id, func_cases, 0, 0, 0)
@@ -717,81 +770,125 @@ def split_list_by_groups_itertools(lst, n):
     return groups
 
 
-@shared_task
 def group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times):
     for case_id in cases:
-        run_one_case.apply(kwargs={'env_id': env_id, 'case_id': case_id, 'user_id': user_id,
-                                   'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
-                                   'report_id': report_id, 'rerun_times': rerun_times, 'func_case_id': None,
-                                   'fail_is_continue': 0})
+        async_task('core.run_case.run_one_case',
+                   env_id=env_id, case_id=case_id, user_id=user_id,
+                   web_executor_id=web_executor_id, app_executor_id=app_executor_id,
+                   report_id=report_id, rerun_times=rerun_times, func_case_id=None,
+                   fail_is_continue=0)
 
 
-@shared_task
-def func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times, set_result=False,
-                   plan_id=0):
-    report_obj = Report.objects.get(id=report_id)
-    for func_case_id in cases:
-        func_case_obj = FuncCase.objects.all().get(id=func_case_id)
-        auto_cases = list(func_case_obj.case.values_list('id', flat=True))
-        results = []
-        for auto_case_id in auto_cases:
-            result = run_one_case.apply(kwargs={'env_id': env_id, 'case_id': auto_case_id, 'user_id': user_id,
-                                                'web_executor_id': web_executor_id, 'app_executor_id': app_executor_id,
-                                                'report_id': report_id, 'rerun_times': rerun_times,
-                                                'func_case_id': func_case_id, 'fail_is_continue': 0})
-            results = results + result.result
-
-        # 统计模块信息
-        case_plant_name = func_case_obj.module.plant.name
-        case_module_name = func_case_obj.module.name
-        module_id = func_case_obj.module.id
-        plant_module = case_plant_name + '_' + case_module_name
-        module_filter_obj = {'text': plant_module, 'value': module_id}
-        plant_filter_obj = {'text': case_plant_name, 'value': func_case_obj.module.plant.id}
-        if module_filter_obj not in report_obj.detail['module_filter']:
-            report_obj.detail['module_filter'].append(module_filter_obj)
-
-        if plant_filter_obj not in report_obj.detail['plant_filter']:
-            report_obj.detail['plant_filter'].append(plant_filter_obj)
-
-        report_obj.detail['module'].setdefault(module_id, {})
-        report_obj.detail['module'][module_id].setdefault('all_case_number', 0)
-        report_obj.detail['module'][module_id].setdefault('success_number', 0)
-        report_obj.detail['module'][module_id].setdefault('fail_number', 0)
-        report_obj.detail['module'][module_id].setdefault('error_number', 0)
-        report_obj.detail['module'][module_id]['plant_name'] = case_plant_name
-        report_obj.detail['module'][module_id]['module_name'] = case_module_name
-        report_obj.detail['module'][module_id]['all_case_number'] += 1
-
-        # 统计标签信息
-        case_tags = func_case_obj.tag.all()
-        for tag_obj in case_tags:
-            tag_filter_obj = {'text': tag_obj.name, 'value': tag_obj.id}
-            if tag_filter_obj not in report_obj.detail['tag_filter']:
-                report_obj.detail['tag_filter'].append(tag_filter_obj)
-
-            report_obj.detail['tag'].setdefault(tag_obj.id, {})
-            report_obj.detail['tag'][tag_obj.id].setdefault('all_case_number', 0)
-            report_obj.detail['tag'][tag_obj.id].setdefault('success_number', 0)
-            report_obj.detail['tag'][tag_obj.id].setdefault('fail_number', 0)
-            report_obj.detail['tag'][tag_obj.id].setdefault('error_number', 0)
-            report_obj.detail['tag'][tag_obj.id]['name'] = tag_obj.name
-            report_obj.detail['tag'][tag_obj.id]['all_case_number'] += 1
-
-        # 如果测试结果全为1,代表 该功能用例对应的脚本用例全部执行成功
-        if set(results) == {1}:
-            if set_result and func_case_obj.can_autoed == FuncCase.IsAutoed.CAN and func_case_obj.auto_status == FuncCase.AutoStatus.Done:
-                TestPlanFuncCase.objects.filter(test_plan_id=plan_id, is_delete=False).update(
-                    exec_status=TestPlanFuncCase.ExecStatus.PASSED, executed_by_id=user_id, executed_time=timezone.now())
-            report_obj.success_case_number += 1
-            report_obj.detail['tag'][tag_obj.id]['success_number'] += 1
-            report_obj.detail['module'][module_id]['success_number'] += 1
+def update_func_case_statistics(report_id, module_id, tag_ids, case_plant_name, case_module_name,
+                               module_filter_obj, plant_filter_obj, is_success):
+    """
+    更新功能用例的统计数据，使用事务和行级锁确保并发安全
+    """
+    with transaction.atomic():
+        # 使用 select_for_update 锁定记录，避免并发冲突
+        # 注意：使用 filter().select_for_update() 而不是 get().select_for_update()
+        # 这样可以在同一个查询中锁定多行
+        report_obj = Report.objects.filter(id=report_id).select_for_update().first()
+        if not report_obj:
+            return
+        
+        detail = report_obj.detail
+        
+        # 更新模块过滤器
+        if module_filter_obj not in detail['module_filter']:
+            detail['module_filter'].append(module_filter_obj)
+        
+        if plant_filter_obj not in detail['plant_filter']:
+            detail['plant_filter'].append(plant_filter_obj)
+        
+        # 更新模块统计信息
+        detail['module'].setdefault(module_id, {})
+        detail['module'][module_id].setdefault('all_case_number', 0)
+        detail['module'][module_id].setdefault('success_number', 0)
+        detail['module'][module_id].setdefault('fail_number', 0)
+        detail['module'][module_id].setdefault('error_number', 0)
+        detail['module'][module_id]['plant_name'] = case_plant_name
+        detail['module'][module_id]['module_name'] = case_module_name
+        detail['module'][module_id]['all_case_number'] += 1
+        
+        # 更新标签统计信息
+        for tag_id in tag_ids:
+            # 获取标签名称
+            try:
+                from apps.tests.models import Tag
+                tag_obj = Tag.objects.get(id=tag_id)
+                tag_name = tag_obj.name
+            except:
+                tag_name = f"tag_{tag_id}"
+            
+            tag_filter_obj = {'text': tag_name, 'value': tag_id}
+            if tag_filter_obj not in detail['tag_filter']:
+                detail['tag_filter'].append(tag_filter_obj)
+            
+            detail['tag'].setdefault(tag_id, {})
+            detail['tag'][tag_id].setdefault('all_case_number', 0)
+            detail['tag'][tag_id].setdefault('success_number', 0)
+            detail['tag'][tag_id].setdefault('fail_number', 0)
+            detail['tag'][tag_id].setdefault('error_number', 0)
+            detail['tag'][tag_id]['name'] = tag_name
+            detail['tag'][tag_id]['all_case_number'] += 1
+        
+        # 更新成功/失败统计
+        if is_success:
+            detail['module'][module_id]['success_number'] += 1
+            for tag_id in tag_ids:
+                if tag_id in detail['tag']:
+                    detail['tag'][tag_id]['success_number'] += 1
+            # 使用 F() 表达式原子性更新成功计数
+            Report.objects.filter(id=report_id).select_for_update().update(
+                success_case_number=F('success_case_number') + 1,
+                detail=detail
+            )
         else:
-            report_obj.fail_case_number += 1
-            report_obj.detail['tag'][tag_obj.id]['fail_number'] += 1
-            report_obj.detail['module'][module_id]['fail_number'] += 1
+            detail['module'][module_id]['fail_number'] += 1
+            for tag_id in tag_ids:
+                if tag_id in detail['tag']:
+                    detail['tag'][tag_id]['fail_number'] += 1
+            # 使用 F() 表达式原子性更新失败计数
+            Report.objects.filter(id=report_id).select_for_update().update(
+                fail_case_number=F('fail_case_number') + 1,
+                detail=detail
+            )
 
-        report_obj.save()
+
+def func_group_run(env_id, user_id, report_id, func_case_id, web_executor_id, app_executor_id, rerun_times, set_result=False,
+                   plan_id=0):
+    func_case_obj = FuncCase.objects.all().get(id=func_case_id)
+    auto_cases = list(func_case_obj.case.values_list('id', flat=True))
+    results = []
+    for auto_case_id in auto_cases:
+        result = run_one_case(env_id=env_id, case_id=auto_case_id, user_id=user_id,
+                             web_executor_id=web_executor_id, app_executor_id=app_executor_id,
+                             report_id=report_id, rerun_times=rerun_times,
+                             func_case_id=func_case_id, fail_is_continue=0)
+        results = results + result
+
+    # 获取功能用例的模块和标签信息
+    case_plant_name = func_case_obj.module.plant.name
+    case_module_name = func_case_obj.module.name
+    module_id = func_case_obj.module.id
+    plant_module = case_plant_name + '_' + case_module_name
+    module_filter_obj = {'text': plant_module, 'value': module_id}
+    plant_filter_obj = {'text': case_plant_name, 'value': func_case_obj.module.plant.id}
+    case_tags = list(func_case_obj.tag.all())
+    tag_ids = [tag_obj.id for tag_obj in case_tags]
+
+    # 判断测试结果
+    is_success = set(results) == {1}
+    
+    if is_success:
+        if set_result and func_case_obj.can_autoed == FuncCase.IsAutoed.CAN and func_case_obj.auto_status == FuncCase.AutoStatus.Done:
+            TestPlanFuncCase.objects.filter(test_plan_id=plan_id, is_delete=False).update(
+                exec_status=TestPlanFuncCase.ExecStatus.PASSED, executed_by_id=user_id, executed_time=timezone.now())
+    
+    # 使用专门的统计更新函数，确保原子性
+    update_func_case_statistics(report_id, module_id, tag_ids, case_plant_name, case_module_name, 
+                               module_filter_obj, plant_filter_obj, is_success)
 
 
 def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count):
@@ -799,16 +896,33 @@ def run_many_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count
     app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
     rerun_times = suite_obj.rerun_times
     report_id = report_obj.id
-    if is_async:
-        all_group_cases = split_list_by_groups_itertools(cases, count)
-        task_set = [group_run.s(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
-                                app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
-                                rerun_times=rerun_times,
-                                ) for group_cases in all_group_cases]
-        group(task_set).apply_async()
 
-    else:
-        group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times)
+    for case_id in cases:
+        print('case_id:',  case_id)
+        try:
+            task_id = async_task('core.run_case.run_one_case',
+                                 env_id=env_id, case_id=case_id, user_id=user_id,
+                                 web_executor_id=web_executor_id, app_executor_id=app_executor_id,
+                                 report_id=report_id, rerun_times=rerun_times, func_case_id=None,
+                                 fail_is_continue=0)
+
+        except Exception as e:
+            print(e)
+        # async_task('core.run_case.run_one_case',
+        #            env_id=env_id, case_id=case_id, user_id=user_id,
+        #            web_executor_id=web_executor_id, app_executor_id=app_executor_id,
+        #            report_id=report_id, rerun_times=rerun_times, func_case_id=None,
+        #            fail_is_continue=0)
+    # if is_async:
+    #     all_group_cases = split_list_by_groups_itertools(cases, count)
+    #     for group_cases in all_group_cases:
+    #         async_task('core.run_case.group_run',
+    #                    env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
+    #                    app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
+    #                    rerun_times=rerun_times)
+
+    # else:
+    #     group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times)
 
 
 def run_many_func_case(env_id, user_id, report_obj, suite_obj, cases, is_async, count):
@@ -816,15 +930,23 @@ def run_many_func_case(env_id, user_id, report_obj, suite_obj, cases, is_async, 
     app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
     rerun_times = suite_obj.rerun_times
     report_id = report_obj.id
-    if is_async:
-        all_group_cases = split_list_by_groups_itertools(cases, count)
-        task_set = [func_group_run.s(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
-                                     app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
-                                     rerun_times=rerun_times, set_result=False, plan_id=0) for group_cases in all_group_cases]
-        group(task_set).apply_async()
-
-    else:
-        func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times)
+    for func_case_id in cases:
+        async_task('core.run_case.func_group_run', env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
+                    app_executor_id=app_executor_id, report_id=report_id, func_case_id=func_case_id,
+                    rerun_times=rerun_times, set_result=False, plan_id=0)
+        # func_group_run(env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
+        #             app_executor_id=app_executor_id, report_id=report_id, func_case_id=func_case_id,
+        #             rerun_times=rerun_times, set_result=False, plan_id=0)
+    # if is_async:
+    #     all_group_cases = split_list_by_groups_itertools(cases, count)
+    #     for group_cases in all_group_cases:
+    #         async_task('core.run_case.func_group_run',
+    #                    env_id=env_id, user_id=user_id, web_executor_id=web_executor_id,
+    #                    app_executor_id=app_executor_id, report_id=report_id, cases=group_cases,
+    #                    rerun_times=rerun_times, set_result=False, plan_id=0)
+    #
+    # else:
+    #     func_group_run(env_id, user_id, report_id, cases, web_executor_id, app_executor_id, rerun_times)
 
 
 def end_run_push_msg(env_obj, report_id):

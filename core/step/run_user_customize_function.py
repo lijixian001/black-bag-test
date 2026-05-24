@@ -30,4 +30,4 @@ def run_step_user_customize_function(manager_obj, env_id, step, case_params, cas
     case_params.stepResponse[step_index] = step_response.__dict__
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
-    loop_assert_by_check_list(step['check'], case_params, case_logs_obj)
+    loop_assert_by_check_list(step['check_params'], case_params, case_logs_obj)

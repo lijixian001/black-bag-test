@@ -88,7 +88,7 @@ class ApiModel:
         case_params.stepResponse[f'{step_id}']['apiRequestHeaders'] = self.plant_headers
 
         # 处理断言
-        self.check = step['check']
+        self.check = step['check_params']
 
 
 def run_step_request(locust_client_mng, step, case_params, run_times, run_element, res_size=0):

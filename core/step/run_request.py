@@ -104,7 +104,7 @@ class ApiModel:
         case_params.stepResponse[f'{step_id}']['apiRequestHeaders'] = self.headers
 
         # 处理断言
-        self.check = step['check']
+        self.check = step['check_params']
 
 
 def get_api_data(env_id, step, case_params, case_logs_obj, manager_obj):

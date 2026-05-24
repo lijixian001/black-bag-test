@@ -1028,4 +1028,4 @@ def run_step_selenium(manager_obj, env_id, step, case_params, case_logs_obj, run
     exec_and_return(manager_obj, step['teardown'], case_logs_obj, formatter_log, case_params, sys_function)
 
     # 执行步骤的断言参数,如果步骤中有断言数据则忽略接口的断言数据
-    loop_assert_by_check_list(step['check'], case_params, case_logs_obj)
+    loop_assert_by_check_list(step['check_params'], case_params, case_logs_obj)

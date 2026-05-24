@@ -5,7 +5,7 @@ import requests
 import copy
 import time
 from datetime import datetime
-from celery import shared_task
+from django_q.tasks import async_task
 from urllib.parse import urlparse
 from requests.sessions import Session
 from rest_framework.decorators import api_view
@@ -152,7 +152,6 @@ def _deal_type(string_type: str):
         return string_type
 
 
-@shared_task
 def create_api_by_open_api_json(export_obj: dict, uri: str, service: int, user_id: int, paths='paths',
                                 components='components', properties='properties'):
     export_obj = json.loads(export_obj)

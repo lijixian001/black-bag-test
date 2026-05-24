@@ -1,5 +1,5 @@
 from django.db import models
-from django_celery_beat.models import PeriodicTask, CrontabSchedule
+# from django_celery_beat.models import PeriodicTask, CrontabSchedule
 
 from utils.base import BaseModel
 
@@ -205,7 +205,7 @@ class CrontabTask(BaseModel):
     env = models.ForeignKey('envs.Env', verbose_name='环境名称', on_delete=models.PROTECT)
     crontab = models.CharField('定时策略', max_length=256)
     enabled = models.BooleanField(default=True, verbose_name='启用', help_text='是否启用')
-    periodic_task = models.OneToOneField(PeriodicTask, on_delete=models.PROTECT, null=True, blank=True)
+    # periodic_task = models.OneToOneField(PeriodicTask, on_delete=models.PROTECT, null=True, blank=True)
     is_async = models.BooleanField(default=False, help_text='是否并发执行', verbose_name='是否并发执行')
     count = models.IntegerField(verbose_name='并发数', default=1)
 
