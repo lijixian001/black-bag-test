@@ -65,7 +65,36 @@ class CaseRunLogsFilter(rest_framework.FilterSet):
     plant = rest_framework.BaseInFilter(field_name='case__module__plant', lookup_expr='in')
     tag = rest_framework.BaseInFilter(field_name='case__tag', lookup_expr='in')
     project = rest_framework.BaseInFilter(field_name='case__project')
+    distinct_case = rest_framework.BooleanFilter(method='filter_distinct_case')
+
+    def filter_distinct_case(self, queryset, name, value):
+        """
+        当根据报告过滤且没有func_case时，按case去重，只保留每个case的最新记录
+        """
+        if value and 'report' in self.data:
+            # 检查是否没有func_case过滤
+            if 'func_case' not in self.data or not self.data['func_case']:
+                from django.db.models import Max
+                
+                # 获取每个case的最新记录ID（兼容所有数据库）
+                # 先按case_id分组，获取每个case的最大create_time
+                latest_times = CaseRunLog.objects.filter(
+                    report_id=self.data['report']
+                ).values('case_name').annotate(
+                    max_time=Max('create_time')
+                ).values('case_name', 'max_time')
+                
+                # 构建查询条件：(case_id, create_time) 匹配最新记录
+                from django.db.models import Q
+                query = Q()
+                for item in latest_times:
+                    query |= Q(case_name=item['case_name'], create_time=item['max_time'])
+                
+                # 过滤出最新记录
+                queryset = queryset.filter(query)
+        
+        return queryset
 
     class Meta:
         model = CaseRunLog
-        fields = ['id', 'case', 'report', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name', 'func_case', 'project']
+        fields = ['id', 'case', 'report', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name', 'func_case', 'project', 'distinct_case']

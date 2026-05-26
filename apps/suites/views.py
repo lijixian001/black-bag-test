@@ -15,7 +15,8 @@ from apps.envs.models import Env
 from apps.reports.models import Report
 from apps.tests.models import FuncCase
 from utils.base_view import BaseModelViewSet
-from core.run_case import run_suite, run_test_plan
+from core.run_case import run_test_plan, get_suite_cases, get_all_case_num
+from django_q.tasks import async_task
 
 
 class SuiteViewSet(BaseModelViewSet):
@@ -297,8 +298,53 @@ class CrontabTaskView(BaseModelViewSet):
 def run_suite_case(request: Request):
     env_id = request.data.get('env_id')
     suite_id = request.data.get('suite_id')
-    is_async = request.data.get('is_async')
-    count = request.data.get('count')
     report_name = request.data.get('title')
-    run_suite(env_id, suite_id, request.user.id, report_name, is_async, count)
-    return Response(data='执行完成', status=200)
+
+    suite_obj = Suite.objects.get(id=suite_id)
+    env_obj = Env.objects.get(id=env_id)
+
+    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
+    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
+    rerun_times = suite_obj.rerun_times
+
+    if suite_obj.plant_type == Suite.PlanType.AUTO:
+        cases = get_suite_cases(suite_obj)
+        all_case_num = get_all_case_num(cases)
+       
+    else:
+        all_case_num, cases = get_suite_cases(suite_obj)
+
+    if env_obj.setup:
+        run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
+
+    report_obj = Report.objects.create(
+        name=report_name,
+        project=suite_obj.project,
+        create_by_id=request.user.id,
+        update_by_id=request.user.id,
+        env=env_obj,
+        suite=suite_obj,
+        detail={
+            'status': 'running',
+            'group_id': None,
+            'completed_count': 0,
+            'plant_filter': [],
+            'tag_filter': [],
+            'module_filter': [],
+            'module': {},
+            'tag': {}
+        },
+        all_case_number=all_case_num
+    )
+
+    async_task(
+        'core.run_case.run_suite_async',
+        env_id=env_id, user_id=request.user.id,
+        report_id=report_obj.id,
+        web_executor_id=web_executor_id, app_executor_id=app_executor_id,
+        rerun_times=rerun_times,
+        cases=list(cases),
+        plant_type=suite_obj.plant_type
+    )
+
+    return Response(data={'report_id': report_obj.id, 'message': f'执行已启动, 共收集 {all_case_num} 条用例'}, status=200)
