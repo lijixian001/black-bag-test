@@ -104,6 +104,7 @@ class TestPlanFuncCase(BaseModel):
         POSTPONED = 2, '暂缓'
         PASSED = 3, '已通过'
         FAILED = 4, '未通过'
+        TESTING = 5, '进行中'
 
     test_plan = models.ForeignKey(
         TestPlan,

@@ -188,6 +188,15 @@ GetFuncCasesFilterMap = {
 }
 
 
+def get_plan_cases(plan_obj):
+    """
+    获取测试计划下所有的功能用例ID和数量
+    """
+    all_case_number = plan_obj.func_cases.filter(is_delete=False).count()
+    all_func_cases = plan_obj.func_cases.filter(is_delete=False).values_list('id', flat=True)
+    return all_case_number, all_func_cases
+
+
 def get_suite_cases(suite_obj):
     """
     获取套件下所有的用例ID
@@ -361,7 +370,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
 
 
 def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id, report_id=0, rerun_times=0,
-                 func_case_id=None, fail_is_continue=0, case_data=None, is_retry=False,):
+                 func_case_id=None, fail_is_continue=0, case_data=None, is_retry=False, plan_id=0):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -390,7 +399,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_e
         case_log_info = []
         case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
                                    time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
-                                   func_case_id=func_case_id, case_name=case_name)
+                                   func_case_id=func_case_id, case_name=case_name, plan_id=plan_id)
         save_test_log(run_start_time, case_logs_obj)
 
         # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
@@ -468,7 +477,8 @@ def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_e
                 for i in range(rerun_times):
                     result = run_one_case(env_id, case_id, user_id, web_executor_id, app_executor_id,
                                           case_data=[one_case_data], report_id=report_id, rerun_times=0,
-                                          func_case_id=func_case_id, fail_is_continue=0, is_retry=True)
+                                          func_case_id=func_case_id, fail_is_continue=0, is_retry=True,
+                                          plan_id=plan_id)
                     results[-1] = result[0]
                     if result[0] == CaseRunLog.CaseResult.SUCCESS:
                         break
@@ -613,7 +623,7 @@ def run_suite_async(env_id, user_id, report_id, web_executor_id, app_executor_id
 
         schedule(
             'core.run_case.check_suite_completion',
-            report_id,
+            report_id, True,
             schedule_type=Schedule.ONCE,
             next_run=timezone.now() + timezone.timedelta(seconds=2)
         )
@@ -629,13 +639,13 @@ def run_suite_async(env_id, user_id, report_id, web_executor_id, app_executor_id
 
         schedule(
             'core.run_case.check_suite_completion',
-            report_id,
+            report_id, False,
             schedule_type=Schedule.ONCE,
             next_run=timezone.now() + timezone.timedelta(seconds=2)
         )
 
 
-def check_suite_completion(report_id):
+def check_suite_completion(report_id, is_auto):
     print(f'[check_suite_completion] 开始检查报告 {report_id}')
     
     report_obj = Report.objects.filter(id=report_id).first()
@@ -646,18 +656,18 @@ def check_suite_completion(report_id):
 
     if completed_count >= report_obj.all_case_number:
         print(f'[check_suite_completion] 所有用例已完成，开始执行 finalize_suite')
-        finalize_suite(report_id)
+        finalize_suite(report_id, is_auto)
     else:
         print(f'[check_suite_completion] 用例未完成，2秒后继续检查')
         schedule(
             'core.run_case.check_suite_completion',
-            report_id,
+            report_id, is_auto,
             schedule_type=Schedule.ONCE,
             next_run=timezone.now() + timezone.timedelta(seconds=2)
         )
 
 
-def finalize_suite(report_id):
+def finalize_suite(report_id, is_auto=True):
 
     report_obj = Report.objects.get(id=report_id)
     env_obj = report_obj.env
@@ -669,7 +679,7 @@ def finalize_suite(report_id):
     else:
         print(f'[finalize_suite] 无 teardown 脚本，跳过')
 
-    if suite_obj.plant_type == Suite.PlanType.AUTO:
+    if is_auto:
         print(f'[finalize_suite] 执行脚本用例统计')
         calculate_case_statistics(report_id)
     else:
@@ -834,35 +844,23 @@ def calculate_func_case_statistics(report_id):
     report_obj.save()
 
 
-def run_test_plan(env_id, plan_id, plan_name, user_id, func_cases, is_async, count):
-    if not func_cases:
-        func_cases = list(TestPlanFuncCase.objects.filter(test_plan_id=plan_id).values_list('func_case_id', flat=True))
-    env_obj = Env.objects.all().get(id=env_id)
-    run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
-    report_obj = Report.objects.create(name=plan_name, all_case_number=len(func_cases),
-                                       project=env_obj.project,
-                                       create_by_id=user_id, update_by_id=user_id, env=env_obj,
-                                       plan_id=plan_id,
-                                       detail={'plant_filter': [], 'tag_filter': [], 'module_filter': [],
-                                               'module': {}, 'tag': {}})
-    report_id = report_obj.id
-    if is_async:
-        all_group_cases = split_list_by_groups_itertools(func_cases, count)
-        for group_cases in all_group_cases:
-            async_task('core.run_case.func_group_run',
-                       env_id=env_id, user_id=user_id, web_executor_id=0,
-                       app_executor_id=0, report_id=report_id, cases=group_cases,
-                       rerun_times=0, set_result=False, plan_id=plan_id)
-
-        # 等待异步任务完成后再统计
-        wait_for_all_tasks_complete(report_id)
-    else:
-        func_group_run(env_id, user_id, report_id, func_cases, 0, 0, 0)
-
-    # 基于CaseRunLog实时统计模块和标签的计数
-    calculate_func_case_statistics(report_id)
-
-    run_env_script(env_obj.teardown, partial(update_env_params_info, env_id), sys_function)
+def run_test_plan(env_id, test_plan_id, user_id, func_case_ids, report_id, web_executor_id=0, app_executor_id=0):
+    for func_case_id in func_case_ids:
+        task_id = async_task(
+            'core.run_case.func_group_run',
+            env_id=env_id, user_id=user_id,
+            web_executor_id=web_executor_id, app_executor_id=app_executor_id,
+            report_id=report_id, func_case_id=func_case_id,
+            rerun_times=0, set_result=True, plan_id=test_plan_id,
+        )
+    # 有报告ID 说明是执行整个测试计划
+    if report_id:
+        schedule(
+            'core.run_case.check_suite_completion',
+            report_id, False,
+            schedule_type=Schedule.ONCE,
+            next_run=timezone.now() + timezone.timedelta(seconds=2)
+        )
 
 
 def get_all_case_num(cases):
@@ -938,44 +936,40 @@ def update_func_case_statistics(report_id, module_id, tag_ids, case_plant_name, 
 
 
 def func_group_run(env_id, user_id, report_id, func_case_id, web_executor_id, app_executor_id, rerun_times,
-                   set_result=False,
-                   plan_id=0):
+                   set_result=False, plan_id=0):
     func_case_obj = FuncCase.objects.all().get(id=func_case_id)
     auto_cases = list(func_case_obj.case.values_list('id', flat=True))
     results = []
     for auto_case_id in auto_cases:
         result = run_one_case(env_id=env_id, case_id=auto_case_id, user_id=user_id, web_executor_id=web_executor_id,
                               app_executor_id=app_executor_id, report_id=report_id, rerun_times=rerun_times,
-                              func_case_id=func_case_id, fail_is_continue=0)
+                              func_case_id=func_case_id, fail_is_continue=0, plan_id=plan_id)
         results = results + result
 
-    # 获取功能用例的模块和标签信息
-    case_plant_name = func_case_obj.module.plant.name
-    case_module_name = func_case_obj.module.name
-    module_id = func_case_obj.module.id
-    plant_module = case_plant_name + '_' + case_module_name
-    module_filter_obj = {'text': plant_module, 'value': module_id}
-    plant_filter_obj = {'text': case_plant_name, 'value': func_case_obj.module.plant.id}
-    case_tags = list(func_case_obj.tag.all())
-    tag_ids = [tag_obj.id for tag_obj in case_tags]
-
     # 判断测试结果
+
     is_success = set(results) == {1}
 
-    if is_success:
-        if set_result and func_case_obj.can_autoed == FuncCase.IsAutoed.CAN and func_case_obj.auto_status == FuncCase.AutoStatus.Done:
-            TestPlanFuncCase.objects.filter(test_plan_id=plan_id, is_delete=False).update(
-                exec_status=TestPlanFuncCase.ExecStatus.PASSED, executed_by_id=user_id, executed_time=timezone.now())
+    print(f"测试结果:{is_success}", results)
 
-    # 按功能用例执行时，执行完所有关联脚本用例后根据is_success累加更新进度
-    with transaction.atomic():
-        report_obj = Report.objects.filter(id=report_id).select_for_update().first()
-        if report_obj:
-            if is_success:
-                report_obj.success_case_number += 1
-            else:
-                report_obj.fail_case_number += 1
-            report_obj.save(update_fields=['success_case_number', 'fail_case_number', 'update_time'])
+    if set_result:
+        if is_success and func_case_obj.can_autoed == FuncCase.IsAutoed.CAN and func_case_obj.auto_status == FuncCase.AutoStatus.Done:
+            TestPlanFuncCase.objects.filter(test_plan_id=plan_id, is_delete=False, func_case_id=func_case_id).update(
+                exec_status=TestPlanFuncCase.ExecStatus.PASSED, executed_by_id=user_id, executed_time=timezone.now())
+        else:
+            TestPlanFuncCase.objects.filter(test_plan_id=plan_id, is_delete=False, func_case_id=func_case_id).update(
+                exec_status=TestPlanFuncCase.ExecStatus.TESTING, executed_by_id=user_id, executed_time=timezone.now())
+
+    if report_id:
+        # 按功能用例执行时，执行完所有关联脚本用例后根据is_success累加更新进度
+        with transaction.atomic():
+            report_obj = Report.objects.filter(id=report_id).select_for_update().first()
+            if report_obj:
+                if is_success:
+                    report_obj.success_case_number += 1
+                else:
+                    report_obj.fail_case_number += 1
+                report_obj.save(update_fields=['success_case_number', 'fail_case_number', 'update_time'])
 
 
 def end_run_push_msg(env_obj, report_id):

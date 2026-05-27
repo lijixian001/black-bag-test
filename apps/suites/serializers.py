@@ -70,6 +70,7 @@ class TestPlanSerializer(BaseSerializer):
     pass_rate = serializers.SerializerMethodField()
     passed_count = serializers.SerializerMethodField()
     failed_count = serializers.SerializerMethodField()
+    in_progress_count = serializers.SerializerMethodField()
     not_executed_count = serializers.SerializerMethodField()
     postponed_count = serializers.SerializerMethodField()
     total_count = serializers.SerializerMethodField()
@@ -85,14 +86,15 @@ class TestPlanSerializer(BaseSerializer):
             'not_executed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.NOT_EXECUTED).count(),
             'postponed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.POSTPONED).count(),
             'passed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.PASSED).count(),
-            'failed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.FAILED).count()
+            'failed': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.FAILED).count(),
+            'in_progress': cases.filter(exec_status=TestPlanFuncCase.ExecStatus.TESTING).count()
         }
 
     def get_status(self, obj):
         stats = self._get_case_stats(obj)
         if stats['total'] == 0 or stats['not_executed'] == stats['total']:
             return 1
-        elif stats['not_executed'] == 0:
+        elif stats['passed'] + stats['failed'] == stats['total']:
             return 3
         else:
             return 2
@@ -113,6 +115,9 @@ class TestPlanSerializer(BaseSerializer):
 
     def get_failed_count(self, obj):
         return self._get_case_stats(obj)['failed']
+
+    def get_in_progress_count(self, obj):
+        return self._get_case_stats(obj)['in_progress']
 
     def get_not_executed_count(self, obj):
         return self._get_case_stats(obj)['not_executed']
