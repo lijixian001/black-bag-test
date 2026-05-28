@@ -265,31 +265,39 @@ class TestPlanFuncCaseViewSet(BaseModelViewSet):
         if env_obj.setup:
             run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
 
-        all_case_num, func_case_ids = get_plan_cases(plan_obj)
+        if func_case_ids:
+            async_task(
+                'core.run_case.run_test_plan',
+                env_id=env_id, test_plan_id=test_plan_id, report_id=0,
+                user_id=request.user.id, func_case_ids=func_case_ids)
+            return Response({'message': '自动化用例执行已开始'})
 
-        report_obj = Report.objects.create(
-            name=plan_obj.name,
-            project=plan_obj.project,
-            create_by_id=request.user.id,
-            update_by_id=request.user.id,
-            env=env_obj,
-            plan=plan_obj,
-            detail={
-                'plant_filter': [],
-                'tag_filter': [],
-                'module_filter': [],
-                'module': {},
-                'tag': {}
-            },
-            all_case_number=all_case_num
-        )
+        else:
+            all_case_num, func_case_ids = get_plan_cases(plan_obj)
 
-        async_task(
-            'core.run_case.run_test_plan',
-            env_id=env_id, test_plan_id=test_plan_id, report_id=report_obj.id,
-            user_id=request.user.id, func_case_ids=func_case_ids)
+            report_obj = Report.objects.create(
+                name=plan_obj.name,
+                project=plan_obj.project,
+                create_by_id=request.user.id,
+                update_by_id=request.user.id,
+                env=env_obj,
+                plan=plan_obj,
+                detail={
+                    'plant_filter': [],
+                    'tag_filter': [],
+                    'module_filter': [],
+                    'module': {},
+                    'tag': {}
+                },
+                all_case_number=all_case_num
+            )
 
-        return Response({'message': '自动化用例执行已开始'})
+            async_task(
+                'core.run_case.run_test_plan',
+                env_id=env_id, test_plan_id=test_plan_id, report_id=report_obj.id,
+                user_id=request.user.id, func_case_ids=func_case_ids)
+
+            return Response({'message': '自动化用例执行已开始'})
 
 
 class TestPlanFuncCaseCommentViewSet(BaseModelViewSet):
@@ -334,7 +342,7 @@ def run_suite_case(request: Request):
     if suite_obj.plant_type == Suite.PlanType.AUTO:
         cases = get_suite_cases(suite_obj)
         all_case_num = get_all_case_num(cases)
-       
+
     else:
         all_case_num, cases = get_suite_cases(suite_obj)
 

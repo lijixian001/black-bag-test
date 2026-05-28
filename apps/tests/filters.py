@@ -65,6 +65,7 @@ class CaseRunLogsFilter(rest_framework.FilterSet):
     plant = rest_framework.BaseInFilter(field_name='case__module__plant', lookup_expr='in')
     tag = rest_framework.BaseInFilter(field_name='case__tag', lookup_expr='in')
     project = rest_framework.BaseInFilter(field_name='case__project')
+    plan = rest_framework.NumberFilter(field_name='plan')
     distinct_case = rest_framework.BooleanFilter(method='filter_distinct_case')
 
     def filter_distinct_case(self, queryset, name, value):
@@ -97,4 +98,4 @@ class CaseRunLogsFilter(rest_framework.FilterSet):
 
     class Meta:
         model = CaseRunLog
-        fields = ['id', 'case', 'report', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name', 'func_case', 'project', 'distinct_case']
+        fields = ['id', 'case', 'report', 'result', 'module', 'plant', 'tag', 'create_by', 'case_name', 'func_case', 'project', 'plan', 'distinct_case']

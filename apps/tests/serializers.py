@@ -80,6 +80,7 @@ class CaseSerializer(BaseSerializer):
     all_fail_times = serializers.SerializerMethodField()
     all_error_times = serializers.SerializerMethodField()
     recent_test_result_name = serializers.CharField(source='get_recent_test_result_display', read_only=True)
+    recent_plan_test_result = serializers.SerializerMethodField()
 
     class Meta:
         model = Case
@@ -118,6 +119,20 @@ class CaseSerializer(BaseSerializer):
 
     def get_all_error_times(self, obj):
         return CaseRunLog.objects.filter(is_delete=False, result=CaseRunLog.CaseResult.ERROR, case_id=obj.id).count()
+
+    def get_recent_plan_test_result(self, obj):
+        plan_id = self.context.get('plan_id')
+        func_case_id = self.context.get('func_case_id')
+        if not plan_id:
+            return None
+        filter_kwargs = {
+            'case_id': obj.id,
+            'plan_id': plan_id
+        }
+        if func_case_id:
+            filter_kwargs['func_case_id'] = func_case_id
+        latest_log = CaseRunLog.objects.filter(**filter_kwargs).order_by('-create_time').first()
+        return latest_log.result if latest_log else None
 
 
 class FuncCaseSerializer(BaseSerializer):

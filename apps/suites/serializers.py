@@ -39,6 +39,12 @@ class TestPlanFuncCaseSerializer(BaseSerializer):
         model = TestPlanFuncCase
         fields = '__all__'
 
+    def to_representation(self, instance):
+        # 将 plan_id 和 func_case_id 传递到嵌套的 serializer context 中
+        self.context['plan_id'] = instance.test_plan_id
+        self.context['func_case_id'] = instance.func_case_id
+        return super().to_representation(instance)
+
     def get_func_case_tag_names(self, obj):
         return [tag.name for tag in obj.func_case.tag.all()]
 
@@ -74,10 +80,16 @@ class TestPlanSerializer(BaseSerializer):
     not_executed_count = serializers.SerializerMethodField()
     postponed_count = serializers.SerializerMethodField()
     total_count = serializers.SerializerMethodField()
+    report_id = serializers.SerializerMethodField()
 
     class Meta:
         model = TestPlan
         fields = '__all__'
+
+    def get_report_id(self, obj):
+        from apps.reports.models import Report
+        latest_report = Report.objects.filter(plan=obj).order_by('-create_time').first()
+        return latest_report.id if latest_report else None
 
     def _get_case_stats(self, obj):
         cases = obj.test_plan_func_cases.filter(is_delete=False)
