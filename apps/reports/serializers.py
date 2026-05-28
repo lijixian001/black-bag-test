@@ -8,9 +8,9 @@ from rest_framework import serializers
 
 class ReportSerializer(BaseSerializer):
 
-    suite_name = serializers.CharField(source='suite.name', read_only=True)
-    suite_type = serializers.IntegerField(source='suite.plant_type', read_only=True)
-    suite_model = serializers.IntegerField(source='suite.plant_model', read_only=True)
+    suite_name = serializers.SerializerMethodField()
+    suite_type = serializers.SerializerMethodField()
+    suite_model = serializers.SerializerMethodField()
     suite_func_cases = FuncCaseSerializer(source='suite.func_cases', many=True, read_only=True)
     env_name = serializers.CharField(source='env.name', read_only=True)
     success_percent = serializers.SerializerMethodField()
@@ -19,6 +19,17 @@ class ReportSerializer(BaseSerializer):
     modules = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
     history = serializers.SerializerMethodField()
+
+    def get_suite_name(self, obj):
+        return obj.suite.name if obj.suite else ''
+
+    def get_suite_type(self, obj):
+        from apps.suites.models import Suite
+        return obj.suite.plant_type if obj.suite else Suite.PlanType.FUNCTION
+
+    def get_suite_model(self, obj):
+        from apps.suites.models import Suite
+        return obj.suite.plant_model if obj.suite else Suite.PlanModel.STATIC
 
     def get_history(self, obj):
         x_data, s_data, f_data, e_data = [], [], [], []

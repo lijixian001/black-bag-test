@@ -686,7 +686,7 @@ def finalize_suite(report_id, is_auto=True):
         print(f'[finalize_suite] 执行功能用例统计')
         calculate_func_case_statistics(report_id)
 
-    if suite_obj.push_msg:
+    if suite_obj and suite_obj.push_msg:
         print(f'[finalize_suite] 发送消息推送')
         end_run_push_msg(env_obj, report_id)
 

@@ -15,7 +15,7 @@ from apps.envs.models import Env
 from apps.reports.models import Report
 from apps.tests.models import FuncCase
 from utils.base_view import BaseModelViewSet
-from core.run_case import run_test_plan, get_suite_cases, get_all_case_num
+from core.run_case import run_test_plan, get_suite_cases, get_all_case_num, get_plan_cases
 from django_q.tasks import async_task
 
 
@@ -51,6 +51,7 @@ class TestPlanViewSet(BaseModelViewSet):
         postponed = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.POSTPONED).count()
         passed = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.PASSED).count()
         failed = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.FAILED).count()
+        in_progress = cases.filter(exec_status=TestPlanFuncCase.ExecStatus.TESTING).count()
 
         pass_rate = round(passed / total * 100, 2) if total > 0 else 0
 
@@ -72,6 +73,7 @@ class TestPlanViewSet(BaseModelViewSet):
             total=Count('id'),
             passed=Count('id', filter=Q(exec_status=3)),
             failed=Count('id', filter=Q(exec_status=4)),
+            in_progress=Count('id', filter=Q(exec_status=5)),
             not_executed=Count('id', filter=Q(exec_status=1)),
             postponed=Count('id', filter=Q(exec_status=2))
         ).order_by('executed_by__id')
@@ -86,6 +88,7 @@ class TestPlanViewSet(BaseModelViewSet):
                     'assigned_count': stat['total'],
                     'passed': stat['passed'],
                     'failed': stat['failed'],
+                    'in_progress': stat['in_progress'],
                     'not_executed': stat['not_executed'],
                     'postponed': stat['postponed'],
                     'pass_rate': rate
@@ -110,6 +113,7 @@ class TestPlanViewSet(BaseModelViewSet):
                 'total_count': total,
                 'passed_count': passed,
                 'failed_count': failed,
+                'in_progress_count': in_progress,
                 'not_executed_count': not_executed,
                 'postponed_count': postponed
             },
@@ -253,19 +257,39 @@ class TestPlanFuncCaseViewSet(BaseModelViewSet):
         - func_case_ids: 功能用例ID列表
         - env_id: 环境ID
         """
-        test_plan_id = request.data.get('test_plan_id')
-        is_async = request.data.get('is_async')
-        count = request.data.get('count')
+        test_plan_id = request.data.get('plan_id')
         func_case_ids = request.data.get('func_case_ids', [])
         env_id = request.data.get('env_id')
+        env_obj = Env.objects.get(id=env_id)
+        plan_obj = TestPlan.objects.get(id=test_plan_id)
+        if env_obj.setup:
+            run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
 
-        try:
-            test_plan = TestPlan.objects.get(id=test_plan_id, is_delete=False)
-        except TestPlan.DoesNotExist:
-            return Response({'error': '测试计划不存在'}, status=404)
+        all_case_num, func_case_ids = get_plan_cases(plan_obj)
 
-        run_test_plan.delay(env_id, test_plan.plan_id, test_plan.name, request.user.id, func_case_ids, is_async, count)
-        return Response({'message': '自动化用例执行已开始，请到报告模块查看执行进度'})
+        report_obj = Report.objects.create(
+            name=plan_obj.name,
+            project=plan_obj.project,
+            create_by_id=request.user.id,
+            update_by_id=request.user.id,
+            env=env_obj,
+            plan=plan_obj,
+            detail={
+                'plant_filter': [],
+                'tag_filter': [],
+                'module_filter': [],
+                'module': {},
+                'tag': {}
+            },
+            all_case_number=all_case_num
+        )
+
+        async_task(
+            'core.run_case.run_test_plan',
+            env_id=env_id, test_plan_id=test_plan_id, report_id=report_obj.id,
+            user_id=request.user.id, func_case_ids=func_case_ids)
+
+        return Response({'message': '自动化用例执行已开始'})
 
 
 class TestPlanFuncCaseCommentViewSet(BaseModelViewSet):
@@ -325,9 +349,6 @@ def run_suite_case(request: Request):
         env=env_obj,
         suite=suite_obj,
         detail={
-            'status': 'running',
-            'group_id': None,
-            'completed_count': 0,
             'plant_filter': [],
             'tag_filter': [],
             'module_filter': [],
