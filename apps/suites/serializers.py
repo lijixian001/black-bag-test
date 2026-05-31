@@ -1,13 +1,20 @@
 import json
 import time
-
+from django.utils import timezone
+from croniter import croniter
+from datetime import datetime
 from utils.base import BaseSerializer
 from django_q.models import Schedule
+from django_q.tasks import async_task
 from rest_framework.validators import ValidationError
 from rest_framework.serializers import ModelSerializer
 from apps.suites.models import Suite, CrontabTask, TestPlanFuncCase, TestPlan, TestPlanFuncCaseComment
 from apps.tests.models import Case, FuncCase
+from apps.reports.models import Report
+from apps.envs.models import Env
 from apps.tests.serializers import CaseSerializer, FuncCaseSerializer
+from core.run_case import run_test_plan, get_suite_cases, get_all_case_num, get_plan_cases, update_env_params_info
+import core.system_function.faker as sys_function
 from rest_framework import serializers
 
 
@@ -87,7 +94,6 @@ class TestPlanSerializer(BaseSerializer):
         fields = '__all__'
 
     def get_report_id(self, obj):
-        from apps.reports.models import Report
         latest_report = Report.objects.filter(plan=obj).order_by('-create_time').first()
         return latest_report.id if latest_report else None
 
@@ -161,6 +167,7 @@ class CrontabTaskSerializer(BaseSerializer):
     class Meta:
         model = CrontabTask
         fields = '__all__'
+        read_only_fields = ['schedule']
 
     def validate_crontab(self, value):
         value = value.strip()
@@ -173,14 +180,13 @@ class CrontabTaskSerializer(BaseSerializer):
             return self.schedule
 
     def get_kwargs(self, validated_data):
+        env_id = validated_data['env'] if isinstance(validated_data['env'], int) else validated_data['env'].id
+        suite_id = validated_data['suite'] if isinstance(validated_data['suite'], int) else validated_data['suite'].id
+
         return {
-            'suite_id': validated_data['suite'] if isinstance(validated_data['suite'], int) else validated_data[
-                'suite'].id,
-            'env_id': validated_data['env'] if isinstance(validated_data['env'], int) else validated_data['env'].id,
+            'env_id': env_id,
             'user_id': self.context['user'].id,
-            'is_async': validated_data['is_async'],
-            'report_name': validated_data['desc'],
-            'count': validated_data['count']
+            'suite_id': suite_id
         }
 
     def create(self, validated_data):
@@ -189,19 +195,18 @@ class CrontabTaskSerializer(BaseSerializer):
 
         minute, hour, day_of_week, day_of_month, month_of_year = validated_data['crontab'].split(' ')
 
+        cron_expr = f"{minute} {hour} {day_of_week} {day_of_month} {month_of_year}"
+        now = timezone.localtime()
+        next_run = croniter(cron_expr, now).get_next(datetime)
+
         instance.schedule = Schedule.objects.create(
             name=name,
-            func='core.run_case.run_suite',
+            func='core.run_case.run_task_suite_async',
             kwargs=json.dumps(self.get_kwargs(validated_data)),
-            cron={
-                'minute': minute,
-                'hour': hour,
-                'day': day_of_week,
-                'month': day_of_month,
-                'year': month_of_year,
-            },
-            enabled=validated_data['enabled'],
-            repeats=-1
+            schedule_type=Schedule.CRON,
+            cron=cron_expr,
+            next_run=next_run,
+            repeats=-1 if validated_data.get('enabled', True) else 0
         )
         instance.save()
         return instance
@@ -211,17 +216,30 @@ class CrontabTaskSerializer(BaseSerializer):
 
         minute, hour, day_of_week, day_of_month, month_of_year = validated_data['crontab'].split(' ')
 
-        schedule_obj = instance.schedule
-        schedule_obj.kwargs = json.dumps(self.get_kwargs(validated_data))
-        schedule_obj.enabled = validated_data['enabled']
-        schedule_obj.cron = {
-            'minute': minute,
-            'hour': hour,
-            'day': day_of_week,
-            'month': day_of_month,
-            'year': month_of_year,
-        }
-        schedule_obj.save()
+        cron_expr = f"{minute} {hour} {day_of_week} {day_of_month} {month_of_year}"
+        now = timezone.localtime()
+        next_run = croniter(cron_expr, now).get_next(datetime)
+
+        if instance.schedule is None:
+            name = str(time.time()) + '_' + str(self.context['user'].id)
+            instance.schedule = Schedule.objects.create(
+                name=name,
+                func='core.run_case.run_task_suite_async',
+                kwargs=json.dumps(self.get_kwargs(validated_data)),
+                schedule_type=Schedule.CRON,
+                cron=cron_expr,
+                next_run=next_run,
+                repeats=-1 if validated_data.get('enabled', True) else 0
+            )
+            instance.save()
+        else:
+            schedule_obj = instance.schedule
+            schedule_obj.kwargs = json.dumps(self.get_kwargs(validated_data))
+            schedule_obj.repeats = -1 if validated_data.get('enabled', True) else 0
+            schedule_obj.schedule_type = Schedule.CRON
+            schedule_obj.cron = cron_expr
+            schedule_obj.next_run = next_run
+            schedule_obj.save()
         return instance
 
 

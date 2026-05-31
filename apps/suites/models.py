@@ -215,9 +215,9 @@ class CrontabTask(BaseModel):
     env = models.ForeignKey('envs.Env', verbose_name='环境名称', on_delete=models.PROTECT)
     crontab = models.CharField('定时策略', max_length=256)
     enabled = models.BooleanField(default=True, verbose_name='启用', help_text='是否启用')
-    schedule = models.OneToOneField(Schedule, on_delete=models.PROTECT, null=True, blank=True)
-    is_async = models.BooleanField(default=False, help_text='是否并发执行', verbose_name='是否并发执行')
-    count = models.IntegerField(verbose_name='并发数', default=1)
+    schedule = models.OneToOneField(Schedule, on_delete=models.SET_NULL, null=True, blank=True)
+    # is_async = models.BooleanField(default=False, help_text='是否并发执行', verbose_name='是否并发执行')
+    # count = models.IntegerField(verbose_name='并发数', default=1)
 
     class Meta:
         db_table = 'tb_crontab_task'

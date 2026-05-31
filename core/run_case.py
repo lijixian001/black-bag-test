@@ -399,7 +399,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_e
         case_log_info = []
         case_logs_obj = CaseRunLog(case_id=case_id, env=Env.objects.get(id=env_id), logs=case_log_info, result=result,
                                    time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
-                                   func_case_id=func_case_id, case_name=case_name, plan_id=plan_id)
+                                   func_case_id=func_case_id, case_name=case_name, plan_id=plan_id if plan_id else None)
         save_test_log(run_start_time, case_logs_obj)
 
         # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
@@ -607,6 +607,53 @@ def update_env_params_info(env_id, params_name, params_value):
 def run_env_script(script, update_env_params_info, sys_function):
     if script:
         exec(script, locals())
+
+
+def run_task_suite_async(env_id, user_id, suite_id):
+
+    suite_obj = Suite.objects.get(id=suite_id)
+    env_obj = Env.objects.get(id=env_id)
+
+    web_executor_id = suite_obj.web_executor.id if suite_obj.web_executor else 0
+    app_executor_id = suite_obj.app_executor.id if suite_obj.app_executor else 0
+    rerun_times = suite_obj.rerun_times
+
+    if suite_obj.plant_type == Suite.PlanType.AUTO:
+        cases = get_suite_cases(suite_obj)
+        all_case_num = get_all_case_num(cases)
+
+    else:
+        all_case_num, cases = get_suite_cases(suite_obj)
+
+    if env_obj.setup:
+        run_env_script(env_obj.setup, partial(update_env_params_info, env_id), sys_function)
+
+    report_obj = Report.objects.create(
+        name=suite_obj.name,
+        project=suite_obj.project,
+        create_by_id=user_id,
+        update_by_id=user_id,
+        env=env_obj,
+        suite=suite_obj,
+        detail={
+            'plant_filter': [],
+            'tag_filter': [],
+            'module_filter': [],
+            'module': {},
+            'tag': {}
+        },
+        all_case_number=all_case_num
+    )
+
+    async_task(
+        'core.run_case.run_suite_async',
+        env_id=env_id, user_id=user_id,
+        report_id=report_obj.id,
+        web_executor_id=web_executor_id, app_executor_id=app_executor_id,
+        rerun_times=rerun_times,
+        cases=list(cases),
+        plant_type=suite_obj.plant_type
+    )
 
 
 def run_suite_async(env_id, user_id, report_id, web_executor_id, app_executor_id, rerun_times, cases, plant_type):

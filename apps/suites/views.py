@@ -321,9 +321,11 @@ class CrontabTaskView(BaseModelViewSet):
     def perform_destroy(self, instance):
         with transaction.atomic():
             schedule = instance.schedule
-            instance.delete()
             if schedule:
+                instance.schedule = None
+                instance.save()
                 schedule.delete()
+            instance.delete()
 
 
 @api_view(['POST'])
@@ -342,7 +344,7 @@ def run_suite_case(request: Request):
     if suite_obj.plant_type == Suite.PlanType.AUTO:
         cases = get_suite_cases(suite_obj)
         all_case_num = get_all_case_num(cases)
-
+       
     else:
         all_case_num, cases = get_suite_cases(suite_obj)
 

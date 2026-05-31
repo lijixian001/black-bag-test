@@ -39,3 +39,4 @@ gevent==25.8.1
 simplejson==3.20.2
 playwright==1.58.0
 pyinstaller==6.19.0
+croniter==6.2.2

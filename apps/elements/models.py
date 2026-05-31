@@ -4,7 +4,6 @@ from selenium.webdriver.common.by import By
 from appium.webdriver.common.appiumby import AppiumBy
 
 
-
 class Element(BaseModel):
 
     class ByChoice(models.TextChoices):
