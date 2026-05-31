@@ -42,6 +42,8 @@ class TestPlanViewSet(BaseModelViewSet):
         test_plan = self.get_object()
 
         from django.db.models import Count, Q
+        from apps.envs.models import Module
+        from apps.tests.models import FuncCase, Tag
 
         cases = test_plan.test_plan_func_cases.filter(is_delete=False)
 
@@ -94,6 +96,72 @@ class TestPlanViewSet(BaseModelViewSet):
                     'pass_rate': rate
                 })
 
+        # 模块统计
+        func_case_ids = list(cases.values_list('func_case_id', flat=True))
+        module_ids = list(set(FuncCase.objects.filter(id__in=func_case_ids).values_list('module_id', flat=True)))
+        module_ids = [mid for mid in module_ids if mid is not None]
+
+        module_stats = []
+        module_filter = []
+        for module_id in module_ids:
+            module_obj = Module.objects.filter(id=module_id).first()
+            if module_obj:
+                plant_name = module_obj.plant.name
+                module_name = module_obj.name
+                module_filter.append({'text': f'{plant_name}_{module_name}', 'value': module_id})
+
+                module_case_ids = list(FuncCase.objects.filter(module_id=module_id).values_list('id', flat=True))
+                module_cases = cases.filter(func_case_id__in=module_case_ids)
+                module_total = module_cases.count()
+                module_passed = module_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.PASSED).count()
+                module_failed = module_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.FAILED).count()
+                module_in_progress = module_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.TESTING).count()
+                module_not_executed = module_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.NOT_EXECUTED).count()
+                module_postponed = module_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.POSTPONED).count()
+
+                module_stats.append({
+                    'module_id': module_id,
+                    'plant_name': plant_name,
+                    'module_name': module_name,
+                    'all_case_number': module_total,
+                    'success_number': module_passed,
+                    'fail_number': module_failed,
+                    'error_number': module_in_progress,
+                    'not_executed_number': module_not_executed,
+                    'postponed_number': module_postponed
+                })
+
+        # 标签统计
+        tag_ids = list(set(FuncCase.objects.filter(id__in=func_case_ids).values_list('tag__id', flat=True)))
+        tag_ids = [tid for tid in tag_ids if tid is not None]
+
+        tag_stats = []
+        tag_filter = []
+        for tag_id in tag_ids:
+            tag_obj = Tag.objects.filter(id=tag_id).first()
+            if tag_obj:
+                tag_filter.append({'text': tag_obj.name, 'value': tag_id})
+
+                tag_case_ids = list(FuncCase.objects.filter(tag=tag_id).values_list('id', flat=True))
+                tag_cases = cases.filter(func_case_id__in=tag_case_ids)
+                tag_total = tag_cases.count()
+                tag_passed = tag_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.PASSED).count()
+                tag_failed = tag_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.FAILED).count()
+                tag_in_progress = tag_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.TESTING).count()
+                tag_not_executed = tag_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.NOT_EXECUTED).count()
+                tag_postponed = tag_cases.filter(exec_status=TestPlanFuncCase.ExecStatus.POSTPONED).count()
+
+                tag_stats.append({
+                    'tag_id': tag_id,
+                    'name': tag_obj.name,
+                    'all_case_number': tag_total,
+                    'success_number': tag_passed,
+                    'fail_number': tag_failed,
+                    'error_number': tag_in_progress,
+                    'not_executed_number': tag_not_executed,
+                    'postponed_number': tag_postponed
+                })
+
         return Response({
             'basic_info': {
                 'id': test_plan.id,
@@ -117,7 +185,11 @@ class TestPlanViewSet(BaseModelViewSet):
                 'not_executed_count': not_executed,
                 'postponed_count': postponed
             },
-            'executor_stats': executor_list
+            'executor_stats': executor_list,
+            'module_stats': module_stats,
+            'module_filter': module_filter,
+            'tag_stats': tag_stats,
+            'tag_filter': tag_filter
         })
 
     @action(detail=True, methods=['post'])
