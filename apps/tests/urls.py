@@ -7,7 +7,7 @@ from apps.tests import views
 route = DefaultRouter()
 route.register('case', views.CaseViewSet)
 route.register('func_case', views.FuncCaseViewSet)
-route.register('caseDetail', views.CaseDetailViewSet)
+route.register('caseDetail', views.CaseDetailViewSet, basename='case_detail')
 route.register('step', views.StepViewSet)
 route.register('logs', views.CaseRunLogsViewSet)
 route.register('tag', views.TagViewSet)

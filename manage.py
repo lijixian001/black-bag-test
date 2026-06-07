@@ -1,7 +1,5 @@
 #!/usr/bin/env python
 """Django's command-line utility for administrative tasks."""
-import gevent.monkey
-gevent.monkey.patch_all()
 import os
 import sys
 
@@ -15,7 +13,13 @@ ENVIRONMENT = {
 
 def main():
     """Run administrative tasks."""
+    # 先配置 Django 设置
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", ENVIRONMENT.get(ENV))
+    
+    # 在 Django 设置配置之后再进行 gevent monkey patch
+    import gevent.monkey
+    gevent.monkey.patch_all()
+    
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

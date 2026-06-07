@@ -40,7 +40,7 @@ from django_q.tasks import async_task, result, schedule
 from django_q.models import Schedule
 from functools import partial
 from apps.suites.models import Suite, TestPlanFuncCase
-from apps.tests.models import Tag
+from apps.messages.models import Message
 from apps.tests.models import Case, Tag, CaseRunLog, FuncCase
 from apps.envs.models import Env, EnvGlobalParams, GlobalParams, Module
 from apps.reports.models import Report
@@ -1030,6 +1030,15 @@ def end_run_push_msg(env_obj, report_id):
     case_rate = case_pass / case_all if case_all > 0 else 0
 
     report_url = f"http://127.0.0.1:8080/#/report/listView?id={report_id}"
+
+    Message.objects.create(
+        user=report_obj.create_by,
+        project=project_obj,
+        title='测试套件执行完毕',
+        content=f'测试套件执行完毕，成功 {case_pass} 条，失败 {case_fail} 条',
+        message_type=Message.MessageType.TASK,
+        related_url=f'/report/listView?id={report_id}'
+    )
 
     start_time = report_obj.create_time
     end_time = report_obj.update_time

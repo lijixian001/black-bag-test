@@ -24,7 +24,7 @@ router.register('role_permission', RolePermissionViewSet)
 router.register('users', UserViewSet)
 router.register('group', GroupViewSet)
 router.register('navigation', NavigationViewSet)
-router.register('register', UserRegister)
+router.register('register', UserRegister, basename='user_register')
 
 urlpatterns = [
     path('user/login/', LoginView.as_view(), name='login'),

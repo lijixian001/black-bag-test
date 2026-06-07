@@ -1,3 +1,4 @@
+from functools import partial
 from rest_framework.permissions import IsAuthenticated
 from django.db import transaction
 from rest_framework.request import Request
@@ -13,9 +14,11 @@ from apps.suites.serializers import SuiteSerializer, CrontabTaskSerializer, Test
     TestPlanFuncCaseSerializer, TestPlanFuncCaseCommentSerializer
 from apps.envs.models import Env
 from apps.reports.models import Report
+import core.system_function.faker as sys_function
 from apps.tests.models import FuncCase
 from utils.base_view import BaseModelViewSet
-from core.run_case import run_test_plan, get_suite_cases, get_all_case_num, get_plan_cases
+from core.run_case import run_test_plan, get_suite_cases, get_all_case_num, get_plan_cases, run_env_script, \
+    update_env_params_info
 from django_q.tasks import async_task
 
 

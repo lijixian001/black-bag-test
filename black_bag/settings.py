@@ -26,7 +26,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
-    'rest_framework_simplejwt',
     'corsheaders',
     'django_filters',
     'django_q',
@@ -39,7 +38,9 @@ INSTALLED_APPS = [
     'apps.suites.apps.SuitesConfig',
     'apps.tests.apps.TestsConfig',
     'apps.reports.apps.ReportsConfig',
-    'apps.tools.apps.ToolsConfig'
+    'apps.tools.apps.ToolsConfig',
+    'apps.messages.apps.MessagesConfig',
+    'django_eventstream'
 ]
 
 AUTH_USER_MODEL = 'users.User'
@@ -56,6 +57,24 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'black_bag.urls'
+
+# Channels 配置
+ASGI_APPLICATION = 'black_bag.asgi.application'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [('127.0.0.1', 6379)],
+            'capacity': 1500,
+            'expiry': 10,
+        },
+    },
+}
+
+EVENTSTREAM_STORAGE = 'django_eventstream.storage.ChannelsStorage'
+EVENTSTREAM_ALLOW_ORIGIN = '*'
+EVENTSTREAM_CHANNELS = ['messages_*']
 
 TEMPLATES = [
     {
@@ -122,6 +141,13 @@ STATIC_URL = '/static/'
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# django-eventstream 配置（使用 Channels）
+EVENTSTREAM_STORAGE = 'django_eventstream.storage.ChannelsStorage'
+EVENTSTREAM_CHANNELS = ['messages_*']
+EVENTSTREAM_ALLOW_ORIGIN = '*'
+# 允许所有频道访问（开发环境）
+EVENTSTREAM_PERMISSION = lambda r, c: True
 
 # 日志
 log_path = os.path.join(BASE_DIR, 'logs')
