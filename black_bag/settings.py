@@ -40,7 +40,6 @@ INSTALLED_APPS = [
     'apps.reports.apps.ReportsConfig',
     'apps.tools.apps.ToolsConfig',
     'apps.messages.apps.MessagesConfig',
-    'django_eventstream'
 ]
 
 AUTH_USER_MODEL = 'users.User'
@@ -61,20 +60,6 @@ ROOT_URLCONF = 'black_bag.urls'
 # Channels 配置
 ASGI_APPLICATION = 'black_bag.asgi.application'
 
-CHANNEL_LAYERS = {
-    'default': {
-        'BACKEND': 'channels_redis.core.RedisChannelLayer',
-        'CONFIG': {
-            'hosts': [('127.0.0.1', 6379)],
-            'capacity': 1500,
-            'expiry': 10,
-        },
-    },
-}
-
-EVENTSTREAM_STORAGE = 'django_eventstream.storage.ChannelsStorage'
-EVENTSTREAM_ALLOW_ORIGIN = '*'
-EVENTSTREAM_CHANNELS = ['messages_*']
 
 TEMPLATES = [
     {
@@ -142,17 +127,12 @@ STATIC_URL = '/static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# django-eventstream 配置（使用 Channels）
-EVENTSTREAM_STORAGE = 'django_eventstream.storage.ChannelsStorage'
-EVENTSTREAM_CHANNELS = ['messages_*']
-EVENTSTREAM_ALLOW_ORIGIN = '*'
-# 允许所有频道访问（开发环境）
-EVENTSTREAM_PERMISSION = lambda r, c: True
-
 # 日志
 log_path = os.path.join(BASE_DIR, 'logs')
 if not os.path.exists(log_path):
     os.mkdir(log_path)  # 如果不存在这个logs文件夹，创建
+
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': True,
@@ -311,7 +291,7 @@ MEDIA_URL = '/upload_files/'  # 图片的访问 URL 前缀
 # Django Q2 配置
 Q_CLUSTER = {
     'name': 'black_bag',
-    'workers': 4,
+    'workers': 2,
     'recycle': 500,
     'timeout': 3600,
     'retry': 7200,  # 按需调整

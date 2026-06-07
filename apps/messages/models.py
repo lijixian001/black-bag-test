@@ -1,6 +1,4 @@
 from django.db import models
-from django_eventstream import send_event
-
 from utils.base import BaseModel
 
 
@@ -51,20 +49,3 @@ class Message(BaseModel):
 
     def __str__(self):
         return f"{self.user.username} - {self.title}"
-
-    def save(self, *args, **kwargs):
-        is_new = self.pk is None
-        super().save(*args, **kwargs)
-        
-        # 只在创建新消息时触发 SSE 事件推送
-        if is_new:
-            channel = f'messages_{self.user_id}'
-            send_event(channel, 'message', {
-                'id': self.id,
-                'title': self.title,
-                'content': self.content,
-                'message_type': self.message_type,
-                'is_read': self.is_read,
-                'related_url': self.related_url,
-                'create_time': self.create_time.strftime('%Y-%m-%d %H:%M:%S'),
-            })

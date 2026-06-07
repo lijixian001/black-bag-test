@@ -8,6 +8,5 @@ route.register('message', views.MessageViewSet)
 
 urlpatterns = [
     path('message/unread-count/', views.unread_count, name='message-unread-count'),
-    path('message/sse/', views.message_sse, name='message-sse'),
     path('', include(route.urls)),
 ]

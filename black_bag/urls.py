@@ -18,8 +18,6 @@ urlpatterns = [
     path('', include('apps.reports.urls')),
     path('', include('apps.tools.urls')),
     path('', include('apps.messages.urls')),
-    # SSE 事件流路由（使用 django-eventstream）
-    path('events/', include('django_eventstream.urls')),
     re_path(r'^api_mock(?P<sub_path>.*)$', views.api_mock_view),
     path('restframework/', include('rest_framework.urls')),
 ]
