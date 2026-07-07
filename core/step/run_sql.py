@@ -104,6 +104,7 @@ def run_step_sql(manager_obj, env_id, step, case_params, case_logs_obj, run_time
         sql_result = sql_client.fetchall(sql_script)
     elif step_keyword == 'Update' or step_keyword == 'Delete' or step_keyword == 'Insert':
         sql_client.run_sql_script(sql_script)
+        sql_client.sql_connect.commit()
     elif step_keyword == 'RedisGet':
         sql_result = sql_client.get(sql_script)
     elif step_keyword == 'RedisDelete':
