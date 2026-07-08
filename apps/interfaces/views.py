@@ -306,38 +306,17 @@ def import_api(request: Request):
 @api_view(['POST'])
 def api_run(request: Request):
     # 对应接口文档中的接口调试
-    if request.data.get('host'):
-        host = request.data.get('host')
-        headers = request.data.get('headers')
-        body_type = request.data.get('body_type')
-        params = request.data.get('params')
-        json_body = request.data.get('json_tree')
-        data_body = request.data.get('data')
-        api_json_type = request.data.get('api_json_type')
-        uri = request.data.get('url')
-        method = request.data.get('method')
-        response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
-                                   body_type, False)
-    # 对应单个步骤中的接口调试
-    else:
-        host = request.data.get('api_host')
-        headers = request.data.get('api_headers')
-        body_type = request.data.get('body_type')
-        params = request.data.get('api_params')
-        json_body = request.data.get('api_json_tree')
-        data_body = request.data.get('api_data')
-        api_json_type = request.data.get('api_json_type')
-        uri = request.data.get('api_uri')
-        plant_id = request.data.get('plant')
-        env_id = request.data.get('env_id')
-        method = request.data.get('api_method')
-        env_headers_query = Headers.objects.filter(plant=plant_id, is_delete=False, is_all_run=False, env=env_id,
-                                                   create_by=request.user.id)
-        env_header  = env_headers_query[0].value if env_headers_query else False
-        response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
-                                   body_type, env_header)
-    # if isinstance(response, dict):
-    #     response = json.dumps(response, indent=4, ensure_ascii=False)
+    host = request.data.get('host')
+    headers = request.data.get('headers')
+    body_type = request.data.get('body_type')
+    params = request.data.get('params')
+    json_body = request.data.get('json_tree')
+    data_body = request.data.get('data')
+    api_json_type = request.data.get('api_json_type')
+    uri = request.data.get('url')
+    method = request.data.get('method')
+    response = run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type,
+                               body_type, False)
     return Response(data=response, status=200)
 
 
@@ -362,7 +341,7 @@ def mock_api_run(request: Request):
 def run_api_request(host, headers, params, json_body, data_body, uri, method, api_json_type, body_type, env_header):
 
     _api_response = {'request_body': None, 'request_header': None, 'response_body': None, 'response_header': None,
-                    'response_status': None, 'request_url': None}
+                     'response_status': None, 'request_url': None}
     # 处理请求头和查询参数
     headers = api_list_to_dict(headers, {})
     params = api_list_to_dict(params, {})
@@ -421,7 +400,7 @@ def _api_mock_view(request, sub_path):
     # 设置响应延长时间
     time.sleep(match_mock_obj.timeout / 1000)
     data_type = {} if match_mock_obj.api_response_type == 'object' else []
-    response_header =  api_list_to_dict(match_mock_obj.response_headers, {})
+    response_header = api_list_to_dict(match_mock_obj.response_headers, {})
     mock_response = {'request_body': request.body, 'request_header': request.headers, 'response_body': {},
                      'response_header': response_header,
                      'response_status': str(match_mock_obj.status_code),

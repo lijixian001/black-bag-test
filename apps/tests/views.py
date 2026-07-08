@@ -456,6 +456,21 @@ def case_run(request: Request):
 
 
 @api_view(['POST'])
+def step_run(request: Request):
+    env_id = request.data.get('env_id')
+    case_id = request.data.get('case_id')
+    run_times = request.data.get('run_times')
+    step_index = request.data.get('step_index')
+    fail_is_continue = request.data.get('fail_is_continue')
+    web_executor_id = request.data.get('web_executor_id')
+    app_executor_id = request.data.get('app_executor_id')
+    log_obj_id = run_one_case(env_id, case_id, request.user.id, web_executor_id, app_executor_id, 0, 0, None,
+                              fail_is_continue, step_index=step_index)
+    log_obj = CaseRunLog.objects.get(id=log_obj_id).logs[-1]['logs']
+    return Response(data=log_obj, status=200)
+
+
+@api_view(['POST'])
 def locust_run(request: Request):
     start_time = time.strftime("%Y-%m-%d %H:%M:%S")
     env_id = request.data.get('env_id')

@@ -370,7 +370,7 @@ def run_one_step(manager_obj, env_id, case_params, case_logs_obj, step, run_time
 
 
 def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_executor_id, report_id=0, rerun_times=0,
-                 func_case_id=None, fail_is_continue=0, case_data=None, is_retry=False, plan_id=0):
+                 func_case_id=None, fail_is_continue=0, case_data=None, is_retry=False, plan_id=0, step_index=None):
     """
     执行一条测试用例
     env_id: 执行测试用例的环境
@@ -379,6 +379,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_e
     report_id: 单个用例执行不会生成report_id=0
     """
     case = Case.objects.all().get(id=case_id)
+    lob_obj_id = None
     project_id = case.project
     results = []
     if case_data is None:
@@ -401,6 +402,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_e
                                    time=0, create_by_id=user_id, update_by_id=user_id, report=report_obj,
                                    func_case_id=func_case_id, case_name=case_name, plan_id=plan_id if plan_id else None)
         save_test_log(run_start_time, case_logs_obj)
+        log_obj_id = case_logs_obj.id
 
         # 生成用例变量类用来存储环境变量,用例变量,测试步骤变量
         case_params = CaseParams(globalParams={}, envParams={}, caseParams={}, stepResponse={}, caseData=one_case_data)
@@ -445,7 +447,13 @@ def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_e
 
         for step in steps:
             try:
-                run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+                # 用例中单个步骤调试的时候只执行步骤ID一样的
+                if step_index is None:
+                    run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+                elif step_index == step['step_index']:
+                    run_one_step(manager_obj, env_id, case_params, case_logs_obj, step)
+                else:
+                    continue
             except Exception as e:
                 _e = traceback.format_exc()
                 if type(e) == AssertionError:
@@ -494,7 +502,7 @@ def run_one_case(env_id: int, case_id: int, user_id: int, web_executor_id, app_e
                     else:
                         report_obj.error_case_number += 1
                     report_obj.save(update_fields=['success_case_number', 'fail_case_number', 'error_case_number', 'update_time'])
-    return results
+    return results if step_index is None else log_obj_id
 
 
 def get_run_step_data(case):
